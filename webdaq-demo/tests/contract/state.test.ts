@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { Backend } from '../../sim/state/backend'
 import { createPhysics } from '../../sim/physics/api'
+import { WEBDAQ_VERSION } from '../../sim/version'
 
 function make(seed = 7, scenario = {}) {
   let t = 1_700_000_000_000
@@ -161,7 +162,7 @@ describe('simulated DAQ', () => {
 
   it('the page-side routes of routes/ui.py answer through the fetch shim path', async () => {
     const { call } = await make()
-    expect((await call('GET', '/api/server-control')).data).toMatchObject({ running: true, currentDirectory: '/srv/webdaq/experiments/demo', testMode: true, version: '6.0' })
+    expect((await call('GET', '/api/server-control')).data).toMatchObject({ running: true, currentDirectory: '/srv/webdaq/experiments/demo', testMode: true, version: WEBDAQ_VERSION })
     expect((await call('POST', '/api/cache', { type: 'wave-config', data: { selectedWaveform: { a: 1 } } })).status).toBe(200)
     expect((await call('GET', '/api/cache', null, { type: 'wave-config' })).data).toEqual({ success: true, data: { selectedWaveform: { a: 1 } } })
     // routes/ui.py (WebDAQ 6.0): two types only; the old ones are a 400

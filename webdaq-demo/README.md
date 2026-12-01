@@ -240,10 +240,10 @@ sizes) and the shell's `control({type:'files', run})` returns the bytes.
 
 ## Sizes (gzip -9, this build)
 
-First-load JS at WebDAQ 6.0 (1184d35): start page 117.7 kB (budget 120),
+First-load JS at WebDAQ 6.0.2 (76efed8): start page 117.7 kB (budget 120),
 `/dashboard` 366.1 kB and `/settings` 392.3 kB (budget 400 each; since 6.0 Settings,
 twenty sections of upstream code, is the heaviest page), other routes 117–375 kB
-(budget 380); demo shell 10.2 kB (budget 25); worker first chunk 45.7 kB (budget 47:
+(budget 380); demo shell 10.2 kB (budget 25); worker first chunk 45.8 kB (budget 47:
 6.0 adds the account, site and demo-state routes every page asks for), plus 116.7 kB
 of lazy chunks (the 6.0 families: Logbook, exports and deposits, accounts and audit,
 alarms, Struck SIS3316 and drivers, coincidences, analysis; ELOG and Grafana,

@@ -7,11 +7,12 @@ import type { PluginListing, SetupGuide, SiteSettings, StorageInfo, UpdateStatus
 import { ok, fail, type Router } from '../router'
 import type { Daq } from '../../sim/state/daq'
 import { core, DEMO_DIRECTORY, MODULES } from './session'
+import { WEBDAQ_VERSION } from '../../sim/version'
 
 const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' && !Array.isArray(b) ? b as Record<string, any> : {})
 
 const NO_FILES = 'The in-browser demo keeps no files on a computer: nothing can be uploaded or installed here.'
-const VERSION = '6.0'
+const VERSION = WEBDAQ_VERSION
 const STEPS = ['names', 'modules', 'hardware', 'run_fields', 'storage', 'people', 'test'] as const
 const TEMPLATE_FILES = ['current.json', 'tetram.json', 'rbd9103.json', 'stats.json', 'run_fields.json', 'logbook.json',
   'elog_settings.json', 'grafana_settings.json', 'telegram_settings.json', 'zulip_settings.json', 'alerts.json']
@@ -54,7 +55,7 @@ function updateStatus(d: Daq): UpdateStatus {
   const s = core(d).site
   return {
     enabled: s.update_check, repository: s.update_repository, running: VERSION, checked_at: u.checked_at,
-    ok: u.checked_at ? true : null, message: u.checked_at ? 'This is the latest release (the demo does not ask GitHub; it is built from WebDAQ 6.0).' : null,
+    ok: u.checked_at ? true : null, message: u.checked_at ? `This is the latest release (the demo does not ask GitHub; it is built from WebDAQ ${VERSION}).` : null,
     latest: u.checked_at ? VERSION : null, url: u.checked_at ? 'https://github.com/skowrons94/WebDAQ/releases' : null,
     comparison: u.checked_at ? 'current' : null, channel: u.channel, pinned: u.pinned, notes: null,
     install: {

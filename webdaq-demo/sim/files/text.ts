@@ -11,13 +11,14 @@ import { currentRows, duration, scenarioSegments } from '../state/runfiles'
 import { localIso, localIsoMs, naiveMs, pyExp, pyG, pyIsoSeconds, pyJson, pyStamp } from './format'
 import { experimentInfo, me, runIdentifier, runParameters, sitePublic, urn } from '../../shim/handlers/session'
 import { CRATE_FILENAME, citationForRun } from './crate'
+import { WEBDAQ_VERSION } from '../version'
 
 export const SIMULATED_LINE = '# SIMULATED DATA — WebDAQ in-browser demo, not a measurement'
 export const NOTICE = 'Simulated data. Not a measurement.'
 /** The demo's own version; 0.2 is the bump to WebDAQ 6.0. */
 export const DEMO_VERSION = '0.2.0'
-/** The WebDAQ release whose frontend (pin.json) and run directory the demo reproduces. */
-export const WEBDAQ_VERSION = '6.0'
+/** The WebDAQ release whose frontend (pin.json) and run directory the demo reproduces (sim/version.ts). */
+export { WEBDAQ_VERSION }
 /** run_metadata_snapshot.METADATA_SCHEMA_VERSION at the pin. */
 export const METADATA_SCHEMA_VERSION = 5
 export const METADATA_FILENAME = 'metadata.json'

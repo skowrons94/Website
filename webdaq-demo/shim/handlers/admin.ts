@@ -13,6 +13,7 @@ import type { CurrentExperiment, Experiment, ExperimentList } from '@webdaq/lib/
 import { ok, fail, type Res, type Router } from '../router'
 import { isoLocal, type Daq } from '../../sim/state/daq'
 import { core, DEMO_DIRECTORY } from './session'
+import { WEBDAQ_VERSION } from '../../sim/version'
 
 // The experiment as GET /me and /api/server-control name it (session.ts).
 const DIR = DEMO_DIRECTORY.split('/').pop()!
@@ -532,7 +533,7 @@ export default function admin(r: Router, d: Daq) {
       lb === null ? 'No backup of this experiment yet.' : `The newest is ${ago(lb)} old.`,
       backupAge > 3 * 86400 ? 'Make one under Settings → Backups.' : '',
       { 'Automatic backups': s.automatic ? 'on, once a day' : 'off', 'Archives kept': s.backups.length }, { Directory: `${DEMO_DIRECTORY}/backups` }))
-    items.push(item('version', 'installation', 'Version', 'ok', 'WebDAQ 6.0, the in-browser demo.', '', { Frontend: '6.0', Server: 'simulated in this page' }))
+    items.push(item('version', 'installation', 'Version', 'ok', `WebDAQ ${WEBDAQ_VERSION}, the in-browser demo.`, '', { Frontend: WEBDAQ_VERSION, Server: 'simulated in this page' }))
     items.push(item('caendaq', 'installation', 'Acquisition modules', 'ok', 'Simulated: no CAEN library is needed in the demo.', '', { CaenDAQ: 'simulated' }))
     items.push(item('plugins', 'installation', 'Plug-ins', 'ok', 'None installed.'))
     items.push(item('start', 'installation', 'How the server runs', 'ok',
@@ -654,7 +655,7 @@ export default function admin(r: Router, d: Daq) {
   const NAME = /^backup-(\d{8}T\d{6}Z)-(auto|manual)\.zip$/
   const info = (b: BackupRec): BackupInfo => ({
     name: b.name, kind: b.kind, created: utc(b.created), size: b.size, readable: true,
-    includes_credentials: b.includes_credentials, includes_trends: b.includes_trends, webdaq_version: '6.0',
+    includes_credentials: b.includes_credentials, includes_trends: b.includes_trends, webdaq_version: WEBDAQ_VERSION,
     included: { database: true, conf: 9, calib: 2, runs: b.runs, run_files: b.runs * 4 },
     ...(b.kind === 'auto' ? { attachments_outside: 0 } : {}),
   })

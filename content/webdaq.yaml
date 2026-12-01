@@ -844,7 +844,7 @@ licence:
     acquisition and experiment management, https://github.com/skowrons94/WebDAQ
   pending: >-
     Until there is a citable release with a DOI, cite the repository and the
-    release you used (for example v6.0).
+    release you used (for example v6.0.2).
   pending_it: >-
     Finché non ci sarà una versione citabile con un DOI, cita il repository
-    e la versione che hai usato (per esempio v6.0).
+    e la versione che hai usato (per esempio v6.0.2).

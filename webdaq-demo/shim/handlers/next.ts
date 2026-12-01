@@ -3,6 +3,7 @@
 import { ok, fail, type Router } from '../router'
 import type { Daq } from '../../sim/state/daq'
 import { DEMO_DIRECTORY, demoUuid } from './session'
+import { WEBDAQ_VERSION } from '../../sim/version'
 
 const DEFAULTS: Record<string, Record<string, unknown>> = {
   'visualization-channels': { selectedBoardsChannelsPSD: [], selectedBoardsChannelsWaveform: [] },
@@ -15,10 +16,10 @@ export default function next(r: Router, d: Daq) {
     const base = {
       running: d.server.running, currentDirectory: DEMO_DIRECTORY, testMode: true,
       // A restart from the System page (admin.ts) makes another instance, as a real restart does.
-      instance: `${demoUuid(d.seed, 7).replace(/-/g, '').slice(0, 16)}-${d.ext.admin?.instance ?? 1}`, version: '6.0',
+      instance: `${demoUuid(d.seed, 7).replace(/-/g, '').slice(0, 16)}-${d.ext.admin?.instance ?? 1}`, version: WEBDAQ_VERSION,
     }
     if (req.query.logs === '1') {
-      const log = '[demo] WebDAQ 6.0 server simulated in a Web Worker inside this page (every board simulated).\n[demo] No hardware, no network: nothing leaves your browser.\n'
+      const log = `[demo] WebDAQ ${WEBDAQ_VERSION} server simulated in a Web Worker inside this page (every board simulated).\n[demo] No hardware, no network: nothing leaves your browser.\n`
       return ok({ ...base, log, logSize: log.length, truncated: false })
     }
     return ok(base)

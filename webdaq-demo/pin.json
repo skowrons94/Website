@@ -1,8 +1,8 @@
 {
   "repo": "https://github.com/skowrons94/webdaq",
-  "commit": "1184d356c5c00ed7a0c190db8da1541abfae6ae1",
+  "commit": "76efed8e82678d882747e6f7911a22feedb11217",
   "frontend": "frontend",
-  "treeHash": "06ca72b2f81f3213c4053ac1283e282fb5aa8415284ef3d0c461a280bb82c00e",
+  "treeHash": "adaed8a374e307e4db64ee3a87a62ec5a35889db09d61e5ecdce912075c2fee4",
   "jsroot": {
     "version": "7.11.2",
     "integrity": "sha512-Pria+SspD6+BmGNg4C8UOtP5y7GiODS/FXgQMiCSgGxpbm9icezifQLcVTJF7RaMnCot6ko7CoZozudM1a204g=="
