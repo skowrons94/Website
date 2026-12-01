@@ -31,7 +31,12 @@ def serve(out: str, base: str, port: int = 0, rsc_delay: float = 0.0):
                 return os.path.join(out, '__outside_base__')
             return super().translate_path(p[len(base):] or '/')
 
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(H, directory=out))
+    class Server(http.server.ThreadingHTTPServer):
+        # The default backlog (5) overflows when Next prefetches every nav link at
+        # once; macOS then resets the connections (Linux retries quietly).
+        request_queue_size = 128
+
+    srv = Server(('127.0.0.1', port), functools.partial(H, directory=out))
     srv.errors = []
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv

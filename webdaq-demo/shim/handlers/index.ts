@@ -9,13 +9,14 @@ import current from './current'
 import stats from './stats'
 import notifications from './notifications'
 import next from './next'
+import session from './session'
 
 type Family = (r: Router, d: Daq) => void
 
 /** Families every page polls: in the worker's first chunk. */
 export function buildRouter(d: Daq): Router {
   const r = new Router()
-  for (const family of [experiment, stats, digitizer, current, histograms, notifications, next] as Family[]) family(r, d)
+  for (const family of [session, experiment, stats, digitizer, current, histograms, notifications, next] as Family[]) family(r, d)
   return r
 }
 
@@ -30,4 +31,20 @@ export const LAZY_FAMILIES: { prefix: RegExp; load: () => Promise<{ default: Fam
   { prefix: /^\/(recovery\/|notifications\/(transports|rules|settings|status|watcher))/, load: () => import('./notify-settings') },
   // traces: three path segments after /waveforms/ (the switches, /waveforms/activate/<id>, have two)
   { prefix: /^\/waveforms\/[^/]+\/[^/]+\/[^/]+\/?$/, load: () => import('./traces') },
+  // WebDAQ 6.0: the installation's settings, updates, plug-ins and the setup guide.
+  { prefix: /^\/(site\/|setup\/)/, load: () => import('./installation') },
+  // WebDAQ 6.0: the built-in logbook; datasets, deposits and the repository.
+  { prefix: /^\/logbook(\/|$)/, load: () => import('./logbook') },
+  { prefix: /^\/(exports|deposits|repository)(\/|$)/, load: () => import('./exports') },
+  // Accounts, tokens, access and audit; the System page, backups, experiments, monitoring.
+  { prefix: /^\/(me\/(password|tokens)|tokens|users|audit|experiment\/access|diagnostics|backups|experiments|monitoring)(\/|$)/, load: () => import('./admin') },
+  // Alarms (rules with severity, acknowledge, mute, routing, e-mail and webhook transports).
+  { prefix: /^\/notifications\/(alarms|delivery|mute|unmute|routing|rules\/(options|preview)|transports\/(email|webhook))(\/|$)/, load: () => import('./alarms') },
+  // Struck SIS3316, the driver registry, online coincidences.
+  { prefix: /^\/(sis3316|daq|coincidences)(\/|$)/, load: () => import('./hardware') },
+  // The energy calibration page, current modules, the rate history of the run, pinned and recent
+  // metrics, the registers a run started with.
+  { prefix: /^\/(calib\/(?!get\/|set\/)|current\/(modules|run_start)|stats\/(pinned|recent)|experiment\/rate_history|digitizer\/[^/]+\/run_registers)/, load: () => import('./measure') },
+  // Offline analysis: conversions and graph workflows.
+  { prefix: /^\/analysis(\/|$)/, load: () => import('./analysis') },
 ]

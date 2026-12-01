@@ -108,16 +108,33 @@ export function sampleRequest(template: string): { path: string; query: Record<s
 
 export interface FlaskRoute { method: string; pattern: string; loc: string }
 
-/** Every @bp.route of the blueprints server/app/__init__.py registers. */
+/**
+ * Every @bp.route of the blueprints server/app/__init__.py registers. A blueprint
+ * may be imported under another name (`from app.routes import site as site_routes`),
+ * so the registered names are mapped back to their modules. `ui` is left out: it
+ * serves the built pages and takes every address nothing else claims, which the
+ * static demo does itself.
+ */
 export function flaskRoutes(serverApp: string): FlaskRoute[] {
   const init = fs.readFileSync(path.join(serverApp, '__init__.py'), 'utf8')
-  const registered = new Set([...init.matchAll(/app\.register_blueprint\((\w+)\.bp\)/g)].map(m => m[1]))
+  const alias = new Map<string, string>()
+  for (const m of init.matchAll(/from\s+app\.routes\s+import\s+([^\n]+)/g)) {
+    for (const part of m[1].split(',')) {
+      const [mod, as] = part.trim().split(/\s+as\s+/)
+      if (mod) alias.set(as ?? mod, mod)
+    }
+  }
+  const registered = new Set([...init.matchAll(/app\.register_blueprint\((\w+)\.bp\)/g)]
+    .map(m => alias.get(m[1]) ?? m[1]).filter(m => m !== 'ui'))
   const out: FlaskRoute[] = []
   for (const f of fs.readdirSync(path.join(serverApp, 'routes')).sort()) {
     const mod = f.replace(/\.py$/, '')
     if (!f.endsWith('.py') || !registered.has(mod)) continue
     const lines = fs.readFileSync(path.join(serverApp, 'routes', f), 'utf8').split('\n')
     lines.forEach((l, i) => {
+      // @bp.route('/p', methods=[...]) and Flask's shortcuts @bp.get('/p'), @bp.post('/p'), ...
+      const short = /@bp\.(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/.exec(l)
+      if (short) { out.push({ method: short[1].toUpperCase(), pattern: short[2], loc: `routes/${f}:${i + 1}` }); return }
       const m = /@bp\.route\(\s*['"]([^'"]+)['"](?:\s*,\s*methods\s*=\s*\[([^\]]+)\])?/.exec(l)
       if (!m) return
       const methods = (m[2] ?? "'GET'").replace(/['"\s]/g, '').split(',')
@@ -127,10 +144,14 @@ export function flaskRoutes(serverApp: string): FlaskRoute[] {
   return out
 }
 
-/** The Next route handlers the static export loses (overlay #2), served by the fetch shim. */
+/**
+ * The page-side addresses the DAQ server answers next to the pages (routes/ui.py,
+ * left out of flaskRoutes with the rest of `ui`), served in the demo by the fetch shim.
+ * (/api/jsroot is not called through fetch: the demo loads its own JSROOT, overlay #6.)
+ */
 export const NEXT_ROUTES: FlaskRoute[] = [
-  { method: 'GET', pattern: '/api/server-control', loc: 'app/api/server-control/route.ts' },
-  { method: 'POST', pattern: '/api/server-control', loc: 'app/api/server-control/route.ts' },
-  { method: 'GET', pattern: '/api/cache', loc: 'app/api/cache/route.ts' },
-  { method: 'POST', pattern: '/api/cache', loc: 'app/api/cache/route.ts' },
+  { method: 'GET', pattern: '/api/server-control', loc: 'routes/ui.py' },
+  { method: 'POST', pattern: '/api/server-control', loc: 'routes/ui.py' },
+  { method: 'GET', pattern: '/api/cache', loc: 'routes/ui.py' },
+  { method: 'POST', pattern: '/api/cache', loc: 'routes/ui.py' },
 ]

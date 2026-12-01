@@ -3,7 +3,7 @@ The guided tour, end to end, in Chromium (phase P5 acceptance, design §6.5):
 
   companion page (or the demo's start page) → demo → the nine tour steps,
   each done with "Do it for me" and checked by the tour itself → a finished run
-  → Run files (8 files, metadata.json says simulated).
+  → Run files (9 files with ro-crate-metadata.json, metadata.json says simulated).
 
   python tests/e2e/tour.py <site or demo out dir> <base path> --start /software/webdaq/
       (/it/software/webdaq/ for Italian)
@@ -172,12 +172,12 @@ def main():
             drawer.get_by_role('button', name=t['all']).wait_for(timeout=30000)
             names = drawer.locator('.wd-files li button').all_inner_texts()
             report['run files'] = names
-            if len(names) != 8:
+            if len(names) != 9 or 'ro-crate-metadata.json' not in names:
                 failures.append(f'run files: {names}')
             with page.expect_download() as dl:
-                drawer.get_by_role('button', name='metadata.json').click()
+                drawer.get_by_role('button', name='metadata.json', exact=True).click()
             meta = json.loads(Path(dl.value.path()).read_text())
-            if meta.get('Demo', {}).get('simulated') is not True or meta.get('Run Number') is None:
+            if meta.get('Demo', {}).get('simulated') is not True or meta.get('Simulated') is not True or meta.get('Run Number') is None:
                 failures.append('metadata.json is not the simulated run record')
             demo = meta.get('Demo', {})
             report['metadata scenario'] = demo.get('scenario')
@@ -188,8 +188,8 @@ def main():
             want_src = {'hpge': 'n14pg', 'ej309': 'cf252', 'he3': 'cf252'}.get(a.detectors)
             if want_src and (demo.get('scenario') or {}).get('source') != want_src:
                 failures.append(f"last run's source is {(demo.get('scenario') or {}).get('source')}, expected {want_src}")
-            if a.detectors == 'hpge' and (meta.get('Run Type') != 'in-beam' or not demo.get('in-beam yield')):
-                failures.append('the in-beam run is not declared as such (run type, yield factor)')
+            if a.detectors == 'hpge' and (meta.get('Run Type') != 'longrun' or not demo.get('in-beam yield')):
+                failures.append('the in-beam run is not declared as such (run type longrun since WebDAQ 6.0, yield factor)')
             q = meta.get('Accumulated Charge')
             if isinstance(q, float) and round(q, 3) != q:
                 failures.append(f'accumulated charge not rounded: {q}')

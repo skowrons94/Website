@@ -24,7 +24,7 @@ export default function current(r: Router, d: Daq) {
   r.get('/current/get_port', () => ok(C.port))
   r.get('/current/connect', () => { C.connected = true; C.acquiring = true; return ok({ message: 'Connected' }) })
   r.get('/current/is_connected', () => ok(C.connected))
-  r.get('/current/start/<run_number>', (_q, p) => {
+  r.get('/current/start/<int:run_number>', (_q, p) => {
     if (!C.connected) return ok({ message: 'TetrAMM not connected' })
     const n = parseInt(p.run_number, 10)
     if (!Number.isFinite(n)) return fail(500, { message: 'Internal Server Error' })
@@ -96,7 +96,10 @@ export default function current(r: Router, d: Daq) {
   r.get('/current/module_type', () => ok({ module_type: C.module_type }))
   r.post('/current/module_type', req => {
     const t = body(req.body).module_type
-    if (!['tetramm', 'rbd9103', 'graphite'].includes(t)) return fail(400, { error: "Invalid module type. Must be 'tetramm', 'rbd9103' or 'graphite'" })
+    if (t === 'none' || t === 'simulated') {
+      return fail(400, { error: `The current module "${t}" cannot be used in the in-browser demo: its beam current is simulated through the TetrAMM, RBD 9103 or monitored-value module.` })
+    }
+    if (!['tetramm', 'rbd9103', 'graphite'].includes(t)) return fail(400, { error: "Invalid module type. Must be one of 'none', 'tetramm', 'rbd9103', 'graphite', 'simulated'" })
     if (t === C.module_type) return ok({ message: 'Module type already set' })
     C.module_type = t
     C.recording = false

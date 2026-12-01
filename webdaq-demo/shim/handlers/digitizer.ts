@@ -158,7 +158,7 @@ export default function digitizer(r: Router, d: Daq) {
     const b = d.board(id)
     return b && b.name === name ? d.calib[d.boardKey(b)] : undefined
   }
-  r.get('/calib/get/<board_name>/<board_id>/<channel>', (_q, p) => {
+  r.get('/calib/get/<board_name>/<board_id>/<int:channel>', (_q, p) => {
     const rows = calRows(p.board_name, p.board_id)
     if (!rows) return ok({ status: 'error', message: 'Calibration file not found' })
     const ch = pyInt(p.channel)

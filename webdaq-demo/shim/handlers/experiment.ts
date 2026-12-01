@@ -3,24 +3,31 @@ import type { BoardDiagnostics, BoardInfoResponse, SyncSettings } from '@webdaq/
 import { ok, fail, type Router } from '../router'
 import type { Daq } from '../../sim/state/daq'
 import { regValue, START_MODE_NAMES } from '../../sim/state/registers'
+import { applyParameters, LEGACY_COLUMNS, runIdentifier, runParameters, urn } from './session'
 
 const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' ? b as Record<string, any> : {})
 
-export function runRow(r: Daq['runs'][number]) {
+/** One row of GET /experiment/get_run_metadata (WebDAQ 6.0 shape). */
+export function runRow(r: Daq['runs'][number], d?: Daq) {
   return {
-    run_number: r.run_number, start_time: r.start_time, end_time: r.end_time, notes: r.notes,
+    run_number: r.run_number, identifier: d ? urn(runIdentifier(d, r)) : (r.identifier ? urn(r.identifier) : null),
+    doi: r.doi ?? null, start_time: r.start_time, end_time: r.end_time,
+    // data/run<N>/ exists once the run was started with saving on: every recorded demo run.
+    has_data: true, notes: r.notes,
     target_name: r.target_name, terminal_voltage: r.terminal_voltage, probe_voltage: r.probe_voltage,
-    run_type: r.run_type, accumulated_charge: r.accumulated_charge, user_id: r.user_id, flag: r.flag,
+    run_type: r.run_type, parameters: d ? runParameters(d, r) : (r.parameters ?? {}),
+    accumulated_charge: r.accumulated_charge, user_id: r.user_id, username: r.user_id === 1 ? 'demo' : null, flag: r.flag,
+    // Every run of the demo is simulated (services/demo.record_is_simulated).
+    simulated: true,
   }
 }
 
 export default function experiment(r: Router, d: Daq) {
   // ── auth.py: any name and password work in the demo ──
-  r.post('/register', () => ok({ message: 'User created successfully' }, 201))
   r.post('/login', req => {
     const b = body(req.body)
     if (!b.username) return fail(401, { message: 'Invalid credentials' })
-    return ok({ token: 'demo' })
+    return ok({ token: 'demo', username: String(b.username), role: 'admin' })
   })
   r.get('/protected', () => ok({ logged_in_as: 1 }))
 
@@ -36,24 +43,52 @@ export default function experiment(r: Router, d: Daq) {
     d.touchRun(run)
     return ok({ message: 'Note added successfully' })
   })
+  // Label a run: its name, its type and the experiment's run parameters; what is not named stays.
   r.post('/experiment/add_run_metadata', req => {
-    const b = body(req.body)
-    const run = d.runs.find(x => x.run_number === Number(b.run_number))
+    const b = req.body
+    if (!b || typeof b !== 'object' || Array.isArray(b) || !('run_number' in b)) return fail(400, { message: 'run_number is required' })
+    const x = b as Record<string, any>
+    const n = Number(x.run_number)
+    if (x.run_number === null || x.run_number === '' || !Number.isInteger(n)) return fail(400, { message: 'run_number must be a number' })
+    const labels: Record<string, string | null> = {}
+    for (const [key, what] of [['target_name', 'The run name'], ['run_type', 'The run type']] as const) {
+      if (!(key in x)) continue
+      const v = x[key]
+      if (v !== null && typeof v !== 'string') return fail(400, { message: `${key} is text` })
+      const t = (v ?? '').trim()
+      if (t.length > 64) return fail(400, { message: `${what} is at most 64 characters.` })
+      labels[key] = t || null
+    }
+    if ('doi' in x) {
+      const doi = String(x.doi ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:/i, '')
+      if (doi && !/^10\.\d{4,9}\/\S+$/.test(doi)) return fail(400, { message: 'The DOI of the run is 10.<prefix>/<suffix>, as 10.5281/zenodo.1234567.' })
+      labels.doi = doi || null
+    }
+    const parameters = x.parameters ?? {}
+    if (typeof parameters !== 'object' || Array.isArray(parameters)) return fail(400, { message: 'parameters is an object of key and value' })
+    const values: Record<string, unknown> = { ...parameters }
+    for (const key of LEGACY_COLUMNS) {
+      if (!(key in x) || key in values) continue
+      values[key] = x[key]
+    }
+    const run = d.runs.find(y => y.run_number === n)
     if (!run) return fail(404, { message: 'Run not found' })
-    run.target_name = b.target_name ?? null
-    run.terminal_voltage = b.terminal_voltage ?? null
-    run.probe_voltage = b.probe_voltage ?? null
-    run.run_type = b.run_type ?? null
+    const refusal = applyParameters(d, run, values)
+    if (refusal) return fail(400, { message: refusal })
+    Object.assign(run, labels)
     d.touchRun(run)
     return ok({ message: 'Run metadata added successfully' })
   })
-  r.get('/experiment/get_run_metadata/<run_number>', (_q, p) => {
+  r.get('/experiment/get_run_metadata/<run_number>', (req, p) => {
     const run = d.runs.find(x => String(x.run_number) === p.run_number)
-    if (!run) return fail(404, { message: 'Run not found' })
-    return ok({ ...runRow(run), board_info: run.board_info, software_versions: run.software_versions, sync_mode: run.sync_mode })
+    if (!run) {
+      if (['1', 'true', 'yes'].includes(String(req.query.missing_ok ?? '').toLowerCase())) return ok(null)
+      return fail(404, { message: 'Run not found' })
+    }
+    return ok({ ...runRow(run, d), board_info: run.board_info, software_versions: run.software_versions, sync_mode: run.sync_mode })
   })
   r.get('/experiment/get_run_metadata', () =>
-    ok([...d.runs].sort((a, b) => b.run_number - a.run_number).map(runRow)))
+    ok([...d.runs].sort((a, b) => b.run_number - a.run_number).map(x => runRow(x, d))))
   r.post('/experiment/update_run_flag', req => {
     const b = body(req.body)
     if (!b.run_number || !b.flag) return fail(400, { message: 'Missing run_number or flag' })
@@ -69,9 +104,19 @@ export default function experiment(r: Router, d: Daq) {
     if (!b.run_number) return fail(400, { message: 'Missing run_number' })
     const run = d.runs.find(x => x.run_number === Number(b.run_number))
     if (!run) return fail(404, { message: 'Run not found' })
-    run.notes = b.notes ?? ''
+    let notes = String(b.notes ?? '')
+    const current = run.notes ?? ''
+    let merged = false
+    // base_notes: the text the editor started from; notes added meanwhile are kept.
+    if (b.base_notes !== undefined && b.base_notes !== null && current !== b.base_notes) {
+      const start = String(b.base_notes).replace(/\s+$/, '')
+      if (!current.startsWith(start)) return fail(409, { message: 'These notes were changed by someone else meanwhile; the latest version is attached.', notes: current })
+      const extra = current.slice(start.length).trim()
+      if (extra) { notes = `${notes.replace(/\s+$/, '')}\n\n${extra}\n`; merged = true }
+    }
+    run.notes = notes
     d.touchRun(run)
-    return ok({ message: 'Notes updated successfully', notes: run.notes })
+    return ok({ message: 'Notes updated successfully', notes, merged })
   })
 
   // ── boards ──

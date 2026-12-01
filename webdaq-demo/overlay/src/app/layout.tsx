@@ -1,7 +1,7 @@
-// WebDAQ demo overlay #4 (design §2.3): upstream frontend/src/app/layout.tsx with
-// two differences — the root.cern JSRoot.core.js <Script> is gone (JSROOT is
-// self-hosted and loaded on demand), and the demo is booted: the storage shim
-// runs first in <head>, then <DemoBoot> installs the fetch shim and the worker.
+// WebDAQ demo overlay #4 (design §2.3): upstream frontend/src/app/layout.tsx
+// (WebDAQ 6.0) with the demo booted: the storage shim runs first in <head>,
+// then <DemoBoot> installs the fetch shim and the worker, and the metadata say
+// it is a simulated demo that search engines should not index.
 // <DemoShell> is the demo frame: banner, notes, Run files, Scenario (shell/).
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
@@ -16,7 +16,7 @@ import { STORAGE_SHIM_JS } from "@/demo/generated"
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "WebDAQ demo (simulated) — LUNADAQ",
+  title: "WebDAQ demo (simulated)",
   description: "The WebDAQ frontend running against a simulated DAQ in your browser. Simulated detectors; nothing here is real hardware.",
   // The site's companion page (/software/webdaq/) is the page to find.
   robots: { index: false, follow: false },

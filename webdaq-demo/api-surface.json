@@ -1,7 +1,103 @@
 {
- "commit": "10e004913790a36d01460e4d15f95cc7849edfc6",
- "hash": "c798634afb31ab75afbb6673aa8ff3a63c8bfe9bd8e98dee173caf88f5bcb385",
+ "commit": "1184d356c5c00ed7a0c190db8da1541abfae6ae1",
+ "hash": "94e4c77709e4dd5cf1a4b6cc1cf54ed2f70c4058bd620d58eb3a4c0f7d36c876",
  "calls": [
+  {
+   "method": "GET",
+   "template": "/analysis/context",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/analysis/conversions",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/analysis/conversions",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/analysis/execute",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/analysis/jobs/${id}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/analysis/query",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/analysis/runs/${run}/schema",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/analysis/runs",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/analysis/workflows/${id}/load",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/analysis/workflows/${id}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/analysis/workflows",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/analysis/workflows",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
   {
    "method": "GET",
    "template": "/api/cache?type=visualization-channels",
@@ -19,46 +115,108 @@
    ]
   },
   {
-   "method": "GET",
-   "template": "/api/cache?type=working-directories",
-   "via": "fetch",
-   "files": [
-    "components/server-status.tsx"
-   ]
-  },
-  {
    "method": "POST",
    "template": "/api/cache",
    "via": "fetch",
    "files": [
-    "components/server-status.tsx",
     "components/wave-dashboard.tsx",
     "store/visualization-settings-store.ts"
    ]
   },
   {
    "method": "GET",
-   "template": "/api/server-control?logs=1",
+   "template": "/api/server-control",
    "via": "fetch",
    "files": [
-    "components/server-status.tsx"
+    "lib/api.ts"
    ]
   },
   {
    "method": "GET",
-   "template": "/api/server-control",
-   "via": "fetch",
+   "template": "/audit/export",
+   "via": "axios",
    "files": [
-    "components/data-dashboard.tsx",
-    "components/server-status.tsx"
+    "lib/audit-api.ts"
    ]
   },
   {
    "method": "POST",
-   "template": "/api/server-control",
-   "via": "fetch",
+   "template": "/auth/setup",
+   "via": "axios",
    "files": [
-    "components/server-status.tsx"
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/auth/status",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/backups/${encodeURIComponent(name)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/backups/${encodeURIComponent(name)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/backups/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/backups",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/backups",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/calib/${boardId}/${channel}/fit",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/calib/${boardId}/${channel}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/calib/${boardId}/${channel}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
    ]
   },
   {
@@ -70,8 +228,96 @@
    ]
   },
   {
+   "method": "GET",
+   "template": "/calib/lines",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "POST",
-   "template": "/calib/set/${boardName}/${boardId}/${channel}",
+   "template": "/calib/solve",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/calib/status",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/coincidences/${gateId}/align",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/${gateId}/dt/${boardId}/${channel}/${encodeURIComponent(partner)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/${gateId}/matrix",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/${gateId}/spectrum/${boardId}/${channel}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/${gateId}/sum",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/config",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/coincidences/config",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/coincidences/reset",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/coincidences/status",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -80,22 +326,6 @@
   {
    "method": "GET",
    "template": "/current/accumulated",
-   "via": "axios",
-   "files": [
-    "lib/api.ts"
-   ]
-  },
-  {
-   "method": "GET",
-   "template": "/current/collimator/1",
-   "via": "axios",
-   "files": [
-    "lib/api.ts"
-   ]
-  },
-  {
-   "method": "GET",
-   "template": "/current/collimator/2",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -158,14 +388,6 @@
    ]
   },
   {
-   "method": "POST",
-   "template": "/current/graphite_config",
-   "via": "axios",
-   "files": [
-    "lib/api.ts"
-   ]
-  },
-  {
    "method": "GET",
    "template": "/current/history",
    "via": "axios",
@@ -214,6 +436,30 @@
    ]
   },
   {
+   "method": "GET",
+   "template": "/current/modules/${encodeURIComponent(key)}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/current/modules/${encodeURIComponent(key)}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/current/modules",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "POST",
    "template": "/current/reset",
    "via": "axios",
@@ -224,6 +470,14 @@
   {
    "method": "POST",
    "template": "/current/reset_total_accumulated",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/current/run_start",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -287,6 +541,54 @@
   },
   {
    "method": "GET",
+   "template": "/daq/boards/${encodeURIComponent(String(boardId))}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/daq/boards/${encodeURIComponent(String(boardId))}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/daq/boards",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/daq/drivers/${encodeURIComponent(key)}/probe",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/daq/drivers/${encodeURIComponent(key)}/scan",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/daq/drivers",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
    "template": "/data/runs/${runNumber}/convert",
    "via": "axios",
    "files": [
@@ -334,6 +636,110 @@
    ]
   },
   {
+   "method": "POST",
+   "template": "/deposits/${encodeURIComponent(id)}/${action}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/deposits/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/deposits/prefill",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/deposits",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/deposits",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/diagnostics/bundle",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/diagnostics/bundle",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/diagnostics/database-check",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/diagnostics/restart",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/diagnostics/restart",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/diagnostics/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/diagnostics/summary",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/diagnostics",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "GET",
    "template": "/digitizer/${id}/${setting}/${value}",
    "via": "axios",
@@ -360,6 +766,14 @@
   {
    "method": "GET",
    "template": "/digitizer/${id}/registers",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/digitizer/${id}/run_registers",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -542,6 +956,22 @@
    ]
   },
   {
+   "method": "GET",
+   "template": "/experiment/access",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/experiment/access",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "POST",
    "template": "/experiment/add_board",
    "via": "axios",
@@ -566,6 +996,14 @@
    ]
   },
   {
+   "method": "POST",
+   "template": "/experiment/append_run_note",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "GET",
    "template": "/experiment/board_diagnostics",
    "via": "axios",
@@ -584,6 +1022,22 @@
   {
    "method": "GET",
    "template": "/experiment/check_run_directory",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/experiment/demo",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/experiment/demo",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -710,6 +1164,38 @@
    ]
   },
   {
+   "method": "GET",
+   "template": "/experiment/info",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/experiment/info",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/experiment/next_free_run",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/experiment/rate_history",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "POST",
    "template": "/experiment/refresh_board_connections",
    "via": "axios",
@@ -728,6 +1214,22 @@
   {
    "method": "POST",
    "template": "/experiment/reset",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/experiment/run_fields",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/experiment/run_fields",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -830,8 +1332,16 @@
    ]
   },
   {
-   "method": "GET",
-   "template": "/faraday/close",
+   "method": "POST",
+   "template": "/experiments/${id}/open",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/experiments/base",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -839,7 +1349,127 @@
   },
   {
    "method": "GET",
-   "template": "/faraday/open",
+   "template": "/experiments/current",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/experiments/existing",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/experiments",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/experiments",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/exports/${encodeURIComponent(id)}/cancel",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports/${encodeURIComponent(id)}/download",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/exports/${encodeURIComponent(id)}/verify",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/exports/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports/citation",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/exports/estimate",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports/options",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports/run-table",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/exports/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/exports",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/exports",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -896,6 +1526,22 @@
   {
    "method": "GET",
    "template": "/histograms/${boardId}/${channel}/${roiMin}/${roiMax}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/histograms/${boardId}/${channel}/${type}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/histograms/${boardId}/${channel}/interval",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1039,10 +1685,202 @@
   },
   {
    "method": "POST",
+   "template": "/logbook/entries/${encodeURIComponent(id)}/attachments",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/logbook/entries/${encodeURIComponent(id)}/elog",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/logbook/entries/${encodeURIComponent(id)}/resolve",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/logbook/entries/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/entries/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/logbook/entries/${encodeURIComponent(id)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/logbook/entries",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/export",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/facets",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/open",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/timeline",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/logbook/types",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/logbook/types",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
    "template": "/login",
    "via": "axios",
    "files": [
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/me/password",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/me/tokens/${id}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/me/tokens",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/me/tokens",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/me",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/monitoring/detect",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/monitoring/status",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/alarms/${encodeURIComponent(id)}/acknowledge",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/notifications/alarms/summary",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/notifications/alarms",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/notifications/delivery",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
    ]
   },
   {
@@ -1078,6 +1916,22 @@
    ]
   },
   {
+   "method": "POST",
+   "template": "/notifications/mute",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/routing",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
    "method": "DELETE",
    "template": "/notifications/rules/${id}",
    "via": "axios",
@@ -1091,6 +1945,22 @@
    "via": "axios",
    "files": [
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/notifications/rules/options",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/rules/preview",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
    ]
   },
   {
@@ -1135,10 +2005,42 @@
   },
   {
    "method": "POST",
+   "template": "/notifications/transports/email/test",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/transports/email",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "POST",
    "template": "/notifications/transports/telegram",
    "via": "axios",
    "files": [
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/transports/webhook/test",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/transports/webhook",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
    ]
   },
   {
@@ -1154,7 +2056,16 @@
    "template": "/notifications/transports",
    "via": "axios",
    "files": [
+    "lib/alarms-api.ts",
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/notifications/unmute",
+   "via": "axios",
+   "files": [
+    "lib/alarms-api.ts"
    ]
   },
   {
@@ -1207,7 +2118,23 @@
   },
   {
    "method": "POST",
-   "template": "/register",
+   "template": "/repository/test",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/repository",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/repository",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1223,7 +2150,15 @@
   },
   {
    "method": "GET",
-   "template": "/stats/${entityName}",
+   "template": "/setup/guide",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/setup/guide",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1231,7 +2166,7 @@
   },
   {
    "method": "GET",
-   "template": "/stats/board_rates",
+   "template": "/setup/storage",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1239,7 +2174,7 @@
   },
   {
    "method": "GET",
-   "template": "/stats/board_rates_dt",
+   "template": "/sis3316/${boardId}/counters",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1247,7 +2182,7 @@
   },
   {
    "method": "GET",
-   "template": "/stats/board_rates_lost",
+   "template": "/sis3316/${boardId}/info",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1255,7 +2190,7 @@
   },
   {
    "method": "GET",
-   "template": "/stats/board_rates_pu",
+   "template": "/sis3316/${boardId}/maw/${channel}",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1263,10 +2198,186 @@
   },
   {
    "method": "GET",
-   "template": "/stats/board_rates_satu",
+   "template": "/sis3316/${boardId}/onboard_histogram/${channel}",
    "via": "axios",
    "files": [
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/sis3316/${boardId}/onboard_histogram/clear",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/sis3316/${boardId}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/sis3316/${boardId}/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/sis3316/probe",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/site/logo",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/site/logo",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/site/plugins/${kind}/${encodeURIComponent(name)}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/plugins/${kind}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/site/plugins",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/site/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/site/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/site/template",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/template",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/updates/check",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/updates/go-back",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/updates/install",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/site/updates/schedule",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/site/updates/schedule",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/site/updates/settings",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/site/updates/upload",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/site/updates",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/site",
+   "via": "axios",
+   "files": [
+    "store/site-store.ts"
    ]
   },
   {
@@ -1279,23 +2390,7 @@
   },
   {
    "method": "GET",
-   "template": "/stats/column_current",
-   "via": "axios",
-   "files": [
-    "lib/api.ts"
-   ]
-  },
-  {
-   "method": "GET",
    "template": "/stats/connection",
-   "via": "axios",
-   "files": [
-    "lib/api.ts"
-   ]
-  },
-  {
-   "method": "GET",
-   "template": "/stats/extraction_voltage",
    "via": "axios",
    "files": [
     "lib/api.ts"
@@ -1366,6 +2461,30 @@
    ]
   },
   {
+   "method": "GET",
+   "template": "/stats/pinned",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "template": "/stats/pinned",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/stats/recent",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "POST",
    "template": "/stats/run/${runNumber}/start",
    "via": "axios",
@@ -1406,8 +2525,40 @@
    ]
   },
   {
+   "method": "DELETE",
+   "template": "/tokens/${id}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
    "method": "GET",
-   "template": "/stats/terminal_voltage",
+   "template": "/tokens",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "template": "/users/${id}",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/users",
+   "via": "axios",
+   "files": [
+    "lib/api.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "template": "/users",
    "via": "axios",
    "files": [
     "lib/api.ts"

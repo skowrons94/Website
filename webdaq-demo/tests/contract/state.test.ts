@@ -125,6 +125,19 @@ describe('simulated DAQ', () => {
     expect(JSON.stringify(snap).length).toBeLessThan(1_000_000)
   })
 
+  it('after a restore the current and stats routes read the restored state (every page load restores)', async () => {
+    const x = await withBoard(5)
+    await x.b.control({ type: 'scenario', scenario: { detectors: 'hpge', source: 'n14pg' } })
+    await x.call('POST', '/experiment/start_run'); await x.call('GET', '/current/start/1'); x.advance(3)
+    expect((await x.call('GET', '/current/data')).data as number).toBeGreaterThan(50)   // (a request advances the simulation)
+    const snap = JSON.parse(JSON.stringify(x.b.daq.snapshot()))
+    const r = await Backend.create({ seed: 5, clock: { now: () => 1_700_000_000_000 + 4000 } }, snap)
+    const call = (method: string, path: string) => r.handle({ method, path, query: {}, body: null })
+    expect((await call('GET', '/current/data')).data as number).toBeGreaterThan(50)   // the ~100 µA beam
+    expect((await call('GET', '/current/accumulated')).data as number).toBeGreaterThan(0)
+    expect(((await call('GET', '/current/status')).data as any).running).toBe(true)
+  })
+
   it('scenario: the detector picks the firmware; neutron and in-beam starting points', async () => {
     const { b, call } = await withBoard(3)
     const r = await b.control({ type: 'scenario', scenario: { detectors: 'bgo' } }) as any
@@ -146,12 +159,13 @@ describe('simulated DAQ', () => {
     expect(pha.reg_1098.value_dec).toBe(0x1999)
   })
 
-  it('the two Next route handlers answer through the fetch shim path', async () => {
+  it('the page-side routes of routes/ui.py answer through the fetch shim path', async () => {
     const { call } = await make()
-    expect((await call('GET', '/api/server-control')).data).toEqual({ running: true, currentDirectory: 'in-browser demo', testMode: true })
+    expect((await call('GET', '/api/server-control')).data).toMatchObject({ running: true, currentDirectory: '/srv/webdaq/experiments/demo', testMode: true, version: '6.0' })
     expect((await call('POST', '/api/cache', { type: 'wave-config', data: { selectedWaveform: { a: 1 } } })).status).toBe(200)
     expect((await call('GET', '/api/cache', null, { type: 'wave-config' })).data).toEqual({ success: true, data: { selectedWaveform: { a: 1 } } })
-    expect((await call('GET', '/api/cache', null, { type: 'rois' })).status).toBe(410)
+    // routes/ui.py (WebDAQ 6.0): two types only; the old ones are a 400
+    expect((await call('GET', '/api/cache', null, { type: 'rois' })).status).toBe(400)
   })
 
   it('a failed board stops sending data and rings the bell; a stalled one too', async () => {

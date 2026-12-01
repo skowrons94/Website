@@ -78,9 +78,11 @@ describe.skipIf(!have)('contract with WebDAQ ' + String(pin.commit).slice(0, 7),
     const orphans = backend.router.table().map(r => `${r.method} ${r.pattern}`).filter(k => !upstream.has(k))
     expect(orphans).toEqual([])
     const mocked = new Set(backend.router.table().map(r => `${r.method} ${r.pattern}`))
-    // Not required, but reported: Flask routes the demo does not answer.
+    // Not required, only reported: Flask routes the demo does not answer. Since
+    // WebDAQ 6.0 the server has routes for scripts (API tokens, /metrics/push…) that
+    // no page calls; every route a page calls is required by (i).
     const unmocked = [...upstream].filter(k => !mocked.has(k))
-    expect(unmocked).toEqual([])
+    if (unmocked.length) console.info(`${unmocked.length} Flask routes no page calls are not mocked:\n  ${unmocked.join('\n  ')}`)
   })
 
   it('calls that fail upstream fail the same way in the mock', async () => {

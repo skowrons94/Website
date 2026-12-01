@@ -34,6 +34,11 @@ export default function notifications(r: Router, d: Daq) {
   r.delete('/notifications/events', () => {
     const removed = d.events.length
     d.events = []
-    return ok({ removed })
+    // WebDAQ 6.0: the finished alarms go with the history.
+    // (alarms.ts, a lazy family, keeps them in d.ext.alarms; read here without loading it)
+    const st = d.ext.alarms as { alarms?: { state: string }[] } | undefined
+    const before = st?.alarms?.length ?? 0
+    if (st?.alarms) st.alarms = st.alarms.filter(a => a.state !== 'cleared')
+    return ok({ removed, alarms_removed: before - (st?.alarms?.length ?? 0) })
   })
 }

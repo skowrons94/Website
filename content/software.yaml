@@ -69,47 +69,50 @@ software:
 
   - id: webdaq
     name: WebDAQ
-    tagline: Data acquisition for the LUNA experiment, in a browser
-    tagline_it: L'acquisizione dati dell'esperimento LUNA, nel browser
+    tagline: Integrated data acquisition and experiment management
+    tagline_it: Acquisizione dati e gestione dell'esperimento integrate
     role: Author; DAQ Coordinator since 2024
     role_it: Autore; coordinatore DAQ dal 2024
     license: MIT
     summary:
       - >-
-        WebDAQ is run control for CAEN digitizers from a web browser: it
-        configures the boards, tunes their filters against a live spectrum,
-        takes the runs, watches the rates and the beam current, and writes the
-        shift's logbook entry. The acquisition itself runs in process, through
-        the C++ library CaenDAQ, so closing the browser never stops a run.
+        WebDAQ runs a nuclear physics experiment from a web browser: it
+        configures CAEN and Struck SIS3316 digitizers, tunes their filters
+        against a live spectrum, takes the runs, watches the rates, the beam
+        current and the alarms, and keeps the logbook. It is one program that
+        runs as a service; the acquisition runs inside it, so closing the
+        browser never stops a run.
       - >-
-        It is the browser-based data acquisition developed for LUNA, and it
-        lets shifts be taken remotely. Every run leaves its data beside a
-        FAIR-ready metadata.json, the board configuration, the beam current and
-        the monitored values. I wrote it with A. Compagnucci and R. Gesue.
+        I developed it at LUNA, where it runs six experimental programmes and
+        lets shifts be taken remotely, and it is made to be installed by any
+        laboratory. Every run leaves its data beside a FAIR-ready metadata.json
+        and an RO-Crate, and runs leave as a dataset that can be deposited in
+        Zenodo. I wrote it with A. Compagnucci and R. Gesue.
     summary_it:
       - >-
-        WebDAQ è il controllo dei run per i digitizzatori CAEN da un browser:
-        configura le schede, ne regola i filtri guardando uno spettro in tempo
-        reale, avvia i run, sorveglia i rate e la corrente del fascio e scrive
-        la voce del logbook del turno. L'acquisizione gira nello stesso
-        processo del server, tramite la libreria C++ CaenDAQ, quindi chiudere
-        il browser non ferma mai un run.
+        WebDAQ conduce un esperimento di fisica nucleare da un browser:
+        configura i digitizzatori CAEN e Struck SIS3316, ne regola i filtri
+        guardando uno spettro in tempo reale, avvia i run, sorveglia i rate, la
+        corrente del fascio e gli allarmi, e tiene il logbook. È un unico
+        programma che gira come servizio; l'acquisizione gira al suo interno,
+        quindi chiudere il browser non ferma mai un run.
       - >-
-        È il sistema di acquisizione dati via browser sviluppato per LUNA, e
-        permette di fare i turni da remoto. Ogni run lascia i suoi dati accanto a un
-        metadata.json pronto per il FAIR, alla configurazione delle schede,
-        alla corrente del fascio e ai valori monitorati. L'ho scritto con
+        L'ho sviluppato a LUNA, dove gestisce sei programmi sperimentali e
+        permette di fare i turni da remoto, ed è fatto per essere installato da
+        qualunque laboratorio. Ogni run lascia i suoi dati accanto a un
+        metadata.json pronto per il FAIR e a un RO-Crate, e i run escono come
+        serie di dati che si può depositare su Zenodo. L'ho scritto con
         A. Compagnucci e R. Gesue.
     uses:
-      - Configuring CAEN digitizers (DPP-PHA and DPP-PSD) and keeping their full register configuration with every run
+      - Configuring CAEN (DPP-PHA and DPP-PSD) and Struck SIS3316 digitizers, and other hardware through driver plug-ins
       - Tuning thresholds, gates and trapezoid filters while a run is going
-      - Taking runs remotely, with spectra, rates, beam current and charge
-      - Run metadata, logbook, ELOG entries and alerts to Telegram or Zulip
+      - Taking runs remotely, with spectra, rates, beam current, charge and alarms
+      - The logbook, run metadata, RO-Crate and dataset export for FAIR data
     uses_it:
-      - Configurazione dei digitizzatori CAEN (DPP-PHA e DPP-PSD), con l'intera configurazione dei registri conservata in ogni run
+      - Configurazione dei digitizzatori CAEN (DPP-PHA e DPP-PSD) e Struck SIS3316, e di altro hardware con i plug-in di driver
       - Regolazione di soglie, finestre e filtri trapezoidali mentre il run è in corso
-      - Run comandati da remoto, con spettri, rate, corrente del fascio e carica
-      - Metadati dei run, registro, voci ELOG e allarmi su Telegram o Zulip
+      - Run comandati da remoto, con spettri, rate, corrente del fascio, carica e allarmi
+      - Il logbook, i metadati dei run, RO-Crate ed esportazione delle serie di dati per dati FAIR
     links:
       - { label: About WebDAQ, label_it: Cos'è WebDAQ, href: /software/webdaq }
       - { label: Try the demo, label_it: Prova la demo, href: /webdaq-demo/ }

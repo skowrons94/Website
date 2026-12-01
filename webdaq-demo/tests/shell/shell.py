@@ -2,7 +2,7 @@
 The demo frame in Chromium (design §5, phase P4 acceptance):
 banner on every page, EN/IT, phone width (375 px) without horizontal scroll and
 with 44 px targets, theme pass-through, not-in-demo notes, the Run files drawer
-(8 files, metadata.json says simulated, zip), the Scenario panel, Reset, and
+(9 files with ro-crate-metadata.json, metadata.json says simulated, zip), the Scenario panel, Reset, and
 axe-core on the frame (no serious or critical issue). Plus the wording rule on
 the export: no old name of the MV machine, "simulated" on every page.
 
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'contract'))
 from serve import serve  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-PAGES = ['/', '/dashboard/', '/board/', '/DAQ/', '/tuner/', '/stats/', '/logbook/', '/logbook/1/', '/settings/', '/alerts/', '/troubleshoot/', '/activity/', '/auth/login/']
+PAGES = ['/', '/dashboard/', '/board/', '/DAQ/', '/tuner/', '/stats/', '/logbook/', '/logbook/run/?n=1', '/settings/', '/alerts/', '/troubleshoot/', '/activity/', '/auth/login/']
 OLD_NAME = re.compile(r'LUNA[\s-]*MV', re.I)
 
 
@@ -68,7 +68,7 @@ def main():
     axe_js = Path(a.axe).read_text()
     srv = serve(a.out, base)
     origin = f'http://127.0.0.1:{srv.server_address[1]}'
-    url = lambda p, q='': origin + base + p + ('?' + q if q else '')  # noqa: E731
+    url = lambda p, q='': origin + base + p + (('&' if '?' in p else '?') + q if q else '')  # noqa: E731
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=a.executable)
@@ -117,19 +117,19 @@ def main():
         dialog.get_by_role('button', name='Download all (.zip)').wait_for(timeout=20000)
         names = dialog.locator('.wd-files li button').all_inner_texts()
         report['run files'] = names
-        if len(names) != 8:
+        if len(names) != 9 or 'ro-crate-metadata.json' not in names:
             failures.append(f'expected 8 run files, got {names}')
         axe(page, axe_js, failures, 'run files drawer')
         with page.expect_download() as dl:
-            dialog.get_by_role('button', name='metadata.json').click()
+            dialog.get_by_role('button', name='metadata.json', exact=True).click()
         meta = json.loads(Path(dl.value.path()).read_text())
-        if meta.get('Demo', {}).get('simulated') is not True:
+        if meta.get('Demo', {}).get('simulated') is not True or meta.get('Simulated') is not True:
             failures.append('metadata.json Demo.simulated is not true')
         with page.expect_download() as dl:
             dialog.get_by_role('button', name='Download all (.zip)').click()
         z = zipfile.ZipFile(io.BytesIO(Path(dl.value.path()).read_bytes()))
         report['zip'] = sorted(z.namelist())
-        if len(z.namelist()) != 8:
+        if len(z.namelist()) != 9:
             failures.append(f'zip holds {z.namelist()}')
         page.keyboard.press('Escape')
         if dialog.count():

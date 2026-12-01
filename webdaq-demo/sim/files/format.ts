@@ -45,3 +45,36 @@ export function pyIsoSeconds(ms: number): string {
 export const pyJson = (obj: unknown, indent: number) => JSON.stringify(obj, null, indent)
 
 export const utf8 = (s: string) => new TextEncoder().encode(s)
+
+const offset = (minutes: number) => {
+  const a = Math.abs(minutes)
+  return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`
+}
+const NAIVE = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d{1,6}))?$/
+
+/** A run's naive local time stamp (isoNaive) as wall-clock ms, ignoring the zone (Python's naive subtraction). */
+export function naiveMs(naive: string | null | undefined): number | null {
+  const m = naive ? NAIVE.exec(naive) : null
+  if (!m) return null
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) + Math.floor(Number((m[7] ?? '').padEnd(6, '0')) / 1000)
+}
+
+/**
+ * utils/times.local_iso: a stored local wall-clock time with the offset in force
+ * on that date, as datetime.isoformat() writes it (microseconds only when not 0).
+ */
+export function localIso(naive: string | null | undefined): string | null {
+  if (!naive) return null
+  const m = NAIVE.exec(naive)
+  if (!m) return naive
+  const frac = (m[7] ?? '').padEnd(6, '0')
+  const at = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], Math.floor(Number(frac) / 1000))
+  return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${Number(frac) ? '.' + frac : ''}${offset(-at.getTimezoneOffset())}`
+}
+
+/** datetime.now().astimezone().isoformat() for an epoch time in ms. */
+export function localIsoMs(ms: number): string {
+  const t = new Date(ms)
+  const frac = t.getMilliseconds() ? `.${pad(t.getMilliseconds(), 3)}000` : ''
+  return `${pyIsoSeconds(ms)}${frac}${offset(-t.getTimezoneOffset())}`
+}

@@ -4,16 +4,21 @@ import type { AlertRule, AlertRuleType, AlertStatus, AlertEventSummary, Recovery
 import { ok, fail, type Router } from '../router'
 import type { Daq, AlertRuleState } from '../../sim/state/daq'
 import { NOTHING_SENT, mask, telegramSettings } from './experiment'
+// WebDAQ 6.0: rules carry a severity, repeats and what a critical alarm does; the
+// rule builder's 'measurement' type; e-mail and webhooks (state in alarms.ts).
+import { DEFAULT_PARAMS, DEFAULT_SEVERITY, RuleError, SEVERITIES, cleanParams, sync as syncAlarms, emailSettings, noteDelivery,
+  readyTransports, sourceLabel, webhookSettings } from './alarms'
 
 const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' ? b as Record<string, any> : {})
 
-const RULE_DEFAULTS: Record<AlertRule['type'], { name: string; description: string; params: Record<string, string | number | boolean> }> = {
+const RULE_DEFAULTS: Record<AlertRule['type'], { name: string; description: string; params: AlertRuleType['params'] }> = {
   board_failure: { name: 'Board failure', description: 'A board sets its FAIL flag during a run.', params: {} },
   stalled_buffers: { name: 'Board stopped producing data', description: 'A board reads no new data blocks during a run, without necessarily raising the FAIL flag.', params: { seconds: 60 } },
   beam_current: { name: 'Beam current', description: 'The beam current read by the current monitor leaves its range.', params: { comparison: 'below', threshold: 1.0, seconds: 60, during_run_only: true } },
-  graphite_metric: { name: 'Graphite metric', description: 'A monitored value (terminal voltage, pressure, …) leaves its range.', params: { metric: '', comparison: 'below', threshold: 0.0, seconds: 60, poll_seconds: 30, during_run_only: false } },
+  graphite_metric: { name: 'Monitored value', description: 'A monitored value (terminal voltage, pressure, …) leaves its range.', params: { metric: '', comparison: 'below', threshold: 0.0, seconds: 60, poll_seconds: 30, during_run_only: false } },
+  measurement: { name: 'Custom rule', description: 'Anything measurable: a source, a condition, and for how long.', params: { ...DEFAULT_PARAMS } },
 }
-const TRANSPORTS = ['telegram', 'zulip']
+const TRANSPORTS = ['telegram', 'zulip', 'email', 'webhook']
 
 class ConfigError extends Error {}
 
@@ -25,10 +30,32 @@ function normalise(rule: Record<string, any>, id: string): AlertRuleState {
   if (typeof transports === 'string') transports = [transports]
   const unknown = (transports as string[]).filter(t => !TRANSPORTS.includes(t))
   if (unknown.length) throw new ConfigError(`Unknown destination '${unknown[0]}'. Known: ${TRANSPORTS.join(', ')}.`)
+  const severity = rule.severity || DEFAULT_SEVERITY[kind]
+  if (!SEVERITIES.includes(severity)) throw new ConfigError(`The severity is one of: ${SEVERITIES.join(', ')}.`)
+  const repeat = rule.repeat_seconds || 0
+  if (typeof repeat !== 'number' || repeat < 0 || repeat > 7 * 86400) throw new ConfigError('How often an alarm repeats is a number of seconds, at most a week (0: it is said once).')
+  const onCritical = rule.on_critical || 'none'
+  if (!['none', 'mark_run', 'stop_run'].includes(onCritical)) throw new ConfigError('What a critical alarm does is one of: none, mark_run, stop_run.')
+  const name = String(rule.name || def.name).trim()
+  if (name.length > 80) throw new ConfigError("A rule's name is at most 80 characters.")
+  const common = {
+    id, type: kind as AlertRuleState['type'], name, enabled: rule.enabled === undefined ? true : Boolean(rule.enabled),
+    transports: [...new Set(transports as string[])], severity, repeat_seconds: repeat ? Math.max(60, Math.trunc(repeat)) : 0,
+    on_critical: severity === 'critical' ? onCritical : 'none',
+  }
+  if (kind === 'measurement') {
+    let params
+    try { params = cleanParams(rule.params) } catch (e) {
+      if (e instanceof RuleError) throw new ConfigError(e.message)
+      throw e
+    }
+    const label = sourceLabel(params)
+    return { ...common, name: rule.name ? name : (label.slice(0, 1).toUpperCase() + label.slice(1)).slice(0, 80), params: params as any }
+  }
   const given = rule.params ?? {}
   const bad = Object.keys(given).filter(k => !(k in def.params))
   if (bad.length) throw new ConfigError(`${def.name} has no setting called '${bad[0]}'. It takes: ${Object.keys(def.params).sort().join(', ') || 'no settings'}.`)
-  const params: Record<string, string | number | boolean> = { ...def.params, ...given }
+  const params: Record<string, any> = { ...def.params, ...given }
   if ('comparison' in params && !['below', 'above'].includes(String(params.comparison))) throw new ConfigError('Comparison must be one of below, above.')
   if ('threshold' in params) {
     const t = Number(params.threshold)
@@ -47,10 +74,7 @@ function normalise(rule: Record<string, any>, id: string): AlertRuleState {
     params.metric = String(params.metric ?? '').trim()
     if (!params.metric) throw new ConfigError('A Graphite rule needs a metric path.')
   }
-  return {
-    id, type: kind, name: String(rule.name || def.name).trim(), enabled: rule.enabled === undefined ? true : Boolean(rule.enabled),
-    transports: [...new Set(transports as string[])], params,
-  }
+  return { ...common, params }
 }
 
 export default function notifySettings(r: Router, d: Daq) {
@@ -58,7 +82,7 @@ export default function notifySettings(r: Router, d: Daq) {
     enabled: d.zulip.enabled, site: d.zulip.site, bot_email: d.zulip.bot_email, api_key: mask(d.zulip.api_key),
     stream: d.zulip.stream, topic: d.zulip.topic, configured: Boolean(d.zulip.site && d.zulip.bot_email && d.zulip.api_key && d.zulip.stream),
   })
-  const ready = () => ({ telegram: false, zulip: false })   // the demo never delivers
+  const ready = readyTransports   // the demo never delivers
   const status = (): AlertStatus => ({
     watching: d.watching, notify_recovery: d.notifyRecovery, transports_ready: ready(), rejected_rules: [], load_error: '',
     rules: d.rules.map(rule => {
@@ -72,7 +96,7 @@ export default function notifySettings(r: Router, d: Daq) {
       }
     }),
   })
-  r.get('/notifications/transports', () => ok({ telegram: telegramSettings(d), zulip: zulip() }))
+  r.get('/notifications/transports', () => ok({ telegram: telegramSettings(d), zulip: zulip(), email: emailSettings(d), webhook: webhookSettings(d) }))
   r.post('/notifications/transports/telegram', req => {
     const b = body(req.body)
     if (b.enabled !== undefined && b.enabled !== null) d.telegram.enabled = Boolean(b.enabled)
@@ -89,15 +113,20 @@ export default function notifySettings(r: Router, d: Daq) {
     else if (b.api_key) d.zulip.api_key = String(b.api_key)
     return ok({ message: 'Zulip settings updated', settings: zulip() })
   })
-  r.post('/notifications/transports/<transport>/test', (_q, p) => {
-    if (p.transport === 'telegram' || p.transport === 'zulip') return ok(NOTHING_SENT)
-    return fail(400, { success: false, message: `Unknown transport '${p.transport}'` })
+  r.post('/notifications/transports/<transport>/test', (req, p) => {
+    if (!TRANSPORTS.includes(p.transport)) return fail(400, { success: false, message: `Unknown transport '${p.transport}'` })
+    const b = body(req.body)
+    if (p.transport === 'email' && b.to != null && typeof b.to !== 'string') return fail(400, { message: '"to" is one e-mail address.', error: '"to" is one e-mail address.' })
+    if (p.transport === 'webhook' && b.endpoint != null && typeof b.endpoint !== 'string') return fail(400, { message: '"endpoint" is the id of one webhook.', error: '"endpoint" is the id of one webhook.' })
+    // A test that fails counts like a message that did (the Alerts page shows the transport as failing).
+    noteDelivery(d, p.transport, false, NOTHING_SENT.message)
+    return ok(NOTHING_SENT)
   })
-  r.get('/notifications/rules', () => ok({
-    rules: d.rules.map(x => ({ ...x, params: { ...x.params } })) as AlertRule[],
+  r.get('/notifications/rules', () => (syncAlarms(d), ok({
+    rules: d.rules.map(x => ({ severity: DEFAULT_SEVERITY[x.type], repeat_seconds: 0, on_critical: 'none', ...x, params: { ...x.params } })) as AlertRule[],
     types: Object.entries(RULE_DEFAULTS).map(([type, v]) => ({ type, name: v.name, description: v.description, params: { ...v.params } })) as AlertRuleType[],
     status: status(),
-  }))
+  })))
   const ruleBody = (b: unknown): { error: ReturnType<typeof fail> } | { rule: Record<string, any> } => {
     if (b === null || b === undefined) return { rule: {} }
     if (typeof b !== 'object' || Array.isArray(b)) return { error: fail(400, { error: 'Expected the rule as a JSON object' }) }
@@ -149,7 +178,7 @@ export default function notifySettings(r: Router, d: Daq) {
     if ('notify_recovery' in b) d.notifyRecovery = Boolean(b.notify_recovery)
     return ok({ message: 'Notification settings updated', status: status() })
   })
-  r.get('/notifications/status', () => ok(status()))
+  r.get('/notifications/status', () => (syncAlarms(d), ok(status())))
   r.post('/notifications/watcher', req => {
     const action = String(body(req.body).action ?? 'start').toLowerCase()
     if (action !== 'start' && action !== 'stop') return fail(400, { error: "action has to be 'start' or 'stop'" })

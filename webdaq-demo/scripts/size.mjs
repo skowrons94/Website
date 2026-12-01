@@ -87,7 +87,8 @@ for (const p of pages.sort()) {
   const route = '/' + p.replace(/index\.html$/, '')
   const fl = firstLoad(path.join(OUT, p))
   shellInline = Math.max(shellInline, fl.inline)
-  const key = route === '/' ? 'start_page_first_load' : route === '/dashboard/' ? 'heaviest_route_dashboard' : 'any_other_route'
+  // Since WebDAQ 6.0 Settings (twenty sections, upstream code) is as heavy as the Dashboard.
+  const key = route === '/' ? 'start_page_first_load' : route === '/dashboard/' || route === '/settings/' ? 'heaviest_route_dashboard' : 'any_other_route'
   check(`route ${route.replace(/^\/logbook\/\d+\/$/, '/logbook/[run_number]/')}`, fl.total + fl.inline, key)
 }
 
@@ -147,7 +148,10 @@ const allJs = walk(OUT).filter(f => f.endsWith('.js') && !f.startsWith('jsroot/'
 const findMarker = m => allJs.filter(f => fs.readFileSync(path.join(OUT, f), 'utf8').includes(m))
 const tour = findMarker('__webdaqTourBundle')
 check('tour (UI + strings)', tour.length ? tour.reduce((n, f) => n + gz(path.join(OUT, f)), 0) : null, 'tour')
-const zip = [...new Set([...findMarker('__webdaqZip'), ...findMarker('extra field too long')])]
+// The page's zip (Run files). Since WebDAQ 6.0 the worker zips too (Logbook and
+// dataset exports): that copy sits in a lazy handler chunk, counted in the row above.
+const lazyFiles = new Set(lazyCode.map(([f]) => path.join('demo', f)))
+const zip = [...new Set([...findMarker('__webdaqZip'), ...findMarker('extra field too long')])].filter(f => !lazyFiles.has(f))
 check('fflate (zip, on demand)', zip.length ? zip.reduce((n, f) => n + gz(path.join(OUT, f)), 0) : null, 'fflate')
 
 // ── report ──

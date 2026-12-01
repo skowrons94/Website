@@ -32,7 +32,8 @@ function estimate(d: Daq, run: RunRecord): RunFileEntry[] {
   if (run.demo.current) out.push({ name: 'current.txt', bytes: 80 + Math.round(duration(d, run) * 10) * 56 })
   if (run.demo.stats) out.push({ name: 'stats.csv', bytes: 400 + run.demo.stats.rows.length * 12 * (run.demo.stats.metrics.length + 1) })
   if (run.demo.roi) out.push({ name: 'roi.json', bytes: JSON.stringify(run.demo.roi, null, 2).length })
-  out.push({ name: 'metadata.json', bytes: 2600 })
+  out.push({ name: 'metadata.json', bytes: 6000 })
+  out.push({ name: 'ro-crate-metadata.json', bytes: 9000 })
   out.push({ name: 'events.csv', bytes: 40 + ev * 34 })
   return out.sort((a, b) => (a.name < b.name ? -1 : 1))
 }
@@ -56,6 +57,7 @@ export function listFiles(d: Daq, run: RunRecord | undefined) {
     else if (e.name.endsWith('.root')) out.root.push(e)
     else if (e.name === 'current.txt') out.current = e
     else if (e.name === 'metadata.json') out.metadata = e
+    else if (e.name === 'ro-crate-metadata.json') continue   // the run's description, not a board's registers
     else if (e.name.endsWith('.json')) out.board_config.push(e)
   }
   return out

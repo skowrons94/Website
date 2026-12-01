@@ -12,6 +12,9 @@ const here = path.dirname(new URL(import.meta.url).pathname)
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Upstream's static build (WEBDAQ_STATIC=1): files named *.server.ts(x) are
+  // the Next server's only and are left out of an export.
+  pageExtensions: ['tsx', 'ts', 'jsx', 'js'],
   output: 'export',
   trailingSlash: true,
   basePath: BASE,

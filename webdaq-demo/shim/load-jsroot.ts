@@ -1,3 +1,5 @@
+import { installPlotStyle } from '@/lib/jsroot-style'
+
 /**
  * Overlay alias target for `@/lib/load-jsroot` (design §2.3 #6): the same
  * loadJSROOT(), but it imports the self-hosted, trimmed JSROOT bundle under the
@@ -11,6 +13,8 @@ export function loadJSROOT(): Promise<void> {
     jsrootPromise = import(/* webpackIgnore: true */ url).then((m: Record<string, unknown>) => {
       // WebDAQ mutates JSROOT.settings and JSROOT.gStyle; a module namespace is frozen, its objects are not.
       window.JSROOT = { ...m }
+      // As upstream's loader: WebDAQ's plot style (fonts, colours, frame) on the loaded JSROOT.
+      installPlotStyle(window.JSROOT)
     }).catch((e: unknown) => {
       jsrootPromise = null
       throw new Error('Failed to load JSROOT: ' + String((e as Error)?.message ?? e))

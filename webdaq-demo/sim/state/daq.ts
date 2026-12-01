@@ -21,7 +21,7 @@ import {
 } from './registers'
 
 export const TICK_S = 0.05
-/** Logbook pages are exported for runs 1…DEMO_MAX_RUN (overlay layout.tsx). */
+/** The demo keeps runs 1…DEMO_MAX_RUN: what a session's snapshot holds stays small. */
 export const DEMO_MAX_RUN = 30
 export const DEMO_NOTICE = 'Simulated data. Not a measurement.'
 const BEAM_DT = 0.1           // 10 Hz, as the mock current module
@@ -57,6 +57,12 @@ export interface RunRecord {
   board_info: Record<string, unknown>[]
   software_versions: Record<string, unknown>
   sync_mode: string | null
+  /** WebDAQ 6.0: the experiment's run parameters, each with its definition (services/run_fields.entries). */
+  parameters?: Record<string, { value: number | string; label: string; type: 'number' | 'text' | 'choice'; unit?: string; description?: string; term?: string }>
+  /** The run's own identifier (urn:uuid:… without the prefix), made with the record. */
+  identifier?: string
+  /** The DOI a repository gave the run, once deposited. */
+  doi?: string | null
   // ── demo-only: what is needed to regenerate the run's files (P3) ──
   demo: {
     seed: number
@@ -262,6 +268,12 @@ export class Daq {
 
   // ── Next.js route handlers' small caches (app/api/cache) ──
   cache: Record<string, unknown> = {}
+  /**
+   * State of the WebDAQ 6.0 handler families (logbook, exports, accounts, alarms,
+   * drivers, analysis…), one JSON-serialisable object per family, saved in the
+   * snapshot like everything else here: `d.ext.<family> ??= initial()`.
+   */
+  ext: Record<string, any> = {}
   /** The Flask server as server-status.tsx sees it: always up, in test mode. */
   server = { running: true }
 
@@ -793,6 +805,8 @@ export class Daq {
       webdaq: `${String(commit).slice(0, 7)} (in-browser demo)`, python: null,
       platform: (globalThis as any).navigator?.userAgent ? uaFamily((globalThis as any).navigator.userAgent) : 'browser',
       caendaq: null, caendaq_has_caen: null, acquisition_mode: 'demo',
+      // services/demo.record_is_simulated reads this: every run of the demo is simulated.
+      simulated: true,
     }
   }
 
@@ -939,7 +953,7 @@ export class Daq {
     if (!this.running) return
     const old = this.runs.find(r => r.run_number === this.runNumber)
     const carry: Partial<RunRecord> = {}
-    if (old) for (const f of ['target_name', 'terminal_voltage', 'probe_voltage', 'run_type'] as const) if (old[f] !== null) (carry as any)[f] = old[f]
+    if (old) for (const f of ['target_name', 'terminal_voltage', 'probe_voltage', 'run_type', 'parameters'] as const) if (old[f] != null) (carry as any)[f] = f === 'parameters' ? JSON.parse(JSON.stringify(old[f])) : old[f]
     const failed = this.runNumber
     const wasRecording = this.current.recording
     const wasCollecting = this.stats.collecting
@@ -1016,7 +1030,8 @@ export class Daq {
   }
 
   /** spy_manager.get_histogram: the board's default spectrum, calibrated axis, spy rebin. */
-  histogram(boardId: string, channel: string, htype?: string, rebinArg?: number): RootJson {
+  /** `raw`: in channels, one bin per channel, without calibration or display rebin (?raw=1, WebDAQ 6.0). */
+  histogram(boardId: string, channel: string, htype?: string, rebinArg?: number, raw = false): RootJson {
     const b = this.board(boardId)
     const ch = parseInt(channel, 10)
     if (!this.runBoards) return emptyTH1F('No data yet — start a run')
@@ -1030,12 +1045,12 @@ export class Daq {
     // caendaq has energy for PHA and qshort/qlong for PSD; the other is empty.
     const valid = isPha ? type === 'energy' : type !== 'energy'
     const nb = type === 'qlong' ? QLONG_BINS : ENERGY_BINS
-    const raw = valid && type !== 'qshort' ? this.physics.spectrum(ch) : new Uint32Array(nb)
-    const [off, slope] = this.calibration(b, ch)
-    const n = raw.length
+    const counts = valid && type !== 'qshort' ? this.physics.spectrum(ch) : new Uint32Array(nb)
+    const [off, slope] = raw ? [0, 1] : this.calibration(b, ch)
+    const n = counts.length
     const lim = (off !== 0 || slope !== 1) ? { xmin: off, xmax: off + slope * n } : {}
-    const rebin = rebinArg ?? (this.rebinFactor > 1 ? this.rebinFactor : 1)
-    return th1f(raw, { name: `${type}_b${idx}_ch${ch}`, title: this.spectrumTitle(type, b, ch), rebin, ...lim })
+    const rebin = raw ? 1 : rebinArg ?? (this.rebinFactor > 1 ? this.rebinFactor : 1)
+    return th1f(counts, { name: `${type}_b${idx}_ch${ch}`, title: this.spectrumTitle(type, b, ch), rebin, ...lim })
   }
 
   psd(boardId: string, channel: string): RootJson {
@@ -1201,7 +1216,7 @@ export class Daq {
       metrics: [...this.metrics.entries()].map(([k, m]) => [k, m.t.slice(-600), m.v.slice(-600)]),
       telegram: this.telegram, zulip: this.zulip, rules: this.rules, notifyRecovery: this.notifyRecovery,
       watching: this.watching, alertState: this.alertState, events: this.events.slice(0, 100),
-      elog: this.elog, grafana: this.grafana, cache: this.cache, scan: this.scan, seededBeamRule: this.seededBeamRule,
+      elog: this.elog, grafana: this.grafana, cache: this.cache, ext: this.ext, scan: this.scan, seededBeamRule: this.seededBeamRule,
       lastDataT: this.lastDataT, pendingGain: this.pendingGain,
       physics: this.physics.snapshot(),
     }
@@ -1213,8 +1228,20 @@ export class Daq {
       'running', 'startTime', 'runNumber', 'save', 'limitSize', 'fileSizeLimit', 'runBoards', 'runSimStart', 'runs',
       'autoRestart', 'boardFailures', 'faults', 'diag', 'win', 'winBytes', 'winStart', 'winEnd', 'rates', 'runEvents',
       'runBytes', 'rebinFactor', 'hist', 'current', 'stats', 'telegram', 'zulip', 'rules', 'notifyRecovery', 'watching',
-      'alertState', 'events', 'elog', 'grafana', 'cache', 'scan', 'seededBeamRule', 'lastDataT', 'pendingGain'] as const
-    for (const k of keys) if (k in s) (this as any)[k] = s[k]
+      'alertState', 'events', 'elog', 'grafana', 'cache', 'ext', 'scan', 'seededBeamRule', 'lastDataT', 'pendingGain'] as const
+    // The router is built before the snapshot is restored, and the current and stats
+    // handlers keep a reference to these two objects (`const C = d.current`): refill
+    // them in place, or after a page load those routes would read the initial state
+    // (the Beam control panel showed 0 µA while the beam was on).
+    const inPlace = new Set<string>(['current', 'stats'])
+    for (const k of keys) {
+      if (!(k in s)) continue
+      const cur = (this as any)[k]
+      if (inPlace.has(k) && cur && typeof cur === 'object' && s[k] && typeof s[k] === 'object') {
+        for (const key of Object.keys(cur)) delete cur[key]
+        Object.assign(cur, s[k])
+      } else (this as any)[k] = s[k]
+    }
     for (const r of this.runs) if (r.demo?.config) r.demo.config = expandConfig(r.demo.config as any)
     this.metrics = new Map((s.metrics ?? []).map(([k, t, v]: [string, number[], number[]]) => [k, { t, v }]))
     // Demo time continues from the snapshot; a closed tab's gap is caught up.

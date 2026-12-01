@@ -48,7 +48,7 @@ function mainLine(s: any): number {
 /** What the Dashboard's run form would hold for the scenario: a source run, or the beam on a TiN target. */
 function runMeta(s: any) {
   const sc = s.scenario
-  if (sc.source === 'n14pg') return { target_name: 'TiN on Ta backing (simulated)', terminal_voltage: 300, probe_voltage: null, run_type: 'in-beam' }
+  if (sc.source === 'n14pg') return { target_name: 'TiN on Ta backing (simulated)', terminal_voltage: 300, probe_voltage: null, run_type: 'longrun' }
   const names: Record<string, string> = { co60: '60Co source', cs137: '137Cs source', cf252: '252Cf source', background: 'no source (background)' }
   return { target_name: `${names[sc.source] ?? sc.source} at ${sc.distance_cm} cm (simulated)`, terminal_voltage: null, probe_voltage: null, run_type: sc.source === 'background' ? 'background' : 'calibration' }
 }
@@ -104,7 +104,8 @@ const STEPS: Step[] = [
   },
   {
     id: 'fill', route: '/dashboard', query: '?tab=histograms',
-    target: k => ({ role: 'tab', name: k === 'ej309' || k === 'bgo' ? /^PSD$/ : /^Histograms$/ }),
+    // Since WebDAQ 6.0 the Dashboard's views are entries of the side navigation (app-nav.tsx).
+    target: k => ({ role: 'link', name: k === 'ej309' || k === 'bgo' ? /^PSD$/ : /^Histograms$/ }),
     // Neutron counting is slow (²⁵²Cf at 10 cm: tens of events a second): fewer counts will do.
     done: async c => ((await req('GET', '/histograms/0/0')).fEntries ?? 0) > (({ he3: 50, ej309: 500 } as Record<string, number>)[c.kind] ?? 2000),
     live: async (c, t) => {
@@ -141,7 +142,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'roi', route: '/dashboard', query: '?tab=histograms',
-    target: byRole('tab', /^Histograms$/),
+    target: byRole('link', /^Histograms$/),
     done: async c => c.s.rois > 0,
     doIt: async c => {
       const cfg = await req('GET', '/histograms/config')
@@ -226,7 +227,7 @@ function accessibleName(el: HTMLElement): string {
 /** A target by role and accessible name (aria-label, labelled-by, a label, or text). */
 function findTarget(t: Target | null): HTMLElement | null {
   if (!t) return null
-  const sel = t.role === 'button' ? 'button,[role="button"]' : `[role="${t.role}"]`
+  const sel = t.role === 'button' ? 'button,[role="button"]' : t.role === 'link' ? 'a[href],[role="link"]' : `[role="${t.role}"]`
   for (const el of document.querySelectorAll<HTMLElement>(sel)) {
     if (el.closest('.wd-tour')) continue
     const name = accessibleName(el)

@@ -13,7 +13,7 @@
  * build.
  *
  * Budget (design §6.4): every image ≤ 60 kB, and the images a visitor loads
- * (one format each) ≤ 300 kB in total. The quality is lowered step by step
+ * (one format each) ≤ 480 kB in total (twelve screenshots since WebDAQ 6.0). The quality is lowered step by step
  * until a screenshot fits; the script fails if it cannot.
  *
  * Playwright is not a dependency of the site. It is taken from webdaq-demo's
@@ -33,7 +33,8 @@ import { fileURLToPath } from "node:url"
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const OUT = path.join(ROOT, "public", "images", "webdaq")
 const MAX_FILE = 60 * 1024
-const MAX_TOTAL = 300 * 1024
+// Twelve capability screenshots since WebDAQ 6.0 (eight before), and the hero.
+const MAX_TOTAL = 480 * 1024
 const W = 960
 const H = 600
 
@@ -49,14 +50,22 @@ const ONLY = opt("only", "")
 
 /** One screenshot per capability id (content/webdaq.yaml); `route` is relative to the demo. */
 const SHOTS = [
-  { id: "boards", route: "settings/", tab: /^boards$/i, running: false },
-  { id: "acquisition", route: "dashboard/", tab: /^overview$/i, running: true },
-  { id: "tuning", route: "tuner/", running: false },
-  { id: "monitoring", route: "dashboard/", tab: /data rates/i, running: true },
-  { id: "rois", route: "dashboard/", tab: /^histograms$/i, running: true },
+  // During a run (started once, before the first of these)…
+  { id: "hero", route: "dashboard/?tab=overview", running: true, hero: true },
+  { id: "acquisition", route: "dashboard/?tab=overview", running: true },
+  { id: "rois", route: "dashboard/?tab=histograms", running: true },
+  { id: "monitoring", route: "dashboard/?tab=runstats", running: true },
   { id: "slowcontrol", route: "stats/", running: true },
-  { id: "bookkeeping", route: "logbook/1/", running: false },
-  { id: "watching", route: "troubleshoot/", running: false },
+  // …then the run is stopped, so the Logbook, the exports and the analysis have a finished run.
+  { id: "boards", route: "board/", running: false },
+  { id: "tuning", route: "tuner/", running: false },
+  { id: "bookkeeping", route: "logbook/", running: false },
+  { id: "watching", route: "alerts/", running: false },
+  { id: "fair", route: "logbook/?tab=runs", running: false },
+  { id: "people", route: "settings/?view=users", running: false },
+  { id: "system", route: "system/", running: false },
+  // The example workflow run on the finished run, so the results panel has its charts.
+  { id: "analysis", route: "analysis/", running: false, convert: true, click: /^Run pipeline$/, settle: 6000 },
 ]
 
 /* -- image budget ------------------------------------------------------------ */
@@ -81,7 +90,7 @@ function budget() {
     stems.set(stem, Math.max(stems.get(stem) ?? 0, fs.statSync(path.join(OUT, f)).size))
   }
   const total = [...stems.values()].reduce((a, b) => a + b, 0)
-  console.log(`webdaq images: ${files.length} files; a visitor loads at most ${(total / 1024).toFixed(1)} kB (max 300 kB)`)
+  console.log(`webdaq images: ${files.length} files; a visitor loads at most ${(total / 1024).toFixed(1)} kB (max 480 kB)`)
   if (total > MAX_TOTAL) ok = false
   return ok
 }
@@ -113,9 +122,17 @@ async function clickFirst(page, role, name) {
   return true
 }
 
-/** The start page: two germanium detectors and ⁶⁰Co, then into WebDAQ. */
+/** The demo's own request and control calls (shim/transport.ts), as its tour uses them. */
+const demoCall = (page, fn, arg) => page.evaluate(fn, arg)
+const req = (page, method, p, body = null) =>
+  demoCall(page, (a) => window.__webdaqDemo.request({ method: a.method, path: a.p, query: {}, body: a.body }), { method, p, body })
+
+/**
+ * The start page, then a board as the tour's "Find the board" adds it: germanium
+ * detectors on the ¹⁴N(p,γ)¹⁵O beam, so beam current and charge show as well.
+ */
 async function prepare(page) {
-  await page.goto(BASE, { waitUntil: "networkidle" })
+  await page.goto(new URL("?seed=1234", BASE).href, { waitUntil: "networkidle" })
   const hook = await page.evaluate(async () => {
     const demo = window.__webdaqDemo
     if (demo && typeof demo.prepareScreens === "function") {
@@ -125,18 +142,48 @@ async function prepare(page) {
     return false
   })
   if (hook) return
-  ;(await clickFirst(page, "radio", /HPGe|germanium/i)) || (await clickFirst(page, "button", /HPGe|germanium/i))
-  ;(await clickFirst(page, "radio", /60\s*Co|⁶⁰Co|cobalt/i)) || (await clickFirst(page, "button", /60\s*Co|⁶⁰Co|cobalt/i))
-  await clickFirst(page, "button", /^(start|enter|continue|open)/i)
+  await clickFirst(page, "button", /^Open WebDAQ$/)
+  await page.waitForURL("**/dashboard/**")
+  await demoCall(page, () => window.__webdaqDemo.control({ type: "scenario", scenario: { detectors: "hpge", source: "n14pg", distance_cm: 10 } }))
+  await req(page, "POST", "/digitizer/scan", { optical: { enabled: true, links: 1, nodes: 1 } })
+  await page.waitForTimeout(600)
+  await req(page, "POST", "/experiment/add_board", { id: "0", vme: "0", link_type: "Optical", link_num: "0", dpp: "DPP-PHA" })
   await page.waitForLoadState("networkidle")
 }
 
 async function startRun(page) {
   await page.goto(new URL("dashboard/", BASE).href, { waitUntil: "networkidle" })
-  if (await clickFirst(page, "button", /start run|^start$/i)) {
+  if (await clickFirst(page, "button", /^Start run$/)) {
+    // The region of interest of the tour's step 7, on the 6.79 MeV line of ¹⁴N(p,γ)¹⁵O.
+    const cfg = await req(page, "GET", "/histograms/config")
+    const h = cfg?.data?.histograms?.[0]
+    if (h) await req(page, "POST", `/histograms/config/histograms/${h.id}/rois`, { name: "6792 keV", low: 6777, high: 6807 })
     // A few seconds of simulated data, so the spectra and rates have something in them.
     await page.waitForTimeout(8000)
   }
+}
+
+/** The hero of the page: 1440 × 900 and 800 × 500, as components/pages/webdaq.tsx asks. */
+async function encodeHero(sharp, png) {
+  const written = []
+  for (const w of [1440, 800]) {
+    const img = sharp(png).resize(w, Math.round((w * 900) / 1440), { fit: "cover", position: "top" })
+    for (const [ext, start, step, make] of [
+      ["avif", 55, 5, (q) => img.clone().avif({ quality: q, effort: 9 })],
+      ["webp", 80, 6, (q) => img.clone().webp({ quality: q, effort: 6 })],
+    ]) {
+      let q = start
+      let buf = await make(q).toBuffer()
+      while (buf.length > MAX_FILE && q > 20) {
+        q -= step
+        buf = await make(q).toBuffer()
+      }
+      if (buf.length > MAX_FILE) throw new Error(`dashboard-${w}.${ext}: ${(buf.length / 1024).toFixed(1)} kB even at quality ${q}`)
+      fs.writeFileSync(path.join(OUT, `dashboard-${w}.${ext}`), buf)
+      written.push(`${w} ${ext} q${q} ${(buf.length / 1024).toFixed(1)} kB`)
+    }
+  }
+  return written.join(", ")
 }
 
 async function encode(sharp, png, id) {
@@ -179,12 +226,29 @@ async function main() {
       if (shot.running && !running) {
         await startRun(page)
         running = true
+      } else if (!shot.running && running) {
+        // As the tour's stopRun (webdaq-demo/tour/index.ts).
+        for (const p of ["/experiment/stop_run", "/current/stop", "/stats/run/stop"]) await req(page, "POST", p)
+        running = false
+        await page.waitForTimeout(1500)
       }
       await page.goto(new URL(shot.route, BASE).href, { waitUntil: "networkidle" })
-      if (shot.tab) await clickFirst(page, "tab", shot.tab)
-      await page.waitForTimeout(1500)
+      if (shot.convert) {
+        // The analysis reads ROOT files: convert the finished run first (the Runs tab
+        // of the page does the same), and wait for the simulated converter.
+        await req(page, "POST", "/analysis/conversions", { runs: [1] })
+        for (let i = 0; i < 30; i++) {
+          const c = await req(page, "GET", "/analysis/conversions")
+          if (!["queued", "running"].includes(c?.data?.state)) break
+          await page.waitForTimeout(1000)
+        }
+        await page.reload({ waitUntil: "networkidle" })
+      }
+      if (shot.click) await clickFirst(page, "button", shot.click)
+      await page.waitForTimeout(shot.settle ?? 1500)
       const png = await page.screenshot({ type: "png" })
-      console.log(`${shot.id}: ${await encode(sharp, png, shot.id)}`)
+      if (shot.hero) console.log(`hero: ${await encodeHero(sharp, png)}`)
+      else console.log(`${shot.id}: ${await encode(sharp, png, shot.id)}`)
     } catch (e) {
       failed++
       console.warn(`${shot.id}: skipped (${e.message})`)

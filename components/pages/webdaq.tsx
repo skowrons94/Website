@@ -4,7 +4,7 @@ import path from "node:path"
 import type { Metadata } from "next"
 import Link from "next/link"
 import yaml from "js-yaml"
-import { ArrowRight, ArrowUpRight, FlaskConical } from "lucide-react"
+import { ArrowRight, ArrowUpRight, FlaskConical, Mail } from "lucide-react"
 
 import { Breadcrumbs } from "@/components/breadcrumbs"
 import { Container } from "@/components/page-header"
@@ -42,16 +42,26 @@ interface FairRow {
   later: string[]
 }
 
+interface Programme {
+  name?: string
+  reaction: string
+  note?: string
+  /** The reaction's page in the atlas (/atlas/<id>), where there is one. */
+  atlas?: string
+}
+
 interface WebdaqContent {
   lead: string
   demoNote: string
   hero: { alt: string; caption: string }
+  programmes: { title: string; intro: string; items: Programme[] }
   why: { title: string; paragraphs: string[] }
   architecture: { title: string; intro: string; alt: string; items: string[] }
-  capabilities: { title: string; items: Capability[] }
+  capabilities: { title: string; items: Capability[]; tested: string }
   shift: { title: string; intro: string; steps: { lead: string; text: string }[] }
   fair: { title: string; intro: string; rows: FairRow[]; example: string; exampleCaption: string }
-  demo: { title: string; text: string; phone: string }
+  demo: { title: string; text: string; limits: string; phone: string }
+  industry: { title: string; paragraphs: string[]; contact: string }
   outlook: string
   links: { label: string; href: string }[]
   licence: { text: string; cite: string; pending: string }
@@ -60,6 +70,12 @@ interface WebdaqContent {
 function getWebdaq(lang: Lang): WebdaqContent {
   const file = path.join(process.cwd(), "content", "webdaq.yaml")
   return localize(yaml.load(fs.readFileSync(file, "utf8")), lang) as WebdaqContent
+}
+
+/** The contact address of the site (content/profile.yaml), for the industry section. */
+function contactEmail(): string {
+  const file = path.join(process.cwd(), "content", "profile.yaml")
+  return String((yaml.load(fs.readFileSync(file, "utf8")) as { email?: string }).email ?? "")
 }
 
 export const webdaqMetadata = (lang: Lang): Metadata =>
@@ -538,6 +554,9 @@ function Drawing({ id }: { id: string }) {
   }
 }
 
+/** Capabilities that have a drawing to show until their screenshot exists. */
+const DRAWN = new Set(["boards", "acquisition", "tuning", "monitoring", "rois", "slowcontrol", "bookkeeping", "watching"])
+
 function Screen({ id, alt }: { id: string; alt: string }) {
   const src = `${BASE}/images/webdaq/screen-${id}`
   return (
@@ -564,13 +583,16 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
   const nav = dict(lang).nav
   const to = (p: string) => localePath(lang, p)
 
+  const email = contactEmail()
   const sections = [
+    { id: "programmes", title: c.programmes.title },
     { id: "why", title: c.why.title },
     { id: "architecture", title: c.architecture.title },
     { id: "capabilities", title: c.capabilities.title },
     { id: "shift", title: c.shift.title },
     { id: "fair", title: c.fair.title },
     { id: "demo", title: c.demo.title },
+    { id: "industry", title: c.industry.title },
     { id: "links", title: t.linksTitle },
   ]
 
@@ -590,8 +612,11 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
       <header className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-12">
         <div className="min-w-0">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{nav.software}</p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{t.title}</h1>
-          <p className="mt-2 text-pretty font-medium text-muted-foreground">{t.tagline}</p>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+            {t.title}
+            <span className="mt-1.5 block text-balance text-xl font-medium tracking-tight text-foreground/85 sm:text-2xl">{t.headline}</span>
+          </h1>
+          <p className="mt-3 text-pretty font-medium text-muted-foreground">{t.tagline}</p>
           <p className="mt-5 max-w-2xl text-pretty text-[1.0625rem] leading-relaxed">
             <Sci>{c.lead}</Sci>
           </p>
@@ -647,6 +672,37 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
       </nav>
 
       <div className="space-y-16">
+        {/* -- the experimental programmes ------------------------------------ */}
+        <Section id="programmes" title={c.programmes.title}>
+          <p className="mt-3 max-w-3xl text-pretty leading-relaxed text-muted-foreground">
+            <Sci>{c.programmes.intro}</Sci>
+          </p>
+          <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {c.programmes.items.map((p) => (
+              <li key={p.reaction} className="flex min-w-0 flex-col rounded-lg border border-border bg-card px-5 py-4 [overflow-wrap:anywhere]">
+                {p.name && <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{p.name}</p>}
+                <p className="mt-1 font-serif text-2xl font-semibold tracking-tight">
+                  <Sci>{p.reaction}</Sci>
+                </p>
+                {p.note && (
+                  <p className="mt-1 text-pretty text-sm text-muted-foreground">
+                    <Sci>{p.note}</Sci>
+                  </p>
+                )}
+                {p.atlas && (
+                  <Link
+                    href={to(`/atlas/${p.atlas}`)}
+                    className="mt-auto inline-flex min-h-10 items-center gap-1 pt-2 text-sm text-link underline-offset-4 hover:underline"
+                  >
+                    {t.programmesAtlas}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
         {/* -- why ----------------------------------------------------------- */}
         <Section id="why" title={c.why.title}>
           <div className="mt-5 max-w-3xl space-y-4 text-pretty leading-[1.75] text-foreground/90">
@@ -673,11 +729,13 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
               const screen = hasScreen(cap.id)
               return (
                 <li key={cap.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-4 [overflow-wrap:anywhere]">
-                  <figure>
-                    {screen ? <Screen id={cap.id} alt={cap.shot} /> : <Drawing id={cap.id} />}
-                    {screen && <figcaption className="mt-1.5 text-xs text-muted-foreground">{t.screenshot}</figcaption>}
-                  </figure>
-                  <h3 className="mt-4 font-serif text-lg font-semibold tracking-tight">
+                  {(screen || DRAWN.has(cap.id)) && (
+                    <figure>
+                      {screen ? <Screen id={cap.id} alt={cap.shot} /> : <Drawing id={cap.id} />}
+                      {screen && <figcaption className="mt-1.5 text-xs text-muted-foreground">{t.screenshot}</figcaption>}
+                    </figure>
+                  )}
+                  <h3 className={`${screen || DRAWN.has(cap.id) ? "mt-4" : ""} font-serif text-lg font-semibold tracking-tight`}>
                     <Sci>{cap.name}</Sci>
                   </h3>
                   <p className="mt-1.5 text-pretty text-[0.925rem] leading-relaxed text-muted-foreground">
@@ -687,6 +745,12 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
               )
             })}
           </ul>
+          <div className="mt-8 max-w-3xl rounded-md border border-border bg-card px-4 py-3.5 sm:px-5">
+            <h3 className="mb-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{t.tested}</h3>
+            <p className="text-pretty text-[0.95rem] leading-relaxed">
+              <Sci>{c.capabilities.tested}</Sci>
+            </p>
+          </div>
         </Section>
 
         {/* -- a shift ------------------------------------------------------- */}
@@ -850,12 +914,38 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
                 <Sci>{c.demo.text}</Sci>
               </p>
               <p className="mt-3 text-pretty text-sm text-muted-foreground">
-                <Sci>{c.demoNote}</Sci> <Sci>{c.demo.phone}</Sci>
+                <Sci>{c.demoNote}</Sci> <Sci>{c.demo.limits}</Sci> <Sci>{c.demo.phone}</Sci>
               </p>
             </div>
             <div className="mt-6 lg:mt-0">
               <DemoButton lang={lang} label={t.demoOpen} />
             </div>
+          </div>
+        </Section>
+
+        {/* -- industrial collaboration ------------------------------------- */}
+        <Section id="industry" title={c.industry.title}>
+          <div className="mt-6 rounded-lg border border-border bg-card p-5 sm:p-8 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+            <div className="min-w-0 max-w-3xl space-y-3">
+              {c.industry.paragraphs.map((p, i) => (
+                <p key={i} className="text-pretty leading-relaxed">
+                  <Sci>{p}</Sci>
+                </p>
+              ))}
+            </div>
+            {email && (
+              <div className="mt-6 lg:mt-0">
+                <a
+                  href={`mailto:${email}?subject=WebDAQ`}
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-input-strong px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+                >
+                  <Mail className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="min-w-0">
+                    {c.industry.contact}: <span className="[overflow-wrap:anywhere]">{email}</span>
+                  </span>
+                </a>
+              </div>
+            )}
           </div>
         </Section>
 

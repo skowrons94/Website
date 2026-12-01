@@ -116,7 +116,9 @@ export default function histograms(r: Router, d: Daq) {
     return ok({ message: 'Rebin factor set successfully' })
   })
   r.get('/histograms/<board_id>/<channel>', (_q, p) => ok(d.histogram(p.board_id, p.channel)))
-  r.get('/histograms/<board_id>/<channel>/<histogram_type>', (_q, p) => ok(d.histogram(p.board_id, p.channel, p.histogram_type)))
+  // ?raw=1: in channels, without the energy calibration or the display rebin (peak picking).
+  r.get('/histograms/<board_id>/<channel>/<histogram_type>', (q, p) =>
+    ok(d.histogram(p.board_id, p.channel, p.histogram_type, undefined, ['1', 'true', 'yes'].includes(String(q.query.raw ?? '').toLowerCase()))))
   r.get('/histograms/<board_id>/<channel>/rebin/<int:rebin_factor>', (_q, p) =>
     ok(d.histogram(p.board_id, p.channel, undefined, d.rebinFactor > 1 ? d.rebinFactor : 1)))
   // spy_manager.get_roi_histogram: the spectrum itself (ROI styling is drawn client-side).

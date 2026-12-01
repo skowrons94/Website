@@ -11,9 +11,12 @@ import { Backend } from '../../sim/state/backend'
 import { decodeCaendat } from './decode'
 import { pyExp, pyG } from '../../sim/files/format'
 import { XDAQ_KEY } from '../../sim/files/caendat'
+import { checkCrate } from './crate-check'
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))))
 const SNAPSHOT_PY = path.join(HERE, '.work', 'webdaq', 'server', 'app', 'services', 'run_metadata_snapshot.py')
+/** The upstream helpers spread into the snapshot (**_identity(...)), and the keys they give this demo run. */
+const SPREADS: Record<string, string[]> = { _identity: ['Identifier', 'Experiment'], _legacy_voltages: ['Terminal Voltage', 'Probe Voltage'] }
 
 type F = { name: string; bytes: Uint8Array; type: string }
 const text = (f: F | undefined) => new TextDecoder().decode(f!.bytes)
@@ -60,32 +63,80 @@ describe('run files', () => {
   it('a run directory lists what a real run leaves, with real sizes in the Logbook', async () => {
     const { files, call } = await takeRun({ detectors: 'hpge', source: 'co60' })
     expect(files.map(f => f.name)).toEqual([
-      'README.txt', 'V1730_0.json', 'current.txt', 'events.csv', 'metadata.json', 'roi.json', 'run_1_0000.sim.caendat', 'stats.csv',
+      'README.txt', 'V1730_0.json', 'current.txt', 'events.csv', 'metadata.json', 'ro-crate-metadata.json', 'roi.json', 'run_1_0000.sim.caendat', 'stats.csv',
     ])
     const detail = (await call('GET', '/data/runs/1')).data as any
     const listed = Object.fromEntries([...detail.files.data, ...detail.files.board_config, detail.files.current, detail.files.metadata].map((e: any) => [e.name, e.bytes]))
     for (const f of files) if (f.name in listed && f.name !== 'metadata.json') expect(listed[f.name], f.name).toBe(f.bytes.length)
     expect(detail.files.total_bytes).toBeGreaterThan(0)
+    // run_data.list_files: the crate is the run's description, not a board's registers.
+    expect(detail.files.board_config.map((e: any) => e.name)).toEqual(['V1730_0.json', 'roi.json'])
   })
 
-  it.skipIf(!fs.existsSync(SNAPSHOT_PY))('metadata.json has the server\'s keys in the server\'s order, plus Demo', async () => {
+  it.skipIf(!fs.existsSync(SNAPSHOT_PY))('metadata.json is schema 5: the server\'s keys in the server\'s order, plus Demo', async () => {
     const { get } = await takeRun({ detectors: 'hpge', source: 'co60' })
     const meta = JSON.parse(text(get('metadata.json')))
     const py = fs.readFileSync(SNAPSHOT_PY, 'utf8')
+    expect(py).toMatch(/^METADATA_SCHEMA_VERSION = 5$/m)
     const body = py.slice(py.indexOf('def build_run_metadata_snapshot'), py.indexOf('def sync_run_metadata_file'))
-    const ret = body.slice(body.indexOf('return {'))
-    const top = [...ret.matchAll(/^ {8}"([^"]+)":/gm)].map(m => m[1])
-    const files = [...ret.matchAll(/^ {12}"([^"]+)":/gm)].map(m => m[1])
-    expect(top.length).toBeGreaterThan(10)
-    expect(Object.keys(meta)).toEqual([...top, 'Demo'])
-    expect(Object.keys(meta.Acquisition)).toEqual(files.slice(0, 3))
-    expect(Object.keys(meta.Files)).toEqual(files.slice(3))
+    const lit = body.slice(body.indexOf('snapshot = {'), body.indexOf('snapshot["Citation"]'))
+    const top = [...lit.matchAll(/^ {8}(?:"([^"]+)":|\*\*(\w+)\()/gm)].flatMap(m => (m[1] ? [m[1]] : SPREADS[m[2]] ?? [`?${m[2]}`]))
+    const inner = [...lit.matchAll(/^ {12}"([^"]+)":/gm)].map(m => m[1])
+    expect(top.length).toBeGreaterThan(20)
+    expect(body).toMatch(/snapshot\["Citation"\] = _citation\(snapshot\)/)
+    expect(Object.keys(meta)).toEqual([...top, 'Citation', 'Demo'])
+    const units = lit.slice(lit.indexOf('"Units": {'), lit.indexOf('},', lit.indexOf('"Units": {')))
+    expect(Object.keys(meta.Units)).toEqual([...units.matchAll(/"([^"]+)":/g)].map(m => m[1]).slice(1))
+    expect(Object.keys(meta.Acquisition)).toEqual(inner.slice(0, 3))
+    expect(Object.keys(meta.Files)).toEqual(inner.slice(3))
+    expect(meta['Schema Version']).toBe(5)
+    expect(meta.Simulated).toBe(true)
+    expect(meta.Identifier).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(Object.keys(meta.Experiment)).toEqual(['Identifier', 'Title', 'Description', 'Keywords', 'Creators', 'License', 'DOI', 'Funding', 'Facility'])
+    expect(meta.Experiment.License).toBe('CC-BY-4.0')
+    expect(meta.Installation).toEqual({ Name: 'WebDAQ demo', Organisation: 'In-browser demo (simulated)' })
+    const offset = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?[+-]\d\d:\d\d$/
+    for (const k of ['Updated At', 'Start Time', 'Stop Time']) expect(meta[k], k).toMatch(offset)
+    expect(meta['Duration (s)']).toBeCloseTo(4, 3)
+    expect(meta.User).toBe('demo')
+    expect(Array.isArray(meta['Logbook Entries'])).toBe(true)
+    expect(meta.Parameters.find((p: any) => p.Key === 'terminal_voltage')).toMatchObject({ Label: 'Terminal voltage', Value: 0, Type: 'number', Unit: 'kV' })
+    expect(meta.Files.Metadata).toBe('metadata.json')
+    expect(meta.Files['RO-Crate']).toBe('ro-crate-metadata.json')
+    // citation.for_run without a DOI: (year). Run N of <title> [Data set]. <facility>. <identifier>
+    expect(meta.Citation).toBe(`(${meta['Stop Time'].slice(0, 4)}). Run 1 of WebDAQ in-browser demo (simulated detectors) [Data set]. Simulated (in-browser demo). ${meta.Identifier}`)
     expect(meta.Demo).toMatchObject({ simulated: true, notice: 'Simulated data. Not a measurement.', scenario: { detectors: 'hpge', source: 'co60' } })
+    expect(meta.Demo.generator).toMatch(/WebDAQ 6\.0/)
     expect(meta['Run Type']).toBe('calibration')
     const roles = Object.fromEntries(meta.Files.Manifest.map((m: any) => [m.Name, m.Role]))
     expect(roles).toMatchObject({ 'run_1_0000.sim.caendat': 'raw-data', 'current.txt': 'beam-current', 'stats.csv': 'statistics', 'V1730_0.json': 'board-configuration', 'roi.json': 'board-configuration', 'events.csv': 'other' })
-    expect(meta.Files.Manifest.some((m: any) => m.Name === 'metadata.json')).toBe(false)
+    expect(meta.Files.Manifest.some((m: any) => m.Name === 'metadata.json' || m.Name === 'ro-crate-metadata.json')).toBe(false)
     expect(meta.Acquisition.Boards[0].model_name).toBe('V1730 (simulated)')
+  })
+
+  it('ro-crate-metadata.json is a valid RO-Crate 1.1 of the run directory, built from metadata.json', async () => {
+    const { files, get } = await takeRun({ detectors: 'hpge', source: 'co60' })
+    const crate = JSON.parse(text(get('ro-crate-metadata.json')))
+    const meta = JSON.parse(text(get('metadata.json')))
+    const sizes = Object.fromEntries(files.map(f => [f.name, f.bytes.length]))
+    expect(checkCrate(crate, sizes)).toEqual([])
+    const ents = new Map<string, any>(crate['@graph'].map((e: any) => [e['@id'], e]))
+    expect(crate['@graph'].slice(0, 3).map((e: any) => e['@id'])).toEqual(['ro-crate-metadata.json', './', 'https://w3id.org/ro/crate/1.1'])
+    const root = ents.get('./')
+    expect(root.description).toMatch(/^SIMULATED DATA: no hardware was read; these are not measured data\. Run 1 of the experiment/)
+    expect(root.identifier).toBe(meta.Identifier)
+    expect(root.datePublished).toBe(meta['Stop Time'])
+    expect(root.license).toEqual({ '@id': 'https://creativecommons.org/licenses/by/4.0/' })
+    expect(ents.get('#simulated')).toMatchObject({ '@type': 'PropertyValue', value: true })
+    expect(root.additionalProperty).toEqual([{ '@id': '#simulated' }])
+    expect(ents.get('#organization-in-browser-demo-simulated')).toMatchObject({ '@type': 'Organization' })
+    // Every file of the directory but the crate itself, with its size.
+    const listed = root.hasPart.map((r: any) => r['@id']).sort()
+    expect(listed).toEqual(files.map(f => f.name).filter(n => n !== 'ro-crate-metadata.json').sort())
+    expect(ents.get('metadata.json')).toMatchObject({ contentSize: String(get('metadata.json')!.bytes.length), description: expect.stringMatching(/own format/) })
+    expect(ents.get('roi.json').description).toMatch(/regions of interest/)
+    expect(ents.get('#acquisition')).toMatchObject({ '@type': 'CreateAction', agent: { '@id': '#operator-demo' } })
+    expect(ents.get('#parameter-terminal-voltage')).toMatchObject({ name: 'Terminal voltage', value: 0, unitText: 'kV', alternateName: 'terminal_voltage' })
   })
 
   it('stats.csv, current.txt and roi.json have the server formats', async () => {

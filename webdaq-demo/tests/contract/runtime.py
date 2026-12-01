@@ -32,11 +32,14 @@ from serve import serve  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 ROUTES = [
-    '/', '/dashboard/', '/dashboard/?tab=health', '/dashboard/?tab=runstats', '/dashboard/?tab=histograms',
-    '/dashboard/?tab=waveforms', '/dashboard/?tab=psd', '/board/', '/DAQ/', '/tuner/', '/stats/', '/logbook/',
-    '/logbook/1/', '/settings/', '/settings/?view=current', '/settings/?view=notifications', '/settings/?view=elog',
-    '/settings/?view=grafana', '/settings/?view=appearance', '/alerts/', '/troubleshoot/', '/activity/', '/auth/login/',
-]
+    '/', '/dashboard/', '/dashboard/?tab=histograms', '/dashboard/?tab=waveforms', '/dashboard/?tab=psd',
+    '/dashboard/?tab=coincidences', '/board/', '/board/settings/', '/DAQ/', '/tuner/', '/stats/',
+    '/logbook/', '/logbook/?tab=runs', '/logbook/?tab=exports', '/logbook/?tab=elog', '/logbook/run/?n=1',
+    '/settings/', '/analysis/', '/system/', '/help/', '/alerts/', '/troubleshoot/', '/activity/', '/auth/login/',
+] + [f'/settings/?view={v}' for v in (
+    'run-parameters', 'logbook-entries', 'experiment-description', 'access', 'demo', 'current', 'drivers',
+    'monitoring', 'elog', 'repository', 'notifications', 'appearance', 'account', 'users', 'installation',
+    'experiments', 'backups')]
 # Errors the upstream frontend raises on its own, with or without the demo. None
 # at the pin: the ui-refresh frontend fixed the React #418/#423 hydration
 # mismatches the earlier pin raised on every full load of /tuner and /board.
@@ -207,7 +210,7 @@ def flow(page, origin, base, a, seen, report, failures):
         report['run: spectrum b0 ch0'] = counts
         if not counts['sum'] > 0:
             failures.append(f'spectrum did not fill: {counts}')
-        page.get_by_role('tab', name='Histograms').click()
+        page.get_by_role('link', name='Histograms', exact=True).first.click()
         page.wait_for_timeout(4000)
         page.goto_settled(origin + base + '/dashboard/?tab=overview')
         page.wait_for_timeout(2000)
@@ -233,7 +236,7 @@ def flow(page, origin, base, a, seen, report, failures):
             failures.append(f'flow: unmocked {flow_misses}')
         if seen['errors']:
             failures.append(f'flow: {seen["errors"][:3]} {seen["notfound"][:5]}')
-        page.goto_settled(origin + base + '/logbook/1/')
+        page.goto_settled(origin + base + '/logbook/run/?n=1')
         page.wait_for_timeout(2500)
         text = page.inner_text('body')
         if 'Run 1' not in text and 'run 1' not in text.lower():

@@ -87,7 +87,8 @@ export function fetchUpstream() {
   if (fs.existsSync(marker)) { checkTree(UPSTREAM); linkCurrent(); return UPSTREAM }
   fs.rmSync(UPSTREAM, { recursive: true, force: true })
   fs.mkdirSync(UPSTREAM, { recursive: true })
-  const paths = [pin.frontend, 'server/app']
+  // doc/: WebDAQ 6.0 carries its manual in the pages (frontend/scripts/build-help.mjs → public/help-files).
+  const paths = [pin.frontend, 'server/app', 'doc']
   let gitDir
   if (process.env.WEBDAQ_SRC) {
     gitDir = process.env.WEBDAQ_SRC
@@ -252,9 +253,9 @@ const PATCHES = [
     // rebuilds the plot, without the zoom of the old axis.
     file: 'src/components/histo-dashboard.tsx',
     edits: [
-      ['    const needsRebuild =\n      isFirstTime || forceRebuild || binCountChanged || roiCountChanged || logChanged',
+      ['    const needsRebuild =\n      isFirstTime || forceRebuild || binCountChanged || roiCountChanged || logChanged || titleChanged',
         '    const axisChanged =\n      !!existingHist?.fXaxis && !!histogram.fXaxis &&\n      (existingHist.fXaxis.fXmin !== histogram.fXaxis.fXmin || existingHist.fXaxis.fXmax !== histogram.fXaxis.fXmax)\n' +
-        '    const needsRebuild =\n      isFirstTime || forceRebuild || binCountChanged || roiCountChanged || logChanged || axisChanged'],
+        '    const needsRebuild =\n      isFirstTime || forceRebuild || binCountChanged || roiCountChanged || logChanged || titleChanged || axisChanged'],
       ['      let preservedZoom: { xmin: number; xmax: number } | null = null\n      if (!isFirstTime) {',
         '      let preservedZoom: { xmin: number; xmax: number } | null = null\n      if (!isFirstTime && !axisChanged) {'],
     ],
@@ -286,6 +287,10 @@ function prepareApp(upstream) {
   copyDir(path.join(HERE, 'shell'), path.join(APP, 'src', 'demo', 'shell'))
   copyDir(path.join(HERE, 'tour'), path.join(APP, 'src', 'demo', 'tour'))
   applyPatches()
+  // Upstream's prebuild step: the manual (doc/*.md and doc/imgs) into public/help-files/.
+  execFileSync(process.execPath, [path.join(APP, 'scripts', 'build-help.mjs')], {
+    cwd: APP, env: { ...process.env, WEBDAQ_DOC_DIR: path.join(upstream, 'doc') }, stdio: ['ignore', 'pipe', 'inherit'],
+  })
 }
 
 // ── 4. checks on the export ─────────────────────────────────────────────────
@@ -302,14 +307,15 @@ function checkExport(out) {
   }
   if (offending.length) fail(`the export still references root.cern:\n  ${offending.join('\n  ')}`)
   const pages = files.filter(f => f.endsWith('index.html'))
-  const logbook = pages.filter(f => /^logbook\/\d+\/index\.html$/.test(f))
+  const help = files.filter(f => f.startsWith('help-files/') && f.endsWith('.md'))
   for (const p of pages) {
     const s = fs.readFileSync(path.join(out, p), 'utf8')
     // Assets only: links out to the hosting site (the banner's "Back to the site") leave the base on purpose.
     const bad = [...s.matchAll(/<(?:script|img|link)\b[^>]*?\s(?:src|href)="(\/[^"]*)"/g)].map(m => m[1]).filter(u => BASE && !u.startsWith(BASE + '/') && u !== BASE)
     if (bad.length) fail(`${p} has asset URLs outside the base path ${BASE}: ${bad.slice(0, 3).join(', ')}`)
   }
-  log(`export: ${pages.length} pages (${logbook.length} logbook run pages), ${files.length} files, no root.cern, every URL under ${BASE || '/'}`)
+  if (!help.length) fail('the export has no manual (help-files/*.md): build-help.mjs did not run')
+  log(`export: ${pages.length} pages, ${help.length} manual chapters, ${files.length} files, no root.cern, every URL under ${BASE || '/'}`)
 }
 
 // ── main ────────────────────────────────────────────────────────────────────
