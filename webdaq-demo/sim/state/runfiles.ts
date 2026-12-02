@@ -32,6 +32,7 @@ function estimate(d: Daq, run: RunRecord): RunFileEntry[] {
   if (run.demo.current) out.push({ name: 'current.txt', bytes: 80 + Math.round(duration(d, run) * 10) * 56 })
   if (run.demo.stats) out.push({ name: 'stats.csv', bytes: 400 + run.demo.stats.rows.length * 12 * (run.demo.stats.metrics.length + 1) })
   if (run.demo.roi) out.push({ name: 'roi.json', bytes: JSON.stringify(run.demo.roi, null, 2).length })
+  if (run.demo.roi_history?.rows.length) out.push({ name: 'roi_history.csv', bytes: 900 + run.demo.roi_history.rows.length * 8 * (2 + run.demo.roi_history.columns.length) })
   out.push({ name: 'metadata.json', bytes: 6000 })
   out.push({ name: 'ro-crate-metadata.json', bytes: 9000 })
   out.push({ name: 'events.csv', bytes: 40 + ev * 34 })
@@ -49,7 +50,7 @@ export function duration(d: Daq, run: RunRecord) {
 
 /** run_data.list_files: split by role, exactly as upstream (roi.json lands in board_config). */
 export function listFiles(d: Daq, run: RunRecord | undefined) {
-  const out = { data: [] as RunFileEntry[], board_config: [] as RunFileEntry[], root: [] as RunFileEntry[], current: null as RunFileEntry | null, metadata: null as RunFileEntry | null, total_bytes: 0 }
+  const out = { data: [] as RunFileEntry[], board_config: [] as RunFileEntry[], root: [] as RunFileEntry[], current: null as RunFileEntry | null, metadata: null as RunFileEntry | null, roi_history: null as RunFileEntry | null, total_bytes: 0 }
   if (!run) return out
   for (const e of runFiles(d, run)) {
     out.total_bytes += e.bytes
@@ -57,6 +58,7 @@ export function listFiles(d: Daq, run: RunRecord | undefined) {
     else if (e.name.endsWith('.root')) out.root.push(e)
     else if (e.name === 'current.txt') out.current = e
     else if (e.name === 'metadata.json') out.metadata = e
+    else if (e.name === 'roi_history.csv') out.roi_history = e
     else if (e.name === 'ro-crate-metadata.json') continue   // the run's description, not a board's registers
     else if (e.name.endsWith('.json')) out.board_config.push(e)
   }

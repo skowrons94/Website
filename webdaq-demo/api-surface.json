@@ -1,6 +1,6 @@
 {
- "commit": "1184d356c5c00ed7a0c190db8da1541abfae6ae1",
- "hash": "94e4c77709e4dd5cf1a4b6cc1cf54ed2f70c4058bd620d58eb3a4c0f7d36c876",
+ "commit": "797875a9086f6c6edf2a067134b4c5267fb29900",
+ "hash": "2970d5306cd3a20beee920bd4a0a4668ccaa87ce66b41e27b1b2d37d1e6e8fd6",
  "calls": [
   {
    "method": "GET",
@@ -1665,6 +1665,14 @@
    "via": "axios",
    "files": [
     "lib/api.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "template": "/histograms/roi_history",
+   "via": "axios",
+   "files": [
+    "lib/roi-yield.ts"
    ]
   },
   {

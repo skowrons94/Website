@@ -19,7 +19,7 @@ page's origin. Design: `/tmp/claude-0/webdaq/design.md` (planning document).
 | `jsroot/` | esbuild entry of the trimmed, self-hosted JSROOT |
 | `scripts/size.mjs`, `budgets.json` | gzip size report and budgets (design §6.4) |
 | `tests/contract/` | the API contract (design §2.4), the state-machine tests, and `runtime.py` (every page in Chromium) |
-| `api-surface.json` | every frontend → server call at the pin (330 method/path pairs at WebDAQ 6.0), from `tests/contract/surface.ts` |
+| `api-surface.json` | every frontend → server call at the pin (331 method/path pairs at WebDAQ 6.1), from `tests/contract/surface.ts` |
 
 ## Build
 
@@ -170,7 +170,7 @@ the real server. `metadata.json → Demo` gives the starting scenario, every cha
 during the run (`changes during the run`: scenario or register, with its run
 time) and, for an in-beam run, the yield factor the rate was multiplied by.
 
-Every file says it is simulated: `stats.csv` and `current.txt` carry a
+Every file says it is simulated: `stats.csv`, `current.txt` and `roi_history.csv` carry a
 `# SIMULATED DATA — …` comment line, `events.csv` starts with one (read it with
 `comment='#'`), `roi.json` and `metadata.json` have `simulated: true`. The
 `.caendat` keeps CaenDAQ's format, which has no free field we could use without
@@ -185,6 +185,7 @@ it. A ROOT file converted from it carries no marker.
 | `current.txt` | `mock_current.py` and the real modules, 10 Hz, four channels |
 | `stats.csv` | `stats_manager.py`, plus `# SIMULATED DATA — …` |
 | `roi.json` | `roi_analysis.build_snapshot` at stop |
+| `roi_history.csv` | `roi_history.py` (WebDAQ 6.1): every 10 s of demo time the counts of each ROI shown on the Overview with the run's charge, a last sample at stop; `GET /histograms/roi_history` serves the same samples |
 | `metadata.json` | `run_metadata_snapshot.build_run_metadata_snapshot`, key for key, plus `Demo` |
 | `README.txt` | what each file is, how to convert, what FAIR means here |
 
@@ -240,11 +241,12 @@ sizes) and the shell's `control({type:'files', run})` returns the bytes.
 
 ## Sizes (gzip -9, this build)
 
-First-load JS at WebDAQ 6.0.2 (76efed8): start page 117.7 kB (budget 120),
-`/dashboard` 366.1 kB and `/settings` 392.3 kB (budget 400 each; since 6.0 Settings,
-twenty sections of upstream code, is the heaviest page), other routes 117–375 kB
-(budget 380); demo shell 10.2 kB (budget 25); worker first chunk 45.8 kB (budget 47:
-6.0 adds the account, site and demo-state routes every page asks for), plus 116.7 kB
+First-load JS at WebDAQ 6.1 (797875a): start page 117.7 kB (budget 120),
+`/dashboard` 473.1 kB and `/settings` 371.0 kB (budget 480 each; since 6.1 the
+Overview draws the ROI counts against the charge with recharts, about 105 kB more),
+other routes 118–374 kB (budget 380); demo shell 10.2 kB (budget 25); worker first
+chunk 46.8 kB (budget 47: 6.0 adds the account, site and demo-state routes every
+page asks for, 6.1 the ROI history sampled during a run), plus 117.5 kB
 of lazy chunks (the 6.0 families: Logbook, exports and deposits, accounts and audit,
 alarms, Struck SIS3316 and drivers, coincidences, analysis; ELOG and Grafana,
 notification settings, traces); response table + line data 39 kB per detector; JSROOT

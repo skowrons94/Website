@@ -13,7 +13,7 @@
  * build.
  *
  * Budget (design §6.4): every image ≤ 60 kB, and the images a visitor loads
- * (one format each) ≤ 480 kB in total (twelve screenshots since WebDAQ 6.0). The quality is lowered step by step
+ * (one format each) ≤ 520 kB in total (thirteen screenshots since WebDAQ 6.1). The quality is lowered step by step
  * until a screenshot fits; the script fails if it cannot.
  *
  * Playwright is not a dependency of the site. It is taken from webdaq-demo's
@@ -33,8 +33,8 @@ import { fileURLToPath } from "node:url"
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const OUT = path.join(ROOT, "public", "images", "webdaq")
 const MAX_FILE = 60 * 1024
-// Twelve capability screenshots since WebDAQ 6.0 (eight before), and the hero.
-const MAX_TOTAL = 480 * 1024
+// Thirteen capability screenshots since WebDAQ 6.1 (eight before 6.0), and the hero.
+const MAX_TOTAL = 520 * 1024
 const W = 960
 const H = 600
 
@@ -53,6 +53,8 @@ const SHOTS = [
   // During a run (started once, before the first of these)…
   { id: "hero", route: "dashboard/?tab=overview", running: true, hero: true },
   { id: "acquisition", route: "dashboard/?tab=overview", running: true },
+  // WebDAQ 6.1: the ROI counts against the beam charge, on the Overview below the readings.
+  { id: "yield", route: "dashboard/?tab=overview", running: true, scrollTo: /^ROI integrals$/ },
   { id: "rois", route: "dashboard/?tab=histograms", running: true },
   { id: "monitoring", route: "dashboard/?tab=runstats", running: true },
   { id: "slowcontrol", route: "stats/", running: true },
@@ -90,7 +92,7 @@ function budget() {
     stems.set(stem, Math.max(stems.get(stem) ?? 0, fs.statSync(path.join(OUT, f)).size))
   }
   const total = [...stems.values()].reduce((a, b) => a + b, 0)
-  console.log(`webdaq images: ${files.length} files; a visitor loads at most ${(total / 1024).toFixed(1)} kB (max 480 kB)`)
+  console.log(`webdaq images: ${files.length} files; a visitor loads at most ${(total / 1024).toFixed(1)} kB (max 520 kB)`)
   if (total > MAX_TOTAL) ok = false
   return ok
 }
@@ -158,8 +160,14 @@ async function startRun(page) {
     const cfg = await req(page, "GET", "/histograms/config")
     const h = cfg?.data?.histograms?.[0]
     if (h) await req(page, "POST", `/histograms/config/histograms/${h.id}/rois`, { name: "6792 keV", low: 6777, high: 6807 })
-    // A few seconds of simulated data, so the spectra and rates have something in them.
-    await page.waitForTimeout(8000)
+    // WebDAQ 6.1: the Overview's ROI table plots the counts against the charge (roi-table.tsx
+    // keeps that choice in the browser under 'roi-plot'); show it for the screenshots.
+    await page.evaluate(() => {
+      try { window.localStorage.setItem("roi-plot", JSON.stringify({ show: true, keys: [] })) } catch { /* no storage */ }
+    })
+    // Simulated data long enough for the spectra and rates, and for four of the
+    // ROI history's 10 s samples, so the Overview shows the yield and its line.
+    await page.waitForTimeout(42000)
   }
 }
 
@@ -245,6 +253,12 @@ async function main() {
         await page.reload({ waitUntil: "networkidle" })
       }
       if (shot.click) await clickFirst(page, "button", shot.click)
+      if (shot.scrollTo) {
+        // The panel's heading near the top of the window, the rest of the panel below it.
+        const heading = page.getByText(shot.scrollTo).first()
+        await heading.waitFor({ timeout: 15000 })
+        await heading.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 92))
+      }
       await page.waitForTimeout(shot.settle ?? 1500)
       const png = await page.screenshot({ type: "png" })
       if (shot.hero) console.log(`hero: ${await encodeHero(sharp, png)}`)

@@ -14,7 +14,10 @@ export default function histograms(r: Router, d: Daq) {
   const newRoi = () => d.newId('roi_')
 
   // ── dashboard configuration (services/histogram_config.py) ──
-  r.get('/histograms/config', () => ok(clone(H())))
+  // eventClasses: whether a board's spectra can leave pile-up and saturated events out.
+  // The simulated boards histogram neither (as a firmware that does not split them),
+  // so the page offers no switch. Not part of the stored configuration.
+  r.get('/histograms/config', () => ok({ ...clone(H()), eventClasses: Object.fromEntries(d.boards.map(b => [String(b.id), false])) }))
   r.put('/histograms/config', req => {
     if (!isObj(req.body)) return fail(400, { error: 'Expected a configuration object' })
     const raw = req.body
@@ -100,6 +103,17 @@ export default function histograms(r: Router, d: Daq) {
   r.get('/histograms/roi_integrals', req => {
     const all = ['1', 'true', 'yes'].includes(req.query.all ?? '')
     return ok({ results: d.roiIntegrals(!all, !all) })
+  })
+  // roi_history: the ROI counts against the charge, of the run being taken (or the last), or of ?run=N.
+  r.get('/histograms/roi_history', req => {
+    const run = req.query.run
+    if (run === undefined || run === '') return ok(d.roiHistoryShape(d.roiHist))
+    if (!/^[+-]?\d+$/.test(run.trim())) return fail(400, { message: 'run is a run number' })
+    const n = Number(run)
+    if (d.roiHist && d.roiHist.run_number === n) return ok(d.roiHistoryShape(d.roiHist))
+    const h = d.runs.find(x => x.run_number === n)?.demo.roi_history
+    if (!h) return fail(404, { message: `Run ${n} has no ROI history` })
+    return ok(d.roiHistoryShape(h, false))
   })
   r.post('/histograms/run/<int:run_number>/roi_snapshot', (_q, p) => {
     const run = d.runs.find(x => x.run_number === Number(p.run_number))

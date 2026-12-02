@@ -8,7 +8,7 @@ import type { Daq, RunRecord } from '../state/daq'
 import { setRunFileProvider, duration, type RunFileEntry } from '../state/runfiles'
 import { replayRun, EVENT_CAP, type Replay } from './replay'
 import { writeCaendat, writeEventsCsv } from './caendat'
-import { boardConfigJson, currentTxt, metadataJson, metadataSnapshot, readmeTxt, roiJson, statsCsv, METADATA_FILENAME } from './text'
+import { boardConfigJson, currentTxt, metadataJson, metadataSnapshot, readmeTxt, roiHistoryCsv, roiJson, statsCsv, METADATA_FILENAME } from './text'
 import { crateJson, CRATE_FILENAME } from './crate'
 import { utf8 } from './format'
 
@@ -69,6 +69,7 @@ function assemble(d: Daq, run: RunRecord, p: Parts): RunFile[] {
   put('current.txt', p.current)
   put('stats.csv', statsCsv(d, run), 'text/csv')
   put('roi.json', roiJson(run), 'application/json')
+  put('roi_history.csv', roiHistoryCsv(run), 'text/csv')
   put('README.txt', readmeTxt(d, run, caendatName(run), p.truncated, p.total))
   // As sync_run_metadata_file: metadata.json from the other files, then the
   // RO-Crate from that snapshot, with the size metadata.json has on disk.

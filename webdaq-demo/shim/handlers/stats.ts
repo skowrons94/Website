@@ -1,7 +1,7 @@
 // routes/stats.py: the Stats page and stats.csv, against a Graphite-like store of simulated metrics.
 import type { StatsSampling } from '@webdaq/lib/api'
 import { ok, fail, type Router } from '../router'
-import type { Daq } from '../../sim/state/daq'
+import { isoLocal, type Daq } from '../../sim/state/daq'
 
 const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' ? b as Record<string, any> : {})
 const MIN_MS = 100
@@ -109,7 +109,9 @@ export default function stats(r: Router, d: Daq) {
     const s = d.series(p.metric, req.query.from ?? '-10s', 'now').filter(x => x[1] !== null)
     if (!s.length) return ok({ value: null, timestamp: null })
     const [t, v] = s[s.length - 1]
-    return ok({ value: v, timestamp: new Date(t).toISOString().replace('Z', '').replace(/\.000$/, '') })
+    // WebDAQ 6.1 (routes/stats.py _aware): the server's local time with its offset; a time
+    // without one is read as UTC, and a page off UTC would call a fresh sample stale.
+    return ok({ value: v, timestamp: isoLocal(Date.parse(t)).replace('.000000', '') })
   })
   // The three fixed accelerator metrics (no auth on these upstream either).
   r.get('/stats/terminal_voltage', req => ok(d.series('accelerator.terminal_voltage', req.query.from ?? '-10s', req.query.until ?? 'now')))

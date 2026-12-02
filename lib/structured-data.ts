@@ -44,6 +44,7 @@ const IS_JAKUB = /^J\.\s*Skowronski\b/
 /** Common licence names to their canonical URLs; anything else is kept as text. */
 const LICENCE_URLS: Record<string, string> = {
   MIT: "https://spdx.org/licenses/MIT.html",
+  "Apache 2.0": "https://spdx.org/licenses/Apache-2.0.html",
   "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
   "BSD-3-Clause": "https://spdx.org/licenses/BSD-3-Clause.html",
   "GPL-3.0": "https://spdx.org/licenses/GPL-3.0-only.html",

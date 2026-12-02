@@ -12,6 +12,7 @@ import { decodeCaendat } from './decode'
 import { pyExp, pyG } from '../../sim/files/format'
 import { XDAQ_KEY } from '../../sim/files/caendat'
 import { checkCrate } from './crate-check'
+import { WEBDAQ_VERSION } from '../../sim/version'
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))))
 const SNAPSHOT_PY = path.join(HERE, '.work', 'webdaq', 'server', 'app', 'services', 'run_metadata_snapshot.py')
@@ -63,14 +64,39 @@ describe('run files', () => {
   it('a run directory lists what a real run leaves, with real sizes in the Logbook', async () => {
     const { files, call } = await takeRun({ detectors: 'hpge', source: 'co60' })
     expect(files.map(f => f.name)).toEqual([
-      'README.txt', 'V1730_0.json', 'current.txt', 'events.csv', 'metadata.json', 'ro-crate-metadata.json', 'roi.json', 'run_1_0000.sim.caendat', 'stats.csv',
+      'README.txt', 'V1730_0.json', 'current.txt', 'events.csv', 'metadata.json', 'ro-crate-metadata.json', 'roi.json', 'roi_history.csv', 'run_1_0000.sim.caendat', 'stats.csv',
     ])
     const detail = (await call('GET', '/data/runs/1')).data as any
     const listed = Object.fromEntries([...detail.files.data, ...detail.files.board_config, detail.files.current, detail.files.metadata].map((e: any) => [e.name, e.bytes]))
     for (const f of files) if (f.name in listed && f.name !== 'metadata.json') expect(listed[f.name], f.name).toBe(f.bytes.length)
     expect(detail.files.total_bytes).toBeGreaterThan(0)
+    expect(detail.files.roi_history?.name).toBe('roi_history.csv')
     // run_data.list_files: the crate is the run's description, not a board's registers.
     expect(detail.files.board_config.map((e: any) => e.name)).toEqual(['V1730_0.json', 'roi.json'])
+  })
+
+  it('roi_history: the ROI counts every 10 s against the charge, in the route and in roi_history.csv', async () => {
+    const { call, get } = await takeRun({ detectors: 'hpge', source: 'co60' }, 16)
+    const live = (await call('GET', '/histograms/roi_history')).data as any
+    expect(live.running).toBe(false)
+    expect(live.run_number).toBe(1)
+    expect(live.columns.map((c: any) => [c.label.endsWith(' / peak'), c.low, c.high, c.includePileup, c.active])).toEqual([[true, 1300, 1360, true, false]])
+    // A sample at 10 s and the last one at the stop; the counts only grow.
+    const times = live.points.map((p: number[]) => p[0])
+    expect(times.length).toBe(2)
+    expect(times[0]).toBe(10)
+    expect(Math.abs(times[1] - 16)).toBeLessThan(0.2)
+    const counts = live.points.map((p: number[]) => p[2])
+    expect(counts[0]).toBeGreaterThan(0)
+    expect([...counts].sort((x: number, y: number) => x - y)).toEqual(counts)
+    expect(live.charge_known).toBe(true)
+    expect((await call('GET', '/histograms/roi_history', null)).status).toBe(200)
+    const csv = text(get('roi_history.csv')).split('\n')
+    expect(csv[0]).toMatch(/^# ROI history of run 1, started .+\. One row every 10 s\.$/)
+    expect(csv.find(l => l.startsWith('# column '))).toMatch(/"low": 1300\.0, "high": 1360\.0, "pileup": true, "saturated": true, "recorded": \[\[10\.0, null\]\]\}$/)
+    const head = csv.findIndex(l => l.startsWith('time_s,'))
+    expect(csv[head]).toMatch(/^time_s,charge_uC,.+ \/ peak$/)
+    expect(csv.slice(head + 1).filter(Boolean).map(l => Number(l.split(',')[0]))).toEqual(times)
   })
 
   it.skipIf(!fs.existsSync(SNAPSHOT_PY))('metadata.json is schema 5: the server\'s keys in the server\'s order, plus Demo', async () => {
@@ -106,7 +132,7 @@ describe('run files', () => {
     // citation.for_run without a DOI: (year). Run N of <title> [Data set]. <facility>. <identifier>
     expect(meta.Citation).toBe(`(${meta['Stop Time'].slice(0, 4)}). Run 1 of WebDAQ in-browser demo (simulated detectors) [Data set]. Simulated (in-browser demo). ${meta.Identifier}`)
     expect(meta.Demo).toMatchObject({ simulated: true, notice: 'Simulated data. Not a measurement.', scenario: { detectors: 'hpge', source: 'co60' } })
-    expect(meta.Demo.generator).toMatch(/WebDAQ 6\.0/)
+    expect(meta.Demo.generator).toContain(`WebDAQ ${WEBDAQ_VERSION} `)
     expect(meta['Run Type']).toBe('calibration')
     const roles = Object.fromEntries(meta.Files.Manifest.map((m: any) => [m.Name, m.Role]))
     expect(roles).toMatchObject({ 'run_1_0000.sim.caendat': 'raw-data', 'current.txt': 'beam-current', 'stats.csv': 'statistics', 'V1730_0.json': 'board-configuration', 'roi.json': 'board-configuration', 'events.csv': 'other' })

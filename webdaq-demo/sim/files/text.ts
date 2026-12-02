@@ -12,6 +12,7 @@ import { localIso, localIsoMs, naiveMs, pyExp, pyG, pyIsoSeconds, pyJson, pyStam
 import { experimentInfo, me, runIdentifier, runParameters, sitePublic, urn } from '../../shim/handlers/session'
 import { CRATE_FILENAME, citationForRun } from './crate'
 import { WEBDAQ_VERSION } from '../version'
+import { ROI_HISTORY_INTERVAL_S } from '../state/daq'
 
 export const SIMULATED_LINE = '# SIMULATED DATA — WebDAQ in-browser demo, not a measurement'
 export const NOTICE = 'Simulated data. Not a measurement.'
@@ -233,6 +234,31 @@ export function statsCsv(d: Daq, run: RunRecord): string | null {
   return lines.join('\n') + '\n'
 }
 
+/** json.dumps of a Python float: 6780.0, 12.5. */
+const pyFloat = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x))
+
+/** roi_history.csv (services/roi_history.py): '#' lines that describe each column, then one row every 10 s. */
+export function roiHistoryCsv(run: RunRecord): string | null {
+  const h = run.demo.roi_history
+  if (!h || !h.rows.length) return null
+  const cell = (s: string) => (/[,"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s)
+  const lines = [
+    `# ROI history of run ${run.run_number}, started ${h.start_time ?? 'at an unknown time'}. One row every ${ROI_HISTORY_INTERVAL_S} s.`,
+    SIMULATED_LINE,
+    '# time_s: seconds since the run started.',
+    '# charge_uC: beam charge accumulated in the run, in microcoulomb; empty when no current module measured it.',
+    "# Every other column: counts in one region of interest of the run's spectrum so far, described on its '# column' line:",
+    "#   histogram, roi: their ids (histograms.json, roi.json); low, high: the window, in the spectrum's axis units; pileup, saturated: whether those events are counted;",
+    '#   recorded: from and until when (s) the column has values; null: to the end. A ROI added, switched off or changed during the run gets a column of its own from then on.',
+    ...h.columns.map(c => `# column ${JSON.stringify(c.label)}: {"histogram": ${JSON.stringify(c.histogram)}, "roi": ${JSON.stringify(c.roi)}, ` +
+      `"low": ${pyFloat(c.low)}, "high": ${pyFloat(c.high)}, "pileup": ${c.pileup}, "saturated": ${c.saturated}, ` +
+      `"recorded": [${c.recorded.map(([a, b]) => `[${pyFloat(a)}, ${b === null ? 'null' : pyFloat(b)}]`).join(', ')}]}`),
+    ['time_s', 'charge_uC', ...h.columns.map(c => c.label)].map(cell).join(','),
+    ...h.rows.map(r => r.map(v => (v === null ? '' : String(v))).join(',')),
+  ]
+  return lines.join('\n') + '\n'
+}
+
 /** current.txt: '### Start time … ###', a '#' header, then f'{t:.8e}\t' + f'{v:.3e}\t' per channel. */
 export function currentTxt(d: Daq, run: RunRecord): string | null {
   if (!run.demo.current) return null
@@ -276,6 +302,8 @@ export function readmeTxt(d: Daq, run: RunRecord, caendat: string, truncated: bo
     '      The monitored metrics, one row per second; its header names each column\'s unit and source.',
     '  roi.json',
     '      The regions of interest defined on the spectra, with their counts at the end of the run.',
+    '  roi_history.csv',
+    '      The counts in each region of interest every 10 s, against the time and the beam charge.',
     '  metadata.json',
     `      The run record in WebDAQ's own words (schema ${METADATA_SCHEMA_VERSION}): "Simulated": true, the run's`,
     '      identifier (urn:uuid), the experiment it belongs to (title, creators, licence), the',

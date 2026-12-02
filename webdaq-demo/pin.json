@@ -1,21 +1,21 @@
 {
   "repo": "https://github.com/skowrons94/webdaq",
-  "commit": "76efed8e82678d882747e6f7911a22feedb11217",
+  "commit": "797875a9086f6c6edf2a067134b4c5267fb29900",
   "frontend": "frontend",
-  "treeHash": "adaed8a374e307e4db64ee3a87a62ec5a35889db09d61e5ecdce912075c2fee4",
+  "treeHash": "c64dfea958910f7ca8009e9f87f0b47fe7e9c94c06e8a99582c0ba7c6b6cdd62",
   "jsroot": {
     "version": "7.11.2",
     "integrity": "sha512-Pria+SspD6+BmGNg4C8UOtP5y7GiODS/FXgQMiCSgGxpbm9icezifQLcVTJF7RaMnCot6ko7CoZozudM1a204g=="
   },
   "overrides": {
     "next.config.mjs": "4f0be151b2d97293efa0ecda3c0c16267b968c3ac1389dbb418ac98c6de7a13e",
-    "package.json": "96742670ab52bae6025fb2ba6269032ac0e00d5f57a5e4b467a5dc8d67ce7aff",
+    "package.json": "f0dabe7d9c7e805a50391ebbd8cd21e5cf2c04fc354eb21ee0d158a72fd5cdb7",
     "src/app/layout.tsx": "f206979e3a2fedc3eca1081caf33b5fafa5675fb3b0317409c62cf9464872ad1",
     "src/app/page.tsx": "e7811960814bab5fb2b9cc33e3964f9bc1ea8270abcfaa2830905bede70d512e",
     "src/app/api": "79c5e125ec6e48d04b2b044648c6c558686e09eb44bae988a2462706ca8cd81e",
     "src/api": "8ad80ca1ee19f6f540b90d110337a73453f50c4dae890d2cb0e63124e5b786bf",
     "src/lib/load-jsroot.ts": "56e418400b64cf3fa2508ea0aa8f61228e43fc219e74f903e51adb2b6531ad1a",
-    "src/components/histo-dashboard.tsx": "837fc40fd9ad2193d2c3fd2fe0500a0285f26fd76b821b3e1b0e445e88851a2c"
+    "src/components/histo-dashboard.tsx": "6943f9bc2d5ad2c320e2038f3cfa059462d9e7940dc76773dba89d9e649732c6"
   },
-  "apiSurfaceHash": "94e4c77709e4dd5cf1a4b6cc1cf54ed2f70c4058bd620d58eb3a4c0f7d36c876"
+  "apiSurfaceHash": "2970d5306cd3a20beee920bd4a0a4668ccaa87ce66b41e27b1b2d37d1e6e8fd6"
 }

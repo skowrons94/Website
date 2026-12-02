@@ -2,8 +2,10 @@
 # (components/pages/webdaq.tsx). A field ending in `_it` is the Italian version
 # of the field before it.
 #
-# Every statement about what WebDAQ does is checked against WebDAQ 6.0 (tag
-# v6.0, commit 1184d35, github.com/skowrons94/WebDAQ): README.md, doc/details.md,
+# Every statement about what WebDAQ does is checked against WebDAQ 6.1 (tag
+# v6.1, commit 797875a, released 2 December 2026, github.com/skowrons94/WebDAQ):
+# README.md, LICENSE and NOTICE, doc/details.md, doc/histograms-and-rois.md (the
+# yield during the run), doc/daily-use.md,
 # doc/example-session.md, doc/run-data.md, doc/export-and-deposit.md,
 # doc/sis3316.md, doc/hardware-plugins.md, doc/server-architecture.md,
 # doc/monitoring-and-alerts.md, doc/metrics.md and
@@ -40,17 +42,27 @@ demoNote_it: >-
 
 hero:
   alt: >-
-    The WebDAQ 6.0 dashboard in the in-browser demo, during a run with
+    The Overview of WebDAQ 6.1 in the in-browser demo, during a run with
     simulated detectors: run control with the run number and elapsed time,
-    beam current and charge, the boards and their spectra.
+    beam current and charge, the boards and the monitored readings.
   alt_it: >-
-    Il cruscotto di WebDAQ 6.0 nella demo, durante un run con rivelatori
+    La panoramica di WebDAQ 6.1 nella demo, durante un run con rivelatori
     simulati: il controllo del run con numero e tempo trascorso, corrente del
-    fascio e carica, le schede e i loro spettri.
+    fascio e carica, le schede e le letture monitorate.
   caption: >-
-    The dashboard of WebDAQ 6.0, from the demo with simulated detectors.
+    The Overview of WebDAQ 6.1, from the demo with simulated detectors.
   caption_it: >-
-    Il cruscotto di WebDAQ 6.0, dalla demo con rivelatori simulati.
+    La panoramica di WebDAQ 6.1, dalla demo con rivelatori simulati.
+
+# Four facts under the opening, for a reader who will not read further. Each is
+# stated below with its source: the release (git tag v6.1), the programmes
+# (this file), the tests (README, "How far it has been tested": about 2,000 on
+# the server and 300 on the pages), the licence (LICENSE, NOTICE).
+facts:
+  - { value: "6.1", label: "current release, 2 December 2026", label_it: "versione attuale, 2 dicembre 2026" }
+  - { value: "6", label: "experimental programmes at LUNA", label_it: "programmi sperimentali a LUNA" }
+  - { value: "≈ 2,300", value_it: "≈ 2300", label: "automated tests on every change, Linux and Windows", label_it: "test automatici a ogni modifica, Linux e Windows" }
+  - { value: "Apache 2.0", label: "open source, usable inside other products", label_it: "open source, utilizzabile dentro altri prodotti" }
 
 # The experimental programmes WebDAQ has run at LUNA, as the lead names them.
 # `atlas`: the reaction's page in the reaction atlas, where there is one page
@@ -216,13 +228,49 @@ architecture:
       Zulip: guasto di una scheda, una scheda che smette di mandare dati, la
       corrente del fascio, il disco o qualunque valore monitorato.
 
-# The rows of the WebDAQ 6.0 README's "What it does", in its order (Boards…
+# The rows of the WebDAQ 6.1 README's "What it does", in its order (Boards…
 # Offline analysis). `id` names the screenshot scripts/webdaq-screens.mjs takes
 # from the demo (public/images/webdaq/screen-<id>.*), shown instead of the
 # drawing once it exists.
 capabilities:
   title: What it does
   title_it: Cosa fa
+  # New in WebDAQ 6.1 (doc/histograms-and-rois.md, "The yield during the run";
+  # server/app/services/roi_history.py), shown above the capabilities with the
+  # screenshot `yield`.
+  highlight:
+    badge: New in 6.1
+    badge_it: Novità della 6.1
+    name: The yield, while the run goes
+    name_it: La resa, mentre il run va avanti
+    text: >-
+      Counts in a peak against the charge on target are a straight line while
+      target and beam are stable, and its slope is the yield. Every 10 s WebDAQ
+      reads the counts of each region of interest with the charge of the run:
+      the Overview shows the yield so far in counts per µC, and marks it when
+      the last minute departs from the rest of the run by more than three
+      standard deviations and at least 5 %. That is the first sign of a target
+      degrading, a beam that moved or a change in dead time, seen during the
+      shift rather than in the analysis. The samples are kept with the run, in
+      roi_history.csv.
+    text_it: >-
+      I conteggi in un picco in funzione della carica sul bersaglio sono una
+      retta finché bersaglio e fascio sono stabili, e la sua pendenza è la
+      resa. Ogni 10 s WebDAQ legge i conteggi di ogni regione di interesse
+      insieme alla carica del run: la panoramica mostra la resa fin lì in
+      conteggi per µC, e la segnala quando l'ultimo minuto si scosta dal resto
+      del run di più di tre deviazioni standard e di almeno il 5 %. È il primo
+      segno di un bersaglio che si degrada, di un fascio che si è spostato o di
+      un cambio di tempo morto, visto durante il turno e non nell'analisi. I
+      campioni restano con il run, in roi_history.csv.
+    shot: >-
+      The Overview during a run: a region of interest on the 6.79 MeV line,
+      its counts and counts per µC, and its counts plotted against the beam
+      charge.
+    shot_it: >-
+      La panoramica durante un run: una regione di interesse sulla riga a
+      6,79 MeV, i suoi conteggi e i conteggi per µC, e i conteggi in funzione
+      della carica del fascio.
   items:
     - id: boards
       name: Boards
@@ -283,14 +331,14 @@ capabilities:
       name_it: Spettri
       text: >-
         Spectra, waveforms and pulse-shape plots for every channel; named
-        regions of interest with live counts, the same on every screen and
-        written into each run; online coincidences; energy calibration from
-        fitted peaks.
+        regions of interest with live counts and their yield per µC, the same
+        on every screen and written into each run; online coincidences; energy
+        calibration from fitted peaks.
       text_it: >-
         Spettri, forme d'onda e grafici di forma dell'impulso per ogni canale;
-        regioni di interesse con nome e conteggi in tempo reale, uguali su ogni
-        schermo e scritte in ogni run; coincidenze in linea; calibrazione in
-        energia dai picchi del fit.
+        regioni di interesse con nome, conteggi in tempo reale e resa per µC,
+        uguali su ogni schermo e scritte in ogni run; coincidenze in linea;
+        calibrazione in energia dai picchi del fit.
       shot: >-
         A germanium spectrum with a region of interest around a peak, and its
         counts.
@@ -482,8 +530,8 @@ shift:
         the run's alarm rules on.
     - lead: Watch it.
       text: >-
-        Spectra, rates, beam current and charge, and the boards' own counters,
-        from wherever the shift is. If a board fails, the alert arrives on the
+        Spectra, rates, beam current and charge, the yield of each region of
+        interest, and the boards' own counters, from wherever the shift is. If a board fails, the alert arrives on the
         phone and the Troubleshoot page offers the fix.
     - lead: Stop and write it down.
       text: >-
@@ -518,8 +566,8 @@ shift:
         statistiche, e attiva le regole di allarme del run.
     - lead: Tienilo d'occhio.
       text: >-
-        Spettri, rate, corrente del fascio e carica, e i contatori delle schede,
-        da dovunque si faccia il turno. Se una scheda si guasta, l'allarme
+        Spettri, rate, corrente del fascio e carica, la resa di ogni regione di
+        interesse e i contatori delle schede, da dovunque si faccia il turno. Se una scheda si guasta, l'allarme
         arriva sul telefono e la pagina Troubleshoot propone il rimedio.
     - lead: Ferma e scrivi.
       text: >-
@@ -602,8 +650,8 @@ fair:
           repository as a draft; WebDAQ never publishes by itself.
         - >-
           Everything the interface shows comes from the server's HTTP API,
-          which a script can use with an API token. The programs that write and
-          read the data are open source under the MIT licence.
+          which a script can use with an API token. WebDAQ itself is open
+          source, under the Apache License 2.0.
       later:
         - >-
           The first deposit on Zenodo itself, after the sandbox.
@@ -619,8 +667,8 @@ fair:
           archivio InvenioRDM come bozza; WebDAQ non pubblica mai da solo.
         - >-
           Tutto ciò che l'interfaccia mostra viene dall'API HTTP del server, che
-          uno script può usare con un token API. I programmi che scrivono e
-          leggono i dati sono open source con licenza MIT.
+          uno script può usare con un token API. WebDAQ stesso è open source,
+          con licenza Apache 2.0.
       later_it:
         - >-
           Il primo deposito su Zenodo vero e proprio, dopo l'ambiente di prova.
@@ -674,7 +722,8 @@ fair:
         - >-
           The complete register configuration of every board, copied into the
           run; beam current and accumulated charge; region-of-interest
-          definitions and counts.
+          definitions and counts, and the counts against the charge every 10 s
+          of the run (roi_history.csv).
         - >-
           The experiment's description in every run: title, creators with ORCID
           iDs, facility, funding and licence, and the sentence to cite the run
@@ -696,7 +745,8 @@ fair:
         - >-
           La configurazione completa dei registri di ogni scheda, copiata nel
           run; corrente del fascio e carica accumulata; definizioni e conteggi
-          delle regioni di interesse.
+          delle regioni di interesse, e i conteggi in funzione della carica ogni
+          10 s del run (roi_history.csv).
         - >-
           La descrizione dell'esperimento in ogni run: titolo, autori con ORCID
           iD, impianto, finanziamenti e licenza, e la frase con cui citare il
@@ -751,22 +801,23 @@ demo:
   title: Try the demo
   title_it: Prova la demo
   text: >-
-    The real interface of WebDAQ 6.0, built from its code and connected to a
+    The real interface of WebDAQ 6.1, built from its code and connected to a
     simulated acquisition that runs in your browser. Choose the detectors:
     germanium (HPGe) for resolution, BGO scintillators for efficiency, or
     neutron detectors, liquid scintillators like EJ-309 that tell neutrons from
     γ-rays by the shape of the pulse. Then choose a source, tune a channel
-    while the run goes, mark a peak, calibrate, write in the logbook, set an
+    while the run goes, mark a peak and watch its yield grow with the charge,
+    calibrate, write in the logbook, set an
     alarm, build an analysis workflow, and download the files a real run would
     leave, metadata.json and its RO-Crate included.
   text_it: >-
-    La vera interfaccia di WebDAQ 6.0, costruita dal suo codice e collegata a
+    La vera interfaccia di WebDAQ 6.1, costruita dal suo codice e collegata a
     un'acquisizione simulata che gira nel tuo browser. Scegli i rivelatori: al
     germanio (HPGe) per la risoluzione, scintillatori BGO per l'efficienza,
     oppure rivelatori di neutroni, scintillatori liquidi come l'EJ-309 che
     distinguono i neutroni dai raggi γ dalla forma dell'impulso. Poi scegli una
-    sorgente, regola un canale mentre il run va avanti, segna un picco,
-    calibra, scrivi nel logbook, imposta un allarme, costruisci un flusso di
+    sorgente, regola un canale mentre il run va avanti, segna un picco e
+    guardane la resa crescere con la carica, calibra, scrivi nel logbook, imposta un allarme, costruisci un flusso di
     analisi e scarica i file che lascerebbe un run vero, metadata.json e il suo
     RO-Crate compresi.
   limits: >-
@@ -785,31 +836,52 @@ demo:
     funziona, ma le sue tabelle scorrono di lato.
 
 # For companies: what WebDAQ offers them, and whom to write to. The address is
-# the one on content/profile.yaml.
+# the one on content/profile.yaml. The plug-in facts are doc/hardware-plugins.md;
+# the licence terms are LICENSE and NOTICE at v6.1.
 industry:
   title: Industrial collaboration and development
   title_it: Collaborazione industriale e sviluppo
   paragraphs:
     - >-
-      WebDAQ is open source and made to be installed by any laboratory. A
-      digitizer, a current integrator or another instrument for nuclear physics
-      joins it through the driver plug-ins: one Python file per device, with
-      an example and a test kit, without changing WebDAQ itself.
-    - >-
-      I welcome collaboration with companies: integrating a new device,
-      adapting WebDAQ to a laboratory's measurements, and developing new
-      features together.
+      WebDAQ is open source and made to be installed by any laboratory. I
+      welcome collaboration with companies that build instruments for nuclear
+      physics, or that run them.
   paragraphs_it:
     - >-
       WebDAQ è open source e fatto per essere installato da qualunque
-      laboratorio. Un digitizzatore, un integratore di corrente o un altro
-      strumento per la fisica nucleare vi si collega con i plug-in di driver:
-      un solo file Python per dispositivo, con un esempio e un kit di prova,
-      senza modificare WebDAQ.
-    - >-
-      Sono aperto a collaborazioni con le aziende: l'integrazione di un nuovo
-      dispositivo, l'adattamento di WebDAQ alle misure di un laboratorio e lo
-      sviluppo comune di nuove funzioni.
+      laboratorio. Sono aperto a collaborazioni con le aziende che costruiscono
+      strumenti per la fisica nucleare, o che li usano.
+  offers:
+    - name: Integrating a device
+      name_it: Integrare un dispositivo
+      text: >-
+        A digitizer, a current integrator or another instrument joins WebDAQ
+        through a driver plug-in: one Python file per device, with an example
+        and a test kit, without changing WebDAQ itself.
+      text_it: >-
+        Un digitizzatore, un integratore di corrente o un altro strumento si
+        collega a WebDAQ con un plug-in di driver: un solo file Python per
+        dispositivo, con un esempio e un kit di prova, senza modificare WebDAQ.
+    - name: Adapting it to a laboratory
+      name_it: Adattarlo a un laboratorio
+      text: >-
+        The run parameters, run types, monitored values and alarms are each
+        experiment's own, set in the program; what a laboratory needs beyond
+        that can be added together.
+      text_it: >-
+        I parametri e i tipi di run, i valori monitorati e gli allarmi sono
+        quelli di ciascun esperimento, impostati nel programma; ciò che un
+        laboratorio misura in modo diverso si può aggiungere insieme.
+    - name: Developing features together
+      name_it: Sviluppare funzioni insieme
+      text: >-
+        New features developed together and released in WebDAQ. Under the
+        Apache License 2.0 it can also be built into a product of one's own,
+        with its NOTICE.
+      text_it: >-
+        Nuove funzioni sviluppate insieme e rilasciate in WebDAQ. Con la licenza
+        Apache 2.0 lo si può anche integrare in un proprio prodotto, con il suo
+        NOTICE.
   contact: Write to me
   contact_it: Scrivimi
 
@@ -833,18 +905,23 @@ links:
 
 licence:
   text: >-
-    MIT licence. WebDAQ is written by J. Skowronski, A. Compagnucci and
-    R. Gesue; contributions are welcome as issues or pull requests.
+    Apache License 2.0: WebDAQ may be used, changed and redistributed, also
+    inside other products, provided the NOTICE file that credits its authors
+    goes with it. It is written by J. Skowronski and A. Compagnucci;
+    contributions are welcome as issues or pull requests.
   text_it: >-
-    Licenza MIT. WebDAQ è scritto da J. Skowronski, A. Compagnucci e
-    R. Gesue; i contributi sono benvenuti come issue o pull request.
-  # No DOI or CITATION.cff exists yet (checked at v6.0, 1184d35).
+    Licenza Apache 2.0: WebDAQ si può usare, modificare e ridistribuire, anche
+    dentro altri prodotti, purché lo accompagni il file NOTICE che ne cita gli
+    autori. È scritto da J. Skowronski e A. Compagnucci; i contributi sono
+    benvenuti come issue o pull request.
+  # No DOI or CITATION.cff exists yet (checked at v6.1, 797875a). The authors
+  # and their order are those of NOTICE at v6.1.
   cite: >-
-    J. Skowronski, A. Compagnucci, R. Gesue, WebDAQ: integrated data
-    acquisition and experiment management, https://github.com/skowrons94/WebDAQ
+    J. Skowronski, A. Compagnucci, WebDAQ: integrated data acquisition and
+    experiment management, https://github.com/skowrons94/WebDAQ
   pending: >-
     Until there is a citable release with a DOI, cite the repository and the
-    release you used (for example v6.0.2).
+    release you used (for example v6.1).
   pending_it: >-
     Finché non ci sarà una versione citabile con un DOI, cita il repository
-    e la versione che hai usato (per esempio v6.0.2).
+    e la versione che hai usato (per esempio v6.1).

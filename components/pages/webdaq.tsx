@@ -4,7 +4,7 @@ import path from "node:path"
 import type { Metadata } from "next"
 import Link from "next/link"
 import yaml from "js-yaml"
-import { ArrowRight, ArrowUpRight, FlaskConical, Mail } from "lucide-react"
+import { ArrowRight, ArrowUpRight, FlaskConical, Mail, Maximize2 } from "lucide-react"
 
 import { Breadcrumbs } from "@/components/breadcrumbs"
 import { Container } from "@/components/page-header"
@@ -50,18 +50,26 @@ interface Programme {
   atlas?: string
 }
 
+interface Highlight {
+  badge: string
+  name: string
+  text: string
+  shot: string
+}
+
 interface WebdaqContent {
   lead: string
   demoNote: string
   hero: { alt: string; caption: string }
+  facts: { value: string; label: string }[]
   programmes: { title: string; intro: string; items: Programme[] }
   why: { title: string; paragraphs: string[] }
   architecture: { title: string; intro: string; alt: string; items: string[] }
-  capabilities: { title: string; items: Capability[]; tested: string }
+  capabilities: { title: string; highlight?: Highlight; items: Capability[]; tested: string }
   shift: { title: string; intro: string; steps: { lead: string; text: string }[] }
   fair: { title: string; intro: string; rows: FairRow[]; example: string; exampleCaption: string }
   demo: { title: string; text: string; limits: string; phone: string }
-  industry: { title: string; paragraphs: string[]; contact: string }
+  industry: { title: string; paragraphs: string[]; offers: { name: string; text: string }[]; contact: string }
   outlook: string
   links: { label: string; href: string }[]
   licence: { text: string; cite: string; pending: string }
@@ -557,21 +565,37 @@ function Drawing({ id }: { id: string }) {
 /** Capabilities that have a drawing to show until their screenshot exists. */
 const DRAWN = new Set(["boards", "acquisition", "tuning", "monitoring", "rois", "slowcontrol", "bookkeeping", "watching"])
 
-function Screen({ id, alt }: { id: string; alt: string }) {
+/**
+ * A screenshot of the demo. In a card it is shown a few hundred pixels wide, so
+ * it links to the image itself (960 × 600) for a closer look; no script needed.
+ */
+function Screen({ id, alt, openLabel }: { id: string; alt: string; openLabel: string }) {
   const src = `${BASE}/images/webdaq/screen-${id}`
   return (
-    <picture>
-      <source type="image/avif" srcSet={`${src}.avif`} />
-      <img
-        src={`${src}.webp`}
-        alt={alt}
-        width={960}
-        height={600}
-        loading="lazy"
-        decoding="async"
-        className="block h-auto w-full rounded-md border border-border"
-      />
-    </picture>
+    <a
+      href={`${src}.webp`}
+      title={openLabel}
+      className="group relative block overflow-hidden rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <picture>
+        <source type="image/avif" srcSet={`${src}.avif`} />
+        <img
+          src={`${src}.webp`}
+          alt={alt}
+          width={960}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        />
+      </picture>
+      <span
+        aria-hidden
+        className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        <Maximize2 className="h-3.5 w-3.5" />
+      </span>
+    </a>
   )
 }
 
@@ -658,7 +682,22 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
         </figure>
       </header>
 
-      <nav aria-label={t.onThisPage} className="mb-14 mt-12 text-sm">
+      {c.facts?.length > 0 && (
+        <dl aria-label={t.inBrief} className="mt-12 grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-4">
+          {c.facts.map((f, i) => (
+            <div
+              key={f.label}
+              className={`flex min-w-0 flex-col-reverse justify-end px-4 py-4 sm:px-6 sm:py-5 ${i % 2 ? "border-l border-border" : ""} ${i >= 2 ? "border-t border-border lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}
+            >
+              {/* The label is the term, the figure its value; the figure is drawn first. */}
+              <dt className="mt-1 text-pretty text-sm leading-snug text-muted-foreground">{f.label}</dt>
+              <dd className="font-serif text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <nav aria-label={t.onThisPage} className="mb-14 mt-10 text-sm">
         <h2 className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{t.onThisPage}</h2>
         <ul className="flex flex-wrap gap-x-6 gap-y-1">
           {sections.map((s) => (
@@ -724,16 +763,32 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
 
         {/* -- capabilities -------------------------------------------------- */}
         <Section id="capabilities" title={c.capabilities.title}>
-          <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {c.capabilities.highlight && hasScreen("yield") && (
+            <article className="mt-6 overflow-hidden rounded-lg border border-border bg-card lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <figure className="min-w-0 border-b border-border bg-muted/40 p-3 sm:p-5 lg:border-b-0 lg:border-r">
+                <Screen id="yield" alt={c.capabilities.highlight.shot} openLabel={t.openShot} />
+              </figure>
+              <div className="min-w-0 p-5 sm:p-8 lg:self-center">
+                <p className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-medium tracking-wide text-muted-foreground">
+                  {c.capabilities.highlight.badge}
+                </p>
+                <h3 className="mt-3 font-serif text-xl font-semibold tracking-tight sm:text-2xl">
+                  <Sci>{c.capabilities.highlight.name}</Sci>
+                </h3>
+                <p className="mt-3 text-pretty leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                  <Sci>{c.capabilities.highlight.text}</Sci>
+                </p>
+              </div>
+            </article>
+          )}
+          <p className="mt-6 text-sm text-muted-foreground">{t.screenshots}</p>
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {c.capabilities.items.map((cap) => {
               const screen = hasScreen(cap.id)
               return (
                 <li key={cap.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-4 [overflow-wrap:anywhere]">
                   {(screen || DRAWN.has(cap.id)) && (
-                    <figure>
-                      {screen ? <Screen id={cap.id} alt={cap.shot} /> : <Drawing id={cap.id} />}
-                      {screen && <figcaption className="mt-1.5 text-xs text-muted-foreground">{t.screenshot}</figcaption>}
-                    </figure>
+                    <figure>{screen ? <Screen id={cap.id} alt={cap.shot} openLabel={t.openShot} /> : <Drawing id={cap.id} />}</figure>
                   )}
                   <h3 className={`${screen || DRAWN.has(cap.id) ? "mt-4" : ""} font-serif text-lg font-semibold tracking-tight`}>
                     <Sci>{cap.name}</Sci>
@@ -925,19 +980,32 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
 
         {/* -- industrial collaboration ------------------------------------- */}
         <Section id="industry" title={c.industry.title}>
-          <div className="mt-6 rounded-lg border border-border bg-card p-5 sm:p-8 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
-            <div className="min-w-0 max-w-3xl space-y-3">
-              {c.industry.paragraphs.map((p, i) => (
-                <p key={i} className="text-pretty leading-relaxed">
-                  <Sci>{p}</Sci>
+          <div className="mt-3 max-w-3xl space-y-3">
+            {c.industry.paragraphs.map((p, i) => (
+              <p key={i} className="text-pretty leading-relaxed text-muted-foreground">
+                <Sci>{p}</Sci>
+              </p>
+            ))}
+          </div>
+          <ol className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
+            {c.industry.offers.map((o, i) => (
+              <li key={o.name} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 [overflow-wrap:anywhere]">
+                <Num n={i + 1} />
+                <h3 className="mt-3 font-serif text-lg font-semibold tracking-tight">
+                  <Sci>{o.name}</Sci>
+                </h3>
+                <p className="mt-1.5 text-pretty text-[0.95rem] leading-relaxed text-muted-foreground">
+                  <Sci>{o.text}</Sci>
                 </p>
-              ))}
-            </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-6">
             {email && (
-              <div className="mt-6 lg:mt-0">
+              <div>
                 <a
                   href={`mailto:${email}?subject=WebDAQ`}
-                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-input-strong px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   <Mail className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="min-w-0">
@@ -951,7 +1019,7 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
 
         {/* -- links, licence, citation --------------------------------------- */}
         <Section id="links" title={t.linksTitle}>
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[19rem_minmax(0,1fr)]">
             <div>
               <h3 className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{t.links}</h3>
               <ul className="space-y-0.5 text-sm">

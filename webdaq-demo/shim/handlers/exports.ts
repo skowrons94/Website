@@ -23,7 +23,7 @@ const CONTENTS: ExportContent[] = [
   { key: 'metadata', label: 'Run records', default: true, description: 'metadata.json and ro-crate-metadata.json of each run: times, parameters, notes, boards, software.' },
   { key: 'calibration', label: 'Calibration', default: true, description: 'The energy calibration of each board, and every change made during the run.' },
   { key: 'configuration', label: 'Board configuration', default: true, description: 'The registers each board ran with, the histogram and coincidence settings, the regions of interest.' },
-  { key: 'monitoring', label: 'Beam current and statistics', default: true, description: 'current.txt and stats.csv: the beam and the monitored quantities during the run.' },
+  { key: 'monitoring', label: 'Beam current and statistics', default: true, description: 'current.txt, stats.csv and roi_history.csv: the beam, the monitored quantities and the ROI counts during the run.' },
   { key: 'logbook', label: 'Logbook entries', default: true, description: 'What was written in the logbook about these runs, with the attachments.' },
   { key: 'report', label: 'Run report', default: true, description: 'A summary of each run to read: conditions, charge, rates, regions of interest.' },
 ]
@@ -211,7 +211,7 @@ function classify(name: string): string | null {
   if (lower.endsWith('.caendat') || lower.endsWith('.h5') || lower.endsWith('.wdlm') || name === 'events.csv') return 'raw'
   if (lower.endsWith('.root')) return 'converted'
   if (lower.endsWith('.cal') || name === 'calib_history.jsonl') return 'calibration'
-  if (name === 'current.txt' || name === 'stats.csv') return 'monitoring'
+  if (name === 'current.txt' || name === 'stats.csv' || name === 'roi_history.csv') return 'monitoring'
   if (lower.endsWith('.json') || lower.endsWith('.jsonl')) return 'configuration'
   if (name === 'README.txt') return 'metadata'
   return null

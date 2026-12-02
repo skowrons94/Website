@@ -117,8 +117,8 @@ def main():
         dialog.get_by_role('button', name='Download all (.zip)').wait_for(timeout=20000)
         names = dialog.locator('.wd-files li button').all_inner_texts()
         report['run files'] = names
-        if len(names) != 9 or 'ro-crate-metadata.json' not in names:
-            failures.append(f'expected 8 run files, got {names}')
+        if len(names) != 10 or 'ro-crate-metadata.json' not in names or 'roi_history.csv' not in names:
+            failures.append(f'expected 10 run files, got {names}')
         axe(page, axe_js, failures, 'run files drawer')
         with page.expect_download() as dl:
             dialog.get_by_role('button', name='metadata.json', exact=True).click()
@@ -129,7 +129,7 @@ def main():
             dialog.get_by_role('button', name='Download all (.zip)').click()
         z = zipfile.ZipFile(io.BytesIO(Path(dl.value.path()).read_bytes()))
         report['zip'] = sorted(z.namelist())
-        if len(z.namelist()) != 9:
+        if len(z.namelist()) != 10:
             failures.append(f'zip holds {z.namelist()}')
         page.keyboard.press('Escape')
         if dialog.count():

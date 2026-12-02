@@ -1,10 +1,10 @@
 {
-  "comment": "Gzip (level 9) budgets in kB, design §6.4. CI fails a piece over budget by more than tolerance_pct. Pieces absent from the build (tour, fflate, tables before their phases land) are reported as absent, not failed. worker: 40 → 47 at WebDAQ 6.0, whose every page asks for the account, the site and the demo state (handlers/session.ts, with the run-record helpers that starting a run needs).",
+  "comment": "Gzip (level 9) budgets in kB, design §6.4. CI fails a piece over budget by more than tolerance_pct. Pieces absent from the build (tour, fflate, tables before their phases land) are reported as absent, not failed. worker: 40 → 47 at WebDAQ 6.0, whose every page asks for the account, the site and the demo state (handlers/session.ts, with the run-record helpers that starting a run needs). heaviest_route_dashboard: 400 → 480 at WebDAQ 6.1, whose Overview draws the ROI counts against the charge with recharts (components/roi-history-plot.tsx, imported statically by roi-table.tsx): about 105 kB more on /dashboard/.",
   "tolerance_pct": 3,
   "pieces": {
     "start_page_first_load": 120,
     "demo_shell_every_route": 25,
-    "heaviest_route_dashboard": 400,
+    "heaviest_route_dashboard": 480,
     "any_other_route": 380,
     "worker": 47,
     "tables_per_detector": 60,

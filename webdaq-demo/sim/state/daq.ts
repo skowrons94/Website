@@ -20,6 +20,27 @@ import {
   type BoardConfigFile,
 } from './registers'
 
+/** services/roi_history.py: one column per ROI the Overview shows, as the run went. */
+export interface RoiHistoryColumn {
+  key: string; label: string; histogram: string; roi: string; low: number; high: number
+  pileup: boolean; saturated: boolean; color: string | null
+  /** [from, until] in seconds since the start; until null: still recorded. */
+  recorded: [number, number | null][]
+}
+export interface RoiHistoryRec {
+  run_number: number | null
+  start_time: string | null
+  start_sim: number
+  running: boolean
+  columns: RoiHistoryColumn[]
+  /** [t_s, charge_uC, counts per column]. */
+  rows: (number | null)[][]
+}
+export const ROI_HISTORY_INTERVAL_S = 10
+const ROI_HISTORY_MAX_RETURNED = 5000
+/** Rows kept per run (twelve hours at 10 s), so a session's snapshot stays small. */
+const ROI_HISTORY_KEEP = 4320
+
 export const TICK_S = 0.05
 /** The demo keeps runs 1…DEMO_MAX_RUN: what a session's snapshot holds stays small. */
 export const DEMO_MAX_RUN = 30
@@ -79,6 +100,8 @@ export interface RunRecord {
     stats: { metrics: { name: string; unit: string; source: string }[]; rows: number[][] } | null
     /** roi.json body, written at stop (roi_analysis.build_snapshot). */
     roi: Record<string, unknown> | null
+    /** roi_history.csv: the ROI counts against the charge, sampled during the run (WebDAQ 6.1). */
+    roi_history?: RoiHistoryRec | null
     /** Whether a current.txt was recorded (beam module recording during the run). */
     current: boolean
     /**
@@ -196,6 +219,9 @@ export class Daq {
   runBoards: string[] | null = null
   runSimStart = 0
   runs: RunRecord[] = []
+  /** The ROI history of the run being taken, or of the last one (roi_history.get_roi_history). */
+  roiHist: RoiHistoryRec | null = null
+  nextRoiT = 0
   autoRestart = { enabled: false, delay: 30, pending: false, last: null as Record<string, unknown> | null, at: 0 }
   boardFailures: Record<string, number> = {}
   faults: { board_fail_at_s: number | null; stall_at_s: number | null } = { board_fail_at_s: null, stall_at_s: null }
@@ -518,6 +544,12 @@ export class Daq {
     if (this.nextAlertT <= t1) {
       this.evaluateAlerts()
       this.nextAlertT = Math.floor(t1 / 2) * 2 + 2
+    }
+    if (this.running && this.roiHist?.running && t1 >= this.nextRoiT - 1e-9) {
+      this.sampleRoiHistory(t1)
+      // A long catch-up step gives one sample at its end, not one per missed interval.
+      const k = Math.floor((t1 - this.roiHist.start_sim) / ROI_HISTORY_INTERVAL_S + 1e-9) + 1
+      this.nextRoiT = this.roiHist.start_sim + k * ROI_HISTORY_INTERVAL_S
     }
     if (this.autoRestart.pending && t1 >= this.autoRestart.at) this.doAutoRestart()
   }
@@ -856,6 +888,9 @@ export class Daq {
     this.winEnd = this.simT + this.stats.stats_first_interval_ms / 1000
     this.rates = null
     this.current.accumulating = true
+    // Only a saved run has a directory to write roi_history.csv to; an unsaved one is kept in memory.
+    this.roiHist = { run_number: this.save ? this.runNumber : null, start_time: this.startTime, start_sim: this.simT, running: true, columns: [], rows: [] }
+    this.nextRoiT = this.simT + ROI_HISTORY_INTERVAL_S
     // Board-failure and stall verdicts belong to the run (alerting.reset_run_state).
     for (const k of Object.keys(this.alertState)) {
       const rule = this.rules.find(r => k.startsWith(r.id + ':'))
@@ -901,6 +936,8 @@ export class Daq {
     // Close the last (partial) rate window so the final numbers are published.
     const b = this.boards.find(x => this.runBoards?.includes(String(x.id)))
     if (b && this.simT > this.winStart) this.closeWindow(b, this.simT)
+    // One last sample, so the record ends with the run.
+    if (this.roiHist?.running) { this.sampleRoiHistory(this.simT); this.roiHist.running = false }
     if (this.save) {
       const rec = this.runs.find(r => r.run_number === this.runNumber)
       if (rec) {
@@ -909,6 +946,8 @@ export class Daq {
         rec.demo.events = [...this.runEvents]
         rec.demo.bytes = this.runBytes
         rec.demo.roi = this.roiSnapshot(rec.run_number)
+        rec.demo.roi_history = this.roiHist && this.roiHist.run_number === rec.run_number && this.roiHist.rows.length
+          ? JSON.parse(JSON.stringify(this.roiHist)) : null
         rec.demo.updated_ms = this.clock.now()
       }
       this.runNumber++
@@ -1120,9 +1159,75 @@ export class Daq {
         return { ...r, gross: x?.gross ?? null, background: x?.background ?? null, net: x?.net ?? null }
       })
       if (!rois.length) continue
-      histograms.push({ id: h.id, boardId: h.boardId, channel: h.channel, label: h.customLabel || h.label, rois })
+      histograms.push({ id: h.id, boardId: h.boardId, channel: h.channel, label: h.customLabel || h.label,
+        includePileup: h.includePileup !== false, includeSaturated: h.includeSaturated !== false, rois })
     }
     return { run_number: run, written_at: isoLocal(this.clock.now()), rebin_factor: this.hist.settings.rebinFactor ?? 1, histograms }
+  }
+
+  /** roi_history.RoiHistory.sample: the counts of every ROI the Overview shows, with the run's charge. */
+  private sampleRoiHistory(simT: number) {
+    const h = this.roiHist
+    if (!h) return
+    const counts = new Map(this.roiIntegrals(true, true).map(r => [`${r.histogramId}\u0000${r.roiId}`, r.net]))
+    const present = new Map<string, Omit<RoiHistoryColumn, 'recorded'> & { counts: number }>()
+    for (const e of this.hist.histograms) {
+      if (!e.visible) continue
+      for (const r of e.rois) {
+        const n = counts.get(`${e.id}\u0000${r.id}`)
+        if (n === undefined) continue
+        const pileup = e.includePileup !== false, saturated = e.includeSaturated !== false
+        const key = JSON.stringify([e.id, r.id, r.low, r.high, pileup, saturated])
+        present.set(key, { key, histogram: e.id, roi: r.id, low: r.low, high: r.high, pileup, saturated,
+          label: `${e.customLabel || e.label || e.id} / ${r.name || r.id}`, color: r.color || null, counts: n })
+      }
+    }
+    const t = Math.round(Math.max(0, simT - h.start_sim) * 10) / 10
+    for (const c of h.columns) {
+      const last = c.recorded[c.recorded.length - 1]
+      const active = !!last && last[1] === null
+      if (present.has(c.key) && !active) c.recorded.push([t, null])
+      else if (!present.has(c.key) && active) last[1] = t
+    }
+    const known = new Set(h.columns.map(c => c.key))
+    for (const p of present.values()) {
+      if (known.has(p.key)) continue
+      const taken = new Set(h.columns.map(c => c.label))
+      let label = p.label
+      for (let n = 2; taken.has(label); n++) label = `${p.label} (${n})`
+      const { counts: _n, ...col } = p
+      h.columns.push({ ...col, label, recorded: [[t, null]] })
+    }
+    for (const c of h.columns) { const p = present.get(c.key); if (p?.color) c.color = p.color }
+    const row: (number | null)[] = [t, r6(this.current.accumulated)]
+    for (const c of h.columns) row.push(present.get(c.key)?.counts ?? null)
+    h.rows.push(row)
+    if (h.rows.length > ROI_HISTORY_KEEP) h.rows.splice(0, h.rows.length - ROI_HISTORY_KEEP)
+  }
+
+  /** roi_history._shape: what GET /histograms/roi_history sends. */
+  roiHistoryShape(h: RoiHistoryRec | null, running = h?.running ?? false) {
+    let rows = h?.rows ?? []
+    if (rows.length > ROI_HISTORY_MAX_RETURNED) {
+      const step = Math.ceil(rows.length / ROI_HISTORY_MAX_RETURNED)
+      const thinned = rows.filter((_, i) => i % step === 0)
+      if (thinned[thinned.length - 1] !== rows[rows.length - 1]) thinned.push(rows[rows.length - 1])
+      rows = thinned
+    }
+    // Rows are padded to the full width: a column added later has no cells in earlier rows.
+    const width = 2 + (h?.columns.length ?? 0)
+    return {
+      run_number: h?.run_number ?? null, start_time: h?.start_time ?? null, running,
+      interval_s: ROI_HISTORY_INTERVAL_S,
+      charge_known: rows.some(r => r[1] !== null),
+      columns: (h?.columns ?? []).map(c => ({
+        label: c.label, histogramId: c.histogram, roiId: c.roi, low: c.low, high: c.high,
+        includePileup: c.pileup, includeSaturated: c.saturated,
+        active: c.recorded.length > 0 && c.recorded[c.recorded.length - 1][1] === null && running,
+        recorded: c.recorded, color: c.color,
+      })),
+      points: rows.map(r => r.length < width ? [...r, ...Array(width - r.length).fill(null)] : r),
+    }
   }
 
   // ─────────────────────────────────────────────────────────── alerts
@@ -1217,7 +1322,7 @@ export class Daq {
       telegram: this.telegram, zulip: this.zulip, rules: this.rules, notifyRecovery: this.notifyRecovery,
       watching: this.watching, alertState: this.alertState, events: this.events.slice(0, 100),
       elog: this.elog, grafana: this.grafana, cache: this.cache, ext: this.ext, scan: this.scan, seededBeamRule: this.seededBeamRule,
-      lastDataT: this.lastDataT, pendingGain: this.pendingGain,
+      lastDataT: this.lastDataT, pendingGain: this.pendingGain, roiHist: this.roiHist, nextRoiT: this.nextRoiT,
       physics: this.physics.snapshot(),
     }
   }
@@ -1228,7 +1333,7 @@ export class Daq {
       'running', 'startTime', 'runNumber', 'save', 'limitSize', 'fileSizeLimit', 'runBoards', 'runSimStart', 'runs',
       'autoRestart', 'boardFailures', 'faults', 'diag', 'win', 'winBytes', 'winStart', 'winEnd', 'rates', 'runEvents',
       'runBytes', 'rebinFactor', 'hist', 'current', 'stats', 'telegram', 'zulip', 'rules', 'notifyRecovery', 'watching',
-      'alertState', 'events', 'elog', 'grafana', 'cache', 'ext', 'scan', 'seededBeamRule', 'lastDataT', 'pendingGain'] as const
+      'alertState', 'events', 'elog', 'grafana', 'cache', 'ext', 'scan', 'seededBeamRule', 'lastDataT', 'pendingGain', 'roiHist', 'nextRoiT'] as const
     // The router is built before the snapshot is restored, and the current and stats
     // handlers keep a reference to these two objects (`const C = d.current`): refill
     // them in place, or after a page load those routes would read the initial state
@@ -1314,6 +1419,8 @@ export function normaliseHistogram(raw: any, index: number, newId: () => string,
     customLabel: String(raw?.customLabel || ''), order: asInt(raw?.order, index),
     position: { row: asInt(position.row, 0), col: asInt(position.col, 0) },
     zoom: normaliseZoom(raw?.zoom ?? raw?.zoomRange),
+    // Whether this view counts pile-up and saturated events (WebDAQ 6.1).
+    includePileup: asBool(raw?.includePileup, true), includeSaturated: asBool(raw?.includeSaturated, true),
     rois: (Array.isArray(raw?.rois) ? raw.rois : []).filter((r: unknown) => r && typeof r === 'object')
       .map((r: unknown) => normaliseRoi(r, newRoiId ?? newId)),
   }

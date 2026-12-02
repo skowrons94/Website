@@ -172,7 +172,7 @@ def main():
             drawer.get_by_role('button', name=t['all']).wait_for(timeout=30000)
             names = drawer.locator('.wd-files li button').all_inner_texts()
             report['run files'] = names
-            if len(names) != 9 or 'ro-crate-metadata.json' not in names:
+            if len(names) != 10 or 'ro-crate-metadata.json' not in names or 'roi_history.csv' not in names:
                 failures.append(f'run files: {names}')
             with page.expect_download() as dl:
                 drawer.get_by_role('button', name='metadata.json', exact=True).click()

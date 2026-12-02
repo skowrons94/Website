@@ -73,7 +73,7 @@ software:
     tagline_it: Acquisizione dati e gestione dell'esperimento integrate
     role: Author; DAQ Coordinator since 2024
     role_it: Autore; coordinatore DAQ dal 2024
-    license: MIT
+    license: Apache 2.0
     summary:
       - >-
         WebDAQ runs a nuclear physics experiment from a web browser: it
@@ -87,7 +87,7 @@ software:
         lets shifts be taken remotely, and it is made to be installed by any
         laboratory. Every run leaves its data beside a FAIR-ready metadata.json
         and an RO-Crate, and runs leave as a dataset that can be deposited in
-        Zenodo. I wrote it with A. Compagnucci and R. Gesue.
+        Zenodo. I wrote it with A. Compagnucci.
     summary_it:
       - >-
         WebDAQ conduce un esperimento di fisica nucleare da un browser:
@@ -102,7 +102,7 @@ software:
         qualunque laboratorio. Ogni run lascia i suoi dati accanto a un
         metadata.json pronto per il FAIR e a un RO-Crate, e i run escono come
         serie di dati che si può depositare su Zenodo. L'ho scritto con
-        A. Compagnucci e R. Gesue.
+        A. Compagnucci.
     uses:
       - Configuring CAEN (DPP-PHA and DPP-PSD) and Struck SIS3316 digitizers, and other hardware through driver plug-ins
       - Tuning thresholds, gates and trapezoid filters while a run is going
