@@ -153,7 +153,7 @@ export function runParameters(d: Daq, run: Daq['runs'][number]): Record<string, 
 export interface CoreState {
   runSetup: RunSetup
   info: Omit<ExperimentInfo, 'identifier' | 'identifier_uri' | 'licenses'> & { identifier: string }
-  site: Omit<SiteSettings, 'available_modules' | 'logo_max_bytes' | 'template' | 'logo'> & { template: string[] }
+  site: Omit<SiteSettings, 'available_modules' | 'logo_max_bytes' | 'template' | 'logo' | 'symbols'> & { template: string[] }
   guide: { status: 'never' | 'pending' | 'done' | 'dismissed'; step: number; steps: Record<string, 'done' | 'skipped'>; started_by?: string; updated_by?: string; updated_at?: string }
 }
 
@@ -203,7 +203,7 @@ export function core(d: Daq): CoreState {
     site: {
       name: 'WebDAQ demo', organisation: 'In-browser demo (simulated)',
       modules: Object.fromEntries(MODULES.map(m => [m.key, true])),
-      update_check: false, update_repository: 'skowrons94/WebDAQ', accent: '', time_zone: 'browser', date_format: 'browser',
+      update_check: false, update_repository: 'skowrons94/WebDAQ', accent: '', symbol: 'activity', registration: 'off', time_zone: 'browser', date_format: 'browser',
       template: [],
     },
     guide: { status: 'done', step: 6, steps: { names: 'done', modules: 'done', hardware: 'done', run_fields: 'done', storage: 'done', people: 'skipped', test: 'done' } },
@@ -222,7 +222,7 @@ export function experimentInfo(d: Daq): ExperimentInfo {
 
 export function sitePublic(d: Daq) {
   const s = core(d).site
-  return { name: s.name, modules: { ...s.modules }, organisation: s.organisation, accent: s.accent, time_zone: s.time_zone, date_format: s.date_format, logo: null }
+  return { name: s.name, modules: { ...s.modules }, organisation: s.organisation, accent: s.accent, symbol: s.symbol, registration: s.registration, time_zone: s.time_zone, date_format: s.date_format, logo: null }
 }
 
 export function me(d: Daq): Me {
@@ -328,10 +328,26 @@ export default function session(r: Router, d: Daq) {
     return ok({ fields: s.fields.map(f => ({ ...f })), run_types: s.run_types.map(t => ({ ...t })), types: [...FIELD_TYPES] })
   })
 
+  // ── routes/snoozes.py: the warnings this person has hidden for a while (every page's header asks) ──
+  const hidden = () => {
+    const mine = (d.ext.snoozes ??= {}) as Record<string, number>
+    const now = d.clock.now() / 1000
+    for (const k of Object.keys(mine)) if (mine[k] <= now) delete mine[k]
+    return mine
+  }
+  r.get('/me/snoozes', () => ok({ hidden: { ...hidden() }, choices_min: [60, 480, 1440, 10080] }))
+  r.put('/me/snoozes/<path:key>', (req, p) => {
+    const minutes = body(req.body).minutes
+    const refuse = (text: string) => fail(400, { message: text, error: text })
+    if (!/^(fault|alarm|channel):[A-Za-z0-9_.:-]{1,120}$/.test(p.key)) return refuse('Not something that can be hidden.')
+    if (typeof minutes !== 'number' || !(minutes >= 1 && minutes <= 10080)) return refuse('Hide for 1 to 10080 minutes.')
+    hidden()[p.key] = d.clock.now() / 1000 + minutes * 60
+    return ok({ hidden: { ...hidden() } })
+  })
+  r.delete('/me/snoozes/<path:key>', (_q, p) => { delete hidden()[p.key]; return ok({ hidden: { ...hidden() } }) })
+
   r.get('/experiment/next_free_run', () => {
-    let highest = d.runNumber - 1
-    for (const x of d.runs) highest = Math.max(highest, x.run_number)
-    return ok({ run: highest + 1 })
+    return ok({ run: d.nextFreeRun(d.runNumber) })
   })
 
   r.post('/experiment/append_run_note', req => {
@@ -343,7 +359,7 @@ export default function session(r: Router, d: Daq) {
     const n = Number(x.run_number)
     if (x.run_number === null || x.run_number === undefined || x.run_number === '' || !Number.isInteger(n)) return fail(400, { message: 'run_number must be a number' })
     const run = d.runs.find(y => y.run_number === n)
-    if (!run) return fail(404, { message: 'Run not found' })
+    if (!run) return fail(404, { message: 'Run not found', code: 'run_not_found' })
     const author = String(x.author ?? '').trim().slice(0, 40) || 'demo'
     const now = new Date(d.clock.now())
     const stamp = `${String(now.getDate()).padStart(2, '0')} ${now.toLocaleString('en-GB', { month: 'short' })} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`

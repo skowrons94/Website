@@ -15,25 +15,39 @@ export default function current(r: Router, d: Daq) {
     return v < 1e-9 ? 0 : v
   }
 
-  r.get('/current/set_ip_port/<ip>/<port>', (_q, p) => {
-    C.ip = p.ip
-    C.port = p.port
+  const running = { message: 'A run is going: reset the current module once it has stopped.', code: 'run_going' }
+  r.post('/current/set_ip_port', req => {
+    const b = body(req.body)
+    const port = Number(b.port)
+    if (typeof b.ip !== 'string' || !b.ip.trim() || !Number.isInteger(port) || port < 1 || port > 65535) return fail(400, { message: 'Give the address and a port from 1 to 65535.' })
+    if (d.running) return fail(409, { message: "The run's charge comes from this module: change it once the run has stopped.", code: 'run_going' })
+    C.ip = b.ip.trim()
+    C.port = port
     return ok({ message: 'IP and port set' })
   })
   r.get('/current/get_ip', () => ok(C.ip))
   r.get('/current/get_port', () => ok(C.port))
-  r.get('/current/connect', () => { C.connected = true; C.acquiring = true; return ok({ message: 'Connected' }) })
+  r.post('/current/connect', () => { C.connected = true; C.acquiring = true; return ok({ message: 'Connected' }) })
   r.get('/current/is_connected', () => ok(C.connected))
-  r.get('/current/start/<int:run_number>', (_q, p) => {
-    if (!C.connected) return ok({ message: 'TetrAMM not connected' })
+  // The server records the current of a saved run itself (runs/controller.py): during one,
+  // a page or script can neither start nor stop the log.
+  r.post('/current/start/<int:run_number>', (_q, p) => {
     const n = parseInt(p.run_number, 10)
-    if (!Number.isFinite(n)) return fail(500, { message: 'Internal Server Error' })
+    if (d.running) {
+      if (C.recording && C.recordingRun === n) return ok({ message: 'Already recording this run' })
+      return fail(409, { message: `Run ${d.runNumber} is going: its current recording is started and stopped with the run.`, code: 'run_going' })
+    }
+    if (d.save && d.runs.some(x => x.run_number === n)) return fail(409, { message: `Run ${n} already exists: its current log is kept.`, code: 'run_exists' })
+    if (!C.connected) return ok({ message: 'TetrAMM not connected' })
     return ok(d.startCurrentRecording(n))
   })
-  r.post('/current/stop', () => ok(d.stopCurrentRecording()))
-  r.get('/current/set/<settings>/<value>', (_q, p) => {
+  r.post('/current/stop', () => (d.running
+    ? fail(409, { message: 'A run is going: its current recording stops with the run.', code: 'run_going' }) : ok(d.stopCurrentRecording())))
+  r.post('/current/set/<settings>', (req, p) => {
+    const v = body(req.body).value
+    if (v === undefined || v === null || typeof v === 'object' || String(v).length > 100) return fail(400, { message: 'A value is required: a number or a short text.' })
     if (!C.connected) return ok({ message: 'TetrAMM not connected' })
-    C.misc[p.settings] = p.value
+    C.misc[p.settings] = v
     return ok({ message: 'Setting set' })
   })
   r.get('/current/get/<settings>', (_q, p) => {
@@ -41,6 +55,7 @@ export default function current(r: Router, d: Daq) {
     return ok(C.misc[p.settings] ?? 0)
   })
   r.post('/current/reset', () => {
+    if (d.running) return fail(409, running)
     C.recording = false
     C.connected = true
     C.acquiring = true
@@ -96,6 +111,7 @@ export default function current(r: Router, d: Daq) {
   r.get('/current/module_type', () => ok({ module_type: C.module_type }))
   r.post('/current/module_type', req => {
     const t = body(req.body).module_type
+    if (d.running) return fail(409, { error: "The run's charge comes from this module: change it once the run has stopped.", code: 'run_going' })
     if (t === 'none' || t === 'simulated') {
       return fail(400, { error: `The current module "${t}" cannot be used in the in-browser demo: its beam current is simulated through the TetrAMM, RBD 9103 or monitored-value module.` })
     }
@@ -135,22 +151,18 @@ export default function current(r: Router, d: Daq) {
     }
     return ok({ message: 'Settings updated successfully' })
   })
-  r.get('/current/graphite_config', () => ok({ graphite_host: C.graphite_host, graphite_port: C.graphite_port }))
-  r.post('/current/graphite_config', req => {
-    const b = body(req.body)
-    if (!b.graphite_host || !b.graphite_port) return fail(400, { error: 'Missing graphite_host or graphite_port' })
-    C.graphite_host = String(b.graphite_host)
-    C.graphite_port = Number(b.graphite_port)
-    return ok({ message: 'Graphite configuration updated' })
-  })
-  r.get('/current/serial_ports', () => ok({ ports: [] }))
+  // The beam current goes where the rates go (Settings → Monitoring): the demo's own store.
+  r.get('/current/graphite_config', () => ok({ backend: 'builtin', graphite_host: '', graphite_port: 0, legacy: null }))
+  r.post('/current/graphite_config', () => fail(410, { error: 'The beam current goes where the rates go; that is set in Settings → Monitoring.' }))
+  r.get('/current/serial_ports', () => ok({ ports: [], example: '/dev/ttyUSB0' }))
   r.get('/current/status', () => {
     const s: Record<string, unknown> = {
       module_type: C.module_type, running: C.recording, acquiring: C.acquiring, thread_alive: C.acquiring,
       connected: C.connected, settings: C.module_type === 'tetramm' ? { ...C.deviceSettings } : {},
     }
     if (C.module_type === 'graphite') { s.metric = C.graphite_metric; s.latest_measurement = read(0) }
-    if (C.module_type === 'rbd9103') { s.port_exists = true; s.port = C.rbd_port }
+    if (C.module_type === 'tetramm' && C.connected) s.latest_measurements = Object.fromEntries([0, 1, 2, 3].map(c => [String(c), read(c)]))
+    if (C.module_type === 'rbd9103') { s.latest_measurement = read(0); s.port_exists = true; s.port = C.rbd_port }
     return ok(s)
   })
 }

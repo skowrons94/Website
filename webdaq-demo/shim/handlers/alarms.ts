@@ -4,7 +4,7 @@
 // the e-mail and webhook settings. The rules themselves live in d.rules, shared
 // with notify-settings.ts. Nothing is ever sent: no message leaves the browser.
 import type { Alarm, MuteState, QuietHours, RuleOptions, RuleParams, RulePreview, Severity, SourceSpec, TransportHealth } from '@webdaq/lib/alarm-rules'
-import type { AlarmList, AlarmSummary, DeliveryInfo, EmailSettings, TransportRoute, WebhookEndpoint, WebhookSettings } from '@webdaq/lib/alarms-api'
+import type { AlarmList, AlarmSummary, DeliveryInfo, EmailSettings, TransportRoute, WebhookEndpoint, WebhookSettings } from '@webdaq/lib/api/alarms'
 import { ok, fail, type Router } from '../router'
 import type { Daq, AlertRuleState } from '../../sim/state/daq'
 import { audit, disk, lastBackupAt } from './admin'
@@ -27,6 +27,8 @@ export const DEFAULT_SEVERITY: Record<string, Severity> = {
 const VALUE_CONDITIONS = ['above', 'below', 'outside', 'changed', 'equals'] as SourceSpec['conditions']
 export const SOURCES: Record<string, Omit<SourceSpec, 'key'>> = {
   metric: { label: 'A monitored value', description: 'Any value kept with the rates and trends: a pressure, a temperature, a voltage, a rate.', needs: ['metric'], unit: '', history: true, conditions: [...CONDITIONS] },
+  slow_control: { label: 'A slow-control reading', description: 'A pressure, speed or temperature read from a gauge or pump (Slow control page). Nothing is known while the device does not answer.', needs: ['metric'], unit: '', history: true, conditions: [...CONDITIONS] },
+  current_monitor: { label: 'Another current monitor', description: 'A labelled current monitor besides the one used for the charge (Settings, Current monitors). Nothing is known while it does not answer.', needs: ['monitor'], unit: 'µA', history: false, conditions: VALUE_CONDITIONS },
   board_rate: { label: 'Counting rate of a board', description: 'The sum over the channels of one board, or of every board.', needs: ['board', 'rate'], unit: 'counts/s', history: false, conditions: VALUE_CONDITIONS },
   channel_rate: { label: 'Counting rate of a channel', description: 'One channel of one board.', needs: ['board', 'channel', 'rate'], unit: 'counts/s', history: false, conditions: VALUE_CONDITIONS },
   beam_current: { label: 'Beam current', description: 'What the current monitor reads.', needs: [], unit: 'µA', history: true, conditions: [...CONDITIONS] },
@@ -39,7 +41,7 @@ export const SOURCES: Record<string, Omit<SourceSpec, 'key'>> = {
 }
 
 export const DEFAULT_PARAMS: RuleParams = {
-  source: 'metric', metric: '', board: '', channel: null, rate: 'event_rate', measure: 'percent', path: '',
+  source: 'metric', metric: '', monitor: '', device: '', reading: '', board: '', channel: null, rate: 'event_rate', measure: 'percent', path: '',
   condition: 'above', threshold: 0, low: 0, high: 0, no_data_seconds: 300, percent: 20, within_seconds: 60, equals: 0,
   seconds: 60, hysteresis: 0, clear_seconds: 0, applies: 'always', run_types: [], message: '', unit: '', poll_seconds: 10,
 }
@@ -85,7 +87,15 @@ export function cleanParams(given: unknown): RuleParams {
   if (!CONDITIONS.includes(p.condition)) throw new RuleError(`The condition is one of: ${CONDITIONS.join(', ')}.`)
   if (!spec.conditions.includes(p.condition)) throw new RuleError(`${spec.label} cannot be watched with the condition '${p.condition}'. It takes: ${spec.conditions.join(', ')}.`)
   p.metric = String(p.metric ?? '').trim()
-  if (p.source === 'metric') {
+  if (p.source === 'slow_control') {
+    // Kept by its ids: a rename changes the stored name, not what the rule watches.
+    p.device = String(p.device ?? '').trim().slice(0, 16)
+    p.reading = String(p.reading ?? '').trim().slice(0, 32)
+    const found = host?.slowControl?.found(p)
+    if (found) Object.assign(p, { device: found.device, reading: found.reading, metric: found.metric })
+    else if (p.device && p.reading && !p.metric) p.metric = `slowcontrol.${p.device}.${p.reading}`
+  } else p.device = p.reading = ''
+  if (p.source === 'metric' || p.source === 'slow_control') {
     if (!p.metric) throw new RuleError('Choose the value to watch.')
     if (p.metric.length > 300 || /\s/.test(p.metric)) throw new RuleError('The name of the value cannot contain spaces.')
   } else p.metric = ''
@@ -94,7 +104,11 @@ export function cleanParams(given: unknown): RuleParams {
     if (!p.board) throw new RuleError('Choose the board of the channel.')
     const c = p.channel
     if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= 1024) throw new RuleError('Choose the channel (a whole number, from 0).')
+  } else if (p.source === 'current_monitor' && p.channel !== null && p.channel !== undefined) {
+    if (typeof p.channel !== 'number' || !Number.isInteger(p.channel) || p.channel < 0 || p.channel >= 16) throw new RuleError('The channel is a whole number from 0, or none for the sum.')
   } else p.channel = null
+  p.monitor = p.source === 'current_monitor' ? String(p.monitor ?? '').trim().slice(0, 32) : ''
+  if (p.source === 'current_monitor' && !p.monitor) throw new RuleError('Choose the current monitor.')
   if (!RATE_KINDS.includes(p.rate)) throw new RuleError(`The rate is one of: ${RATE_KINDS.join(', ')}.`)
   if (!['percent', 'gigabytes'].includes(p.measure)) throw new RuleError('Free space is measured in: percent, gigabytes.')
   p.path = p.source === 'disk_free' ? String(p.path ?? '').trim().slice(0, 500) : ''
@@ -124,11 +138,15 @@ export function cleanParams(given: unknown): RuleParams {
   return p as RuleParams
 }
 
-const unitOf = (p: RuleParams) => p.unit || (p.source === 'disk_free' ? (p.measure === 'percent' ? '%' : 'GB') : SOURCES[p.source]?.unit ?? '')
+/** The DAQ whose slow control and current monitors name a rule's reading (their families register there). */
+let host: Daq | null = null
+const unitOf = (p: RuleParams) => p.unit || (p.source === 'slow_control' ? host?.slowControl?.found(p)?.unit ?? '' : p.source === 'disk_free' ? (p.measure === 'percent' ? '%' : 'GB') : SOURCES[p.source]?.unit ?? '')
 export function sourceLabel(p: RuleParams): string {
   const rate = ({ event_rate: 'rate', pileup_rate: 'pile-up rate', lost_rate: 'lost rate', satu_rate: 'saturation rate' } as Record<string, string>)[p.rate] ?? 'rate'
   switch (p.source) {
     case 'metric': return p.metric || 'a monitored value'
+    case 'slow_control': return host?.slowControl?.found(p)?.label ?? (p.metric || 'a slow-control reading')
+    case 'current_monitor': return (host?.monitors?.label(p.monitor ?? '') ?? (p.monitor ? `current monitor ${p.monitor}` : 'a current monitor')) + (p.channel !== null ? ` channel ${p.channel}` : '')
     case 'board_rate': return p.board ? `${rate} of board ${p.board}` : `total ${rate}`
     case 'channel_rate': return `${rate} of board ${p.board} channel ${p.channel}`
     case 'disk_free': return p.path ? `free space on ${p.path}` : 'free disk space'
@@ -320,6 +338,7 @@ function seed(d: Daq): AlarmsState {
 
 /** The alarm state, seeded on first use (also called by notify-settings.ts). */
 export function alarmsState(d: Daq): AlarmsState {
+  host = d
   return (d.ext.alarms ??= seed(d))
 }
 
@@ -338,7 +357,11 @@ function read(d: Daq, p: RuleParams): Reading | null {
   const rate = (ch: { [k: string]: number }) => Number(ch[p.rate] ?? 0)
   const boardOk = !p.board || d.boards.some(b => String(b.id) === p.board)
   switch (p.source) {
+    case 'slow_control': return d.slowControl?.reading(p) ?? null
+    case 'current_monitor': return d.monitors?.reading(p.monitor ?? '', p.channel) ?? null
     case 'metric': {
+      const live = p.metric.startsWith('slowcontrol.') ? d.slowControl?.reading(p) : null
+      if (live) return live
       const m = d.metrics.get(p.metric)
       if (!m || !m.v.length) return { value: null, at: null }
       const at = m.t[m.t.length - 1]
@@ -525,6 +548,7 @@ function cleanAddresses(v: unknown, what: string): string[] {
 // ── the routes ─────────────────────────────────────────────────────────────
 
 export default function alarms(r: Router, d: Daq) {
+  host = d
   const S = () => alarmsState(d)
   const active = () => { sync(d); return S().alarms.filter(a => a.state !== 'cleared').sort((a, b) => b.started_at - a.started_at).map(a => ({ ...a })) }
   const history = (n: number) => S().alarms.filter(a => a.state === 'cleared').sort((a, b) => (b.cleared_at ?? 0) - (a.cleared_at ?? 0)).slice(0, n).map(a => ({ ...a }))

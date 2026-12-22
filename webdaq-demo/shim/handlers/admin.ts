@@ -4,7 +4,7 @@
 // installation (routes/experiments.py) and the monitoring probe (routes/monitoring.py).
 // The demo has one account, "demo", an administrator (GET /me answers it, id 1);
 // everything else here is session state in d.ext.admin. Nothing leaves the browser.
-import type { Account, AccessMember, ExperimentAccess, Role, Session, BackupInfo, BackupList,
+import type { Account, Role, Session, BackupInfo, BackupList,
   MonitoringDetection, MonitoringStatus, RestartState } from '@webdaq/lib/api'
 import type { ApiToken, TokenLimits, TokenRole } from '@webdaq/lib/api-tokens'
 import type { AuditEntry, AuditPage, AuditScope } from '@webdaq/lib/audit'
@@ -29,7 +29,7 @@ const DISK_TOTAL = 2e12
 const DISK_FREE0 = 0.124 * DISK_TOTAL
 const NOT_IN_DEMO = 'the in-browser demo has no disk and no other server to go to'
 
-interface UserRec { id: number; username: string; email: string | null; role: Role; active: boolean; created: number; last_login: number | null }
+interface UserRec { id: number; username: string; email: string | null; role: Role; active: boolean; created: number; last_login: number | null; pending?: boolean; full_name?: string | null; request_note?: string | null }
 interface TokenRec {
   id: number; token_id: string; user_id: number; name: string; role: TokenRole; read_only: boolean
   created: number; expires: number | null; last_used: number | null; last_used_address: string | null; revoked: number | null
@@ -47,7 +47,6 @@ interface AdminState {
   nextUser: number
   tokens: TokenRec[]
   nextToken: number
-  access: { restricted: boolean; members: Record<string, Role> }
   audit: AuditRec[]
   auditN: number
   diskWarningGb: number
@@ -90,7 +89,6 @@ function initial(d: Daq): AdminState {
         created: t - 60 * D, expires: t + 12 * D, last_used: t - 7 * H, last_used_address: ADDRESS, revoked: null },
     ],
     nextToken: 3,
-    access: { restricted: false, members: { demo: 'admin', shift: 'operator' } },
     audit: [],
     auditN: 0,
     diskWarningGb: 20,
@@ -209,7 +207,7 @@ const guard = (f: () => Res): Res => {
 export default function admin(r: Router, d: Daq) {
   const S = () => adminState(d)
   const me = () => S().users.find(u => u.id === 1)!
-  const userDict = (u: UserRec): Account => ({ id: u.id, username: u.username, email: u.email, role: u.role, active: u.active, created_at: iso(u.created), last_login: iso(u.last_login) })
+  const userDict = (u: UserRec): Account => ({ id: u.id, username: u.username, email: u.email, role: u.role, active: u.active, pending: !!u.pending, full_name: u.full_name ?? null, request_note: u.request_note ?? null, created_at: iso(u.created), last_login: iso(u.last_login) })
   const findUser = (name: string) => S().users.find(u => u.username.toLowerCase() === name.trim().toLowerCase())
   const session = (): Session => ({ token: 'demo', username: 'demo', role: 'admin' })
 
@@ -334,6 +332,37 @@ export default function admin(r: Router, d: Daq) {
     audit(d, { scope: 'installation', action: 'auth.update_user', kind: 'accounts', summary: `Changed the account ${u.username}`, method: 'PATCH', path: `/users/${u.id}`, details: { role: b.role ?? undefined, active: b.active ?? undefined } })
     return ok({ user: userDict(u) })
   }))
+  // A person's own account, from the login page, where Settings → Installation allows it.
+  r.post('/auth/register', req => guard(() => {
+    const policy = core(d).site.registration
+    if (policy === 'off') throw new Refusal('This installation does not take registrations. Ask an administrator for an account.', 403, { code: 'registration_off' })
+    const b = body(req.body)
+    const text = (v: unknown, limit: number, what: string) => {
+      if (v === undefined || v === null) return null
+      if (typeof v !== 'string' || v.trim().length > limit) throw new Refusal(`${what} is text of at most ${limit} characters.`)
+      return v.split(/\s+/).filter(Boolean).join(' ') || null
+    }
+    const full_name = text(b.full_name, 80, 'The name'), request_note = text(b.note, 300, 'The note'), email = text(b.email, 120, 'The e-mail address')
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Refusal('That is not an e-mail address.')
+    const username = typeof b.username === 'string' ? b.username.trim() : ''
+    if (!USERNAME.test(username)) throw new Refusal('A username is 3 to 64 letters, digits, dots, dashes or underscores, starting with a letter or a digit.')
+    checkPassword(b.password)
+    if (findUser(username)) throw new Refusal(`There is already an account called ${username}. Choose another name.`, 409)
+    const now = Math.round(nowS(d)), pending = policy === 'approval'
+    S().users.push({ id: S().nextUser++, username, email, role: 'viewer', active: true, pending, full_name, request_note, created: now, last_login: pending ? null : now })
+    if (pending) return ok({ status: 'pending', username, message: 'Your account waits for an administrator to approve it.' }, 201)
+    return ok({ token: 'demo', username, role: 'viewer' }, 201)
+  }))
+  r.post('/users/<int:user_id>/approve', (req, p) => guard(() => {
+    const u = userOr404(p.user_id)
+    const role = body(req.body).role || 'viewer'
+    if (!ROLES.includes(role)) throw new Refusal(`A role is one of: ${ROLES.join(', ')}.`)
+    if (!u.pending) throw new Refusal(`${u.username} is not waiting for approval.`, 409)
+    u.pending = false
+    u.role = role
+    audit(d, { scope: 'installation', action: 'auth.approve_user', kind: 'accounts', summary: `Took in the account ${u.username} (${role})`, method: 'POST', path: `/users/${u.id}/approve`, details: { role } })
+    return ok({ user: userDict(u) })
+  }))
   r.delete('/users/<int:user_id>', (_q, p) => guard(() => {
     const u = userOr404(p.user_id)
     if (u.id === 1) throw new Refusal('This is the account you are logged in with. Ask another administrator to remove it.', 409)
@@ -341,53 +370,6 @@ export default function admin(r: Router, d: Daq) {
     S().users = S().users.filter(x => x.id !== u.id)
     audit(d, { scope: 'installation', action: 'auth.delete_user', kind: 'accounts', summary: `Removed the account ${u.username}`, method: 'DELETE', path: `/users/${u.id}` })
     return ok({ message: `${u.username} removed` })
-  }))
-
-  // ── who may open this experiment ──
-  const describeAccess = (): ExperimentAccess => {
-    const a = S().access
-    const members: AccessMember[] = Object.entries(a.members)
-      .sort(([x], [y]) => x.toLowerCase().localeCompare(y.toLowerCase()))
-      .map(([name, role]) => {
-        const u = findUser(name)
-        return { username: u ? u.username : name, role, has_account: !!u, active: u ? u.active : null, installation_admin: !!u && u.role === 'admin' && u.active }
-      })
-    return {
-      restricted: a.restricted, members,
-      installation_admins: sortedUsers().filter(u => u.role === 'admin' && u.active).map(u => u.username),
-      roles: ROLES, problem: null, can_edit: true, installation_admin: true,
-      experiment: experimentName(d), max_members: 200,
-    }
-  }
-  r.get('/experiment/access', () => ok(describeAccess()))
-  r.put('/experiment/access', req => guard(() => {
-    const change = req.body
-    if (!change || typeof change !== 'object' || Array.isArray(change)) throw new Refusal('The access list is an object: {"restricted": true or false, "members": {username: role}}.')
-    const c = change as Record<string, any>
-    const unknown = Object.keys(c).filter(k => k !== 'restricted' && k !== 'members').sort()
-    if (unknown.length) throw new Refusal(`Not part of an access list: ${unknown.join(', ')}.`)
-    if ('restricted' in c && typeof c.restricted !== 'boolean') throw new Refusal('restricted is true or false.')
-    let members: Record<string, Role> | null = null
-    if ('members' in c) {
-      const raw = c.members
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Refusal('members is an object of username and role.')
-      if (Object.keys(raw).length > 200) throw new Refusal('At most 200 members.')
-      members = {}
-      const seen = new Set<string>()
-      for (const [name0, role] of Object.entries(raw)) {
-        const name = name0.trim()
-        if (!USERNAME.test(name)) throw new Refusal(`'${name0}' is not a username. A username is 3 to 64 letters, digits, dots, dashes or underscores, starting with a letter or a digit.`)
-        if (typeof role !== 'string' || !ROLES.includes(role as Role)) throw new Refusal(`The role of ${name} is one of: ${ROLES.join(', ')}.`)
-        if (seen.has(name.toLowerCase())) throw new Refusal(`${name} is in the list twice.`)
-        seen.add(name.toLowerCase())
-        members[findUser(name)?.username ?? name] = role as Role
-      }
-    }
-    const a = S().access
-    if ('restricted' in c) a.restricted = c.restricted
-    if (members) a.members = members
-    audit(d, { action: 'access.set_access', kind: 'settings', summary: `Changed who may open this experiment (${a.restricted ? 'members only' : 'every account'}, ${Object.keys(a.members).length} member(s))`, method: 'PUT', path: '/experiment/access' })
-    return ok(describeAccess())
   }))
 
   // ── the audit trail ──
@@ -751,6 +733,8 @@ export default function admin(r: Router, d: Daq) {
     audit(d, { scope: 'installation', action: 'experiments.create_experiment', kind: 'installation', summary: `Made the experiment ${name} (simulated)`, method: 'POST', path: '/experiments', status: 201 })
     return ok({ experiment: describeExp(e) }, 201)
   }))
+  // The demo has no disk to look at: nothing is found in the base folder.
+  r.get('/experiments/discover', () => ok({ base: S().base, found: [], partial: false, readable: true }))
   r.post('/experiments/existing', req => guard(() => {
     const dir = body(req.body).directory
     if (typeof dir !== 'string' || !dir.trim()) throw new Refusal('Give the folder of the experiment.')

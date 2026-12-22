@@ -33,11 +33,11 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 ROUTES = [
     '/', '/dashboard/', '/dashboard/?tab=histograms', '/dashboard/?tab=waveforms', '/dashboard/?tab=psd',
-    '/dashboard/?tab=coincidences', '/board/', '/board/settings/', '/DAQ/', '/tuner/', '/stats/',
+    '/dashboard/?tab=coincidences', '/board/', '/board/settings/', '/DAQ/', '/slow-control/', '/tuner/', '/stats/',
     '/logbook/', '/logbook/?tab=runs', '/logbook/?tab=exports', '/logbook/?tab=elog', '/logbook/run/?n=1',
     '/settings/', '/analysis/', '/system/', '/help/', '/alerts/', '/troubleshoot/', '/activity/', '/auth/login/',
 ] + [f'/settings/?view={v}' for v in (
-    'run-parameters', 'logbook-entries', 'experiment-description', 'access', 'demo', 'current', 'drivers',
+    'run-parameters', 'logbook-entries', 'experiment-description', 'demo', 'current', 'drivers',
     'monitoring', 'elog', 'repository', 'notifications', 'appearance', 'account', 'users', 'installation',
     'experiments', 'backups')]
 # Errors the upstream frontend raises on its own, with or without the demo. None

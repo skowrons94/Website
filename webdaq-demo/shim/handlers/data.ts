@@ -8,6 +8,8 @@ import '../../sim/files'
 
 const NO_RUREADER = 'RUReader is not available in the in-browser demo. Download the run\'s .caendat from Run files and convert it yourself: RUReader -i <run directory> -o run.root'
 
+const TIME_UNITS = ['ps', 'ns', 'us', 'ms', 's', 'raw']
+
 export function summary(d: Daq, r: RunRecord): RunSummary {
   const files = listFiles(d, r)
   let duration: number | null = null
@@ -29,6 +31,23 @@ function conversion(d: Daq, r: RunRecord | undefined): ConversionStatus {
 }
 
 export default function data(r: Router, d: Daq) {
+  // runs/files.py: where conversions write their ROOT files, kept for everyone. The demo has no disk,
+  // so it refuses a folder of its own instead of pretending to write there.
+  const settings = () => (d.ext.conversion ??= { root_dir: '', ts_unit: 'ps' }) as { root_dir: string; ts_unit: string }
+  r.get('/data/conversion/settings', () => ok({ ...settings() }))
+  r.put('/data/conversion/settings', req => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return fail(400, { message: 'Send the settings as a JSON object.' })
+    const b = req.body as Record<string, unknown>
+    if ('ts_unit' in b && !TIME_UNITS.includes(b.ts_unit as string)) return fail(400, { message: `ts_unit is one of ${TIME_UNITS.join(', ')}.` })
+    if ('root_dir' in b) {
+      if (typeof b.root_dir !== 'string') return fail(400, { message: 'root_dir is a folder path.' })
+      const folder = b.root_dir.trim()
+      if (folder && !folder.startsWith('/')) return fail(400, { message: 'Give the full path of the folder, from /.' })
+      if (folder) return fail(400, { message: `Cannot create ${folder}: the in-browser demo has no disk.` })
+    }
+    if ('ts_unit' in b) settings().ts_unit = b.ts_unit as string
+    return ok({ ...settings() })
+  })
   const run = (n: string) => d.runs.find(x => x.run_number === Number(n))
   const maxPts = (q: Record<string, string>) => {
     const n = parseInt(q.max_points ?? '2000', 10)
@@ -45,7 +64,7 @@ export default function data(r: Router, d: Daq) {
     const files = listFiles(d, x)
     const cfg = x.demo.config
     const detail: RunDetail = {
-      ...summary(d, x), probe_voltage: x.probe_voltage, user_id: x.user_id,
+      ...summary(d, x), probe_voltage: x.probe_voltage, user_id: x.user_id, stopped_by: x.stopped_by ?? null,
       board_info: x.board_info as unknown as RunDetail['board_info'],
       software_versions: x.software_versions as RunDetail['software_versions'],
       files, directory: `data/run${x.run_number}`,

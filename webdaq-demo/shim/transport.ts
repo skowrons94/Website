@@ -95,8 +95,14 @@ export function request(req: Req): Promise<Res & { miss?: boolean }> {
   return new Promise((resolve, reject) => {
     G.pending.set(id, {
       resolve: (res: Res & { miss?: boolean }) => {
+        // An unmocked item of POST /live is a miss of its own (its 404 or 405 is in the item).
+        if (req.path === '/live') {
+          const asked = (req.body as { items?: { path?: string }[] } | null)?.items ?? []
+          const got = (res.data as { items?: { status?: number }[] } | null)?.items ?? []
+          got.forEach((a, i) => { if (a?.status === 404 || a?.status === 405) G.misses.push({ method: 'GET', path: String(asked[i]?.path), status: a.status }) })
+        }
         if (res.miss) G.misses.push({ method: req.method, path: req.path, status: res.status })
-        if (req.method !== 'GET' || /\/(start|stop)\b/.test(req.path)) note(`${req.method} ${req.path}`, res.status)
+        if (req.method !== 'GET' && req.path !== '/live') note(`${req.method} ${req.path}`, res.status)
         resolve(res)
       },
       reject,

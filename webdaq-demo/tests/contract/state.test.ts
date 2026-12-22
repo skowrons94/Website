@@ -66,7 +66,7 @@ describe('simulated DAQ', () => {
     expect((await call('GET', '/experiment/get_run_number')).data).toBe(1)
     expect((await call('GET', '/experiment/check_run_directory')).data).toBe(false)
     expect((await call('POST', '/experiment/start_run')).status).toBe(200)
-    expect((await call('POST', '/experiment/start_run')).data).toEqual({ message: 'DAQ is already running!' })
+    expect((await call('POST', '/experiment/start_run')).data).toEqual({ message: 'A run is already going' })
     expect((await call('POST', '/experiment/refresh_board_connections')).status).toBe(400)
     expect((await call('POST', '/digitizer/scan', { optical: { enabled: true } })).status).toBe(409)
     await call('POST', '/experiment/add_run_metadata', { run_number: 1, target_name: 'TiN', terminal_voltage: 300, probe_voltage: 0, run_type: 'calibration' })
@@ -98,7 +98,9 @@ describe('simulated DAQ', () => {
   it('ROIs integrate the live spectrum; the run keeps them as roi.json', async () => {
     const { b, call, advance } = await withBoard()
     const cfg = (await call('GET', '/histograms/config')).data as any
-    expect(cfg.histograms).toHaveLength(2)
+    // One per channel, and the two spectra of the demo's coincidence gate.
+    expect(cfg.histograms.filter((h: any) => !h.coinc)).toHaveLength(2)
+    expect(cfg.histograms.filter((h: any) => h.coinc)).toHaveLength(2)
     const roi = await call('POST', `/histograms/config/histograms/${cfg.histograms[0].id}/rois`, { name: 'all', low: 0, high: 10000 })
     expect(roi.status).toBe(201)
     await call('POST', '/experiment/start_run'); advance(5)
@@ -129,7 +131,7 @@ describe('simulated DAQ', () => {
   it('after a restore the current and stats routes read the restored state (every page load restores)', async () => {
     const x = await withBoard(5)
     await x.b.control({ type: 'scenario', scenario: { detectors: 'hpge', source: 'n14pg' } })
-    await x.call('POST', '/experiment/start_run'); await x.call('GET', '/current/start/1'); x.advance(3)
+    await x.call('POST', '/experiment/start_run'); x.advance(3)
     expect((await x.call('GET', '/current/data')).data as number).toBeGreaterThan(50)   // (a request advances the simulation)
     const snap = JSON.parse(JSON.stringify(x.b.daq.snapshot()))
     const r = await Backend.create({ seed: 5, clock: { now: () => 1_700_000_000_000 + 4000 } }, snap)

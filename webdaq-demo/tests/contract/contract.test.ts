@@ -57,7 +57,8 @@ describe.skipIf(!have)('contract with WebDAQ ' + String(pin.commit).slice(0, 7),
     expect(table.length).toBeGreaterThan(150)
     expect(table.some(c => c.template === '/digitizer/${id}/online_registers')).toBe(true)
     expect(table.some(c => c.via === 'grafana' && c.method === 'PUT')).toBe(true)
-    expect(table.filter(c => c.via === 'fetch').length).toBeGreaterThanOrEqual(4)
+    expect(table.some(c => c.via === 'live')).toBe(true)   // WebDAQ 7: what a page polls goes in one POST /live
+    expect(table.some(c => c.template.startsWith('/slow_control/'))).toBe(true)
   })
 
   it('(i) every frontend call has a mock handler, and the mock picks the rule Flask picks', () => {
@@ -87,7 +88,6 @@ describe.skipIf(!have)('contract with WebDAQ ' + String(pin.commit).slice(0, 7),
 
   it('calls that fail upstream fail the same way in the mock', async () => {
     const cases: [string, string, number][] = [
-      ['GET', '/histograms/rebin', 405],    // getRebinFactor: the server has POST only
       ['GET', '/qlong/0/0', 404],           // getQlong: no route
       ['GET', '/qshort/0/0', 404],          // getQshort: no route
       ['GET', '/faraday/open', 404],        // faraday blueprint is not registered

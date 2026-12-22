@@ -485,6 +485,73 @@ const file = (content: BlobPart, type: string, name: string): Res => ({
   headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"` },
 })
 
+// ── The table of runs (services/run_summary.py) ─────────────────────────────
+
+function parseRunList(text: string): number[] {
+  const out: number[] = []
+  for (const part of text.split(/[,\s]+/).filter(Boolean)) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part)
+    if (!m) throw new Refusal(`"${part}" is not a run number or a range (12, 15-18).`)
+    const a = Number(m[1]), b = Number(m[2] ?? m[1])
+    const lo = Math.min(a, b), hi = Math.max(a, b)
+    if (hi > 2 ** 31 - 1) throw new Refusal(`"${part.slice(0, 20)}": a run number is at most ${2 ** 31 - 1}.`)
+    if (hi - lo + 1 + out.length > 200) throw new Refusal('At most 200 runs in one table.')
+    for (let n = lo; n <= hi; n++) if (!out.includes(n)) out.push(n)
+  }
+  return out
+}
+
+function runSummary(d: Daq, numbers: number[]): { markdown: string; runs: number[]; missing: number[] } {
+  const found = numbers.map(n => d.runs.find(x => x.run_number === n)).filter((x): x is RunRecord => !!x)
+  const missing = numbers.filter(n => !found.some(x => x.run_number === n))
+  if (!found.length) return { markdown: '', runs: [], missing }
+  const top = Math.max(0, ...found.map(x => Math.abs(x.accumulated_charge ?? 0)))
+  const [unit, scale, digits] = top >= 1e6 ? ['C', 1e-6, 3] as const : top >= 1e3 ? ['mC', 1e-3, 3] as const : ['µC', 1, 2] as const
+  const num = (v: number) => { const a = Math.abs(v); return a === 0 ? '0' : a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : String(Number(v.toPrecision(3))) }
+  const time = (s: number) => {
+    const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60)
+    return h ? `${h} h ${pad(m)} min` : m ? `${m} min ${pad(t % 60)} s` : `${t} s`
+  }
+  const params: string[] = [], rois: string[] = []
+  const rows = found.map(run => {
+    const a = runMs(run.start_time), b = runMs(run.end_time)
+    const row: Record<string, string> = {
+      Run: String(run.run_number), Start: (run.start_time ?? '').slice(0, 16).replace('T', ' '),
+      Duration: a !== null && b !== null ? time((b - a) / 1000) : 'running',
+      Type: run.run_type ? run.run_type[0].toUpperCase() + run.run_type.slice(1).replace(/_/g, ' ') : '',
+      'Run name': run.target_name ?? '',
+      [`Charge (${unit})`]: run.accumulated_charge === null ? '' : (run.accumulated_charge * scale).toFixed(digits),
+      Flag: run.flag === 'good' || run.flag === 'bad' ? run.flag : '',
+    }
+    const recorded = { ...((run as unknown as { parameters?: Record<string, { label?: string; unit?: string; value?: unknown }> }).parameters ?? {}) }
+    if (!recorded.terminal_voltage && run.terminal_voltage !== null) recorded.terminal_voltage = { label: 'Terminal voltage', unit: 'kV', value: run.terminal_voltage }
+    if (!recorded.probe_voltage && run.probe_voltage !== null) recorded.probe_voltage = { label: 'Probe voltage', unit: 'kV', value: run.probe_voltage }
+    for (const [key, e] of Object.entries(recorded)) {
+      const header = `${e.label || key}${e.unit ? ` (${e.unit})` : ''}`
+      if (!params.includes(header)) params.push(header)
+      row[header] = typeof e.value === 'number' ? num(e.value) : e.value === null || e.value === undefined ? '' : String(e.value)
+    }
+    const h = run.demo.roi_history ? d.roiHistoryShape(run.demo.roi_history, false) as { columns: { label: string }[]; points: (number | null)[][] } : null
+    h?.columns.forEach((c, i) => {
+      const last = [...h.points].reverse().find(x => x.length > i + 2 && x[i + 2] !== null)
+      if (!last) return
+      const header = `${c.label} (counts)`
+      if (!rois.includes(header)) rois.push(header)
+      row[header] = last[i + 2]!.toFixed(0)
+    })
+    return row
+  })
+  const heads = ['Run', 'Start', 'Duration', 'Type', 'Run name', ...params, `Charge (${unit})`, ...rois, 'Flag']
+    .filter(h => ['Run', 'Start', 'Duration'].includes(h) || rows.some(x => x[h]))
+  const cell = (t: string | undefined) => (t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ').trim()
+  const numeric = (h: string) => !['Start', 'Duration', 'Type', 'Run name', 'Flag'].includes(h) && rows.every(x => /^-?[\d.]+(e[-+]?\d+)?$/.test(x[h] || '0'))
+  return {
+    markdown: [`| ${heads.map(cell).join(' | ')} |`, `|${heads.map(h => (numeric(h) ? '---:' : '---')).join('|')}|`,
+      ...rows.map(x => `| ${heads.map(h => cell(x[h])).join(' | ')} |`)].join('\n'),
+    runs: found.map(x => x.run_number), missing,
+  }
+}
+
 // ── Routes ───────────────────────────────────────────────────────────────────
 
 export default function logbook(r: Router, d: Daq) {
@@ -507,6 +574,13 @@ export default function logbook(r: Router, d: Daq) {
     if (types) S().types = types
     if (mb !== null) S().max_attachment_mb = mb
     return ok(typesAnswer())
+  }))
+
+  // services/run_summary.py: a Markdown table of runs for an entry; the latest run without ?runs.
+  r.get('/logbook/run_summary', req => guard(() => {
+    const text = (req.query.runs ?? '').trim()
+    const latest = d.runs.reduce<number | null>((n, x) => (n === null || x.run_number > n ? x.run_number : n), null)
+    return ok(runSummary(d, text ? parseRunList(text) : latest === null ? [] : [latest]))
   }))
 
   r.get('/logbook/timeline', req => guard(() =>

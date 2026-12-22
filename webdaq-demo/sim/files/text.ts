@@ -169,6 +169,7 @@ export function metadataSnapshot(d: Daq, run: RunRecord, others: { name: string;
     },
     'User ID': run.user_id,
     'User': user,
+    'Stopped By': run.stopped_by ?? null,
     'Notes': run.notes,
     'Logbook Entries': logbookEntries(d, run),
     'Flag': run.flag,

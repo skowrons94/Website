@@ -4,6 +4,7 @@
  */
 import { Daq, type DaqOptions } from './daq'
 import { buildRouter, LAZY_FAMILIES } from '../../shim/handlers'
+import { livePaths } from '../../shim/handlers/live'
 import type { Req, Res, Router } from '../../shim/router'
 import { loadPhysicsData, type Scenario, type DetectorKind } from '../physics/api'
 
@@ -27,7 +28,7 @@ export class Backend {
 
   constructor(opts: DaqOptions) {
     this.daq = new Daq(opts)
-    this.router = buildRouter(this.daq)
+    this.router = buildRouter(this.daq, req => this.dispatch(req))
   }
 
   private loaded = new Set<number>()
@@ -45,12 +46,18 @@ export class Backend {
 
   async handle(req: Req): Promise<BackendResponse> {
     await this.ensureFamilies(req.path)
+    if (req.path === '/live') for (const p of new Set(livePaths(req.body))) await this.ensureFamilies(p)
     return this.handleSync(req)
   }
 
   /** Handle a request whose handler family is already registered (tests: after ensureFamilies()). */
   handleSync(req: Req): BackendResponse {
     this.daq.advance()
+    for (const f of this.daq.onAdvance) f()
+    return this.dispatch(req)
+  }
+
+  private dispatch(req: Req): BackendResponse {
     const m = this.router.match(req.method, req.path)
     if (!m.ok) {
       this.misses.push({ method: req.method, path: req.path })
@@ -74,6 +81,12 @@ export class Backend {
     for (const k of kinds) await loadPhysicsData(k)
     const b = new Backend(opts)
     if (snapshot) b.daq.restore(snapshot)
+    // A region of interest on a coincidence spectrum is counted by the coincidence model.
+    if (b.daq.hist.histograms.some(h => h.coinc && h.rois.length)) await b.ensureFamilies('/coincidences/status')
+    // So are the alert rules on slow control and on the other current monitors.
+    for (const [source, path] of [['slow_control', '/slow_control/devices'], ['current_monitor', '/current/monitors']]) {
+      if (b.daq.rules.some(x => x.params?.source === source)) await b.ensureFamilies(path)
+    }
     return b
   }
 
