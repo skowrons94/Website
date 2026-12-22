@@ -292,7 +292,10 @@ class Session:
             if isinstance(value, bool) or not isinstance(value, (int, float, str)):
                 raise ValueError(
                     f"value for parameter {index} must be a number")
-            value = float(value)
+            try:
+                value = float(value)
+            except OverflowError:  # an integer beyond any double
+                value = math.inf
             if not math.isfinite(value):
                 raise ValueError(
                     f"value for parameter {index} must be finite")
@@ -465,6 +468,7 @@ class Session:
                 started = self._step_started = time.time()
                 self.step_started[step] = started
                 self._paused_in_step = self._paused
+                failed = False
                 try:
                     self.engine.prepare(step)
                 except EngineError as err:
@@ -473,6 +477,7 @@ class Session:
                         raise SessionError(str(err)) from err
                     # The model could not be built; the calculation that needs it
                     # will report that when it is asked for.
+                    failed = True
                     log.warning("session %s (%s): preparing %s failed: %s",
                                 self.id, self.evaluation.id, step, err)
                 finally:
@@ -482,6 +487,10 @@ class Session:
                 self.role_used[step] = time.time()
                 if step == "fine":
                     self._fine_built = True
+                if failed:
+                    # Not tried again, and no timing: how long it took to
+                    # fail says nothing about how long it takes.
+                    return True
                 took = time.time() - started
                 self.step_took[step] = round(took, 2)
                 log.info("session %s (%s): prepared %s in %.1f s", self.id,
@@ -1031,13 +1040,16 @@ class SessionManager:
     def _take_spare(self, evaluation_id) -> Optional[Session]:
         with self._lock:
             pool = self._spare.get(evaluation_id) or []
-            while pool:
+            taken = None
+            while pool and taken is None:
                 spare = pool.pop(0)
                 if spare.closed or not spare.engine.is_alive():
                     continue
                 self._adopt(spare)
-                return spare
-        return None
+                taken = spare
+        if taken is not None:
+            taken.resume()  # never hand out a session paused as a spare
+        return taken
 
     def _adopt(self, spare):
         """Make a spare a visitor's session (caller holds ``_lock``)."""
@@ -1194,6 +1206,12 @@ class SessionManager:
             return False
         if paused:
             spare.pause()
+            # Decided under the lock, done outside it: a visitor may have
+            # claimed the spare, or the last one have finished, in between.
+            with self._lock:
+                wrong = record["claimed"] or self._visitor_work == 0
+            if wrong:
+                spare.resume()
         spare.prepare_all(quiet=0, gate=lambda: self._visitor_work == 0)
         with self._wip_cond:
             self._wip[evaluation.id].remove(record)
@@ -1207,6 +1225,9 @@ class SessionManager:
                 spare.close()
                 return False
             self._spare.setdefault(evaluation.id, []).append(spare)
+        # Built, it is out of _visitor_working's reach: a pause that came
+        # during its last step would otherwise never end.
+        spare.resume()
         log.info("spare session of %s ready (prepared: %s)", evaluation.id,
                  ", ".join(sorted(spare.prepared)))
         return True
@@ -1342,6 +1363,12 @@ class SessionManager:
     def close(self, session_id):
         with self._lock:
             session = self._sessions.pop(session_id, None)
+            token = getattr(session, "client", None)
+            clients = self.__dict__.get("_clients", {})
+            if token in clients:
+                clients[token].discard(session_id)
+                if not clients[token]:
+                    del clients[token]
         if session is not None:
             session.close()
 

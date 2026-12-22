@@ -10,6 +10,7 @@ which includes fixed parameters and is a different, longer list.  Anything the
 user cannot edit carries ``free_index: null``.
 """
 
+import copy
 import math
 import os
 from typing import Dict, List, Optional
@@ -287,18 +288,27 @@ def _aligned(segments, arrays) -> list:
 
 
 def scheme_to_text(session) -> str:
-    """pyazr's own grouped rendering of the scheme, for the text export.
+    """pyazr's own grouped rendering of the scheme, for the text export, at
+    the session's current parameters (the reader's edits included).
 
     The scheme names itself after the ``.azr`` path it was built from, which is
     a server-side absolute path; the export is a user-facing document, so it is
     titled with the evaluation instead.
     """
-    scheme = session.scheme
-    original, scheme.name = scheme.name, session.evaluation.id
-    try:
-        return scheme.format()
-    finally:
-        scheme.name = original
+    params = list(session.params)
+    scheme = copy.copy(session.scheme)  # the session's own is left alone
+    scheme.name = session.evaluation.id
+    scheme.levels = []
+    for level in session.scheme.levels:
+        level = copy.copy(level)
+        if level.energy_free_index is not None:
+            level.energy = params[level.energy_free_index]
+        level.channels = [copy.copy(channel) for channel in level.channels]
+        for channel in level.channels:
+            if channel.free_index is not None:
+                channel.width = params[channel.free_index]
+        scheme.levels.append(level)
+    return scheme.format()
 
 
 # -- data segments ------------------------------------------------------------
@@ -744,7 +754,9 @@ def extrapolations_to_csv(segments, selected=None) -> str:
         if not segment["is_angle_integrated"]:
             lines.append(f"# angle: {segment['angle_min']}-"
                          f"{segment['angle_max']} deg")
-        lines.append("energy_cm_MeV,cross_section_b,s_factor_MeV_b")
+        lines.append("energy_cm_MeV,cross_section_b,s_factor_MeV_b"
+                     if segment["is_angle_integrated"] else
+                     "energy_cm_MeV,cross_section_b_per_sr,s_factor_MeV_b_per_sr")
         for j, energy in enumerate(energies):
             c = cross[j] if j < len(cross) else None
             s = sfactor[j] if j < len(sfactor) else None

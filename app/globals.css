@@ -168,6 +168,11 @@
   :target {
     scroll-margin-top: 5rem;
   }
+  /* What takes the keyboard focus is scrolled clear of the header too. No
+     specificity, so any scroll-mt-* class or the rule for pinned plots wins. */
+  :where(main) :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-top: calc(var(--header-h, 4rem) + 0.5rem);
+  }
   /* One visible keyboard focus everywhere, in the accent; components that
      draw their own ring (focus-visible:outline-none + ring) override it. */
   :focus-visible {

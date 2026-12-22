@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
 import { PageLd } from "@/components/json-ld"
+import { labExercises, labSources } from "@/components/pages/exercises-lab"
 import { Container, PageHeader } from "@/components/page-header"
 import { getProfile, renderMarkdown } from "@/lib/content"
 import { EX2, THIRTEEN_N, exercise1, exercise2 } from "@/lib/exercises"
@@ -14,8 +15,9 @@ import { pageUrl } from "@/lib/site-url"
 import { PERSON_ID } from "@/lib/structured-data"
 
 /*
- * /learn/exercises: three short problems for students, each solved with the
- * site's own tools and each with a worked solution folded under it.
+ * /learn/exercises: short problems for students, each with a worked solution
+ * folded under it. The first ones are solved with the site's own tools; the
+ * laboratory ones, from counts to a cross section, are in exercises-lab.ts.
  *
  * Every number in the solutions is computed at build time (lib/exercises.ts,
  * from the AME2020 masses the atlas uses and the formulas the atlas and the
@@ -78,9 +80,9 @@ function content(lang: Lang) {
       title: "Esercizi",
       eyebrow: "Approfondimenti",
       description:
-        "Tre esercizi di astrofisica nucleare con soluzione svolta: il picco di Gamow di ¹⁴N + p, perché LUNA è sotto terra, e un livello R-matrix del ¹³N da modificare.",
+        "Esercizi di astrofisica nucleare con soluzione svolta: il picco di Gamow, perché LUNA è sotto terra, un livello R-matrix da modificare, risonanze, tempo morto, normalizzazioni.",
       lead:
-        "Problemi brevi per studenti, da un primo corso di fisica nucleare a un corso di dottorato in astrofisica nucleare. Ognuno si risolve con carta, penna e gli strumenti di questo sito, e ha una soluzione svolta da aprire alla fine.",
+        "Problemi brevi per studenti, da un primo corso di fisica nucleare a un corso di dottorato in astrofisica nucleare. I primi si risolvono con gli strumenti di questo sito, gli altri con carta e penna; ognuno ha una soluzione svolta da aprire alla fine.",
       howTo:
         "I numeri delle soluzioni non sono scritti a mano: sono calcolati quando il sito viene generato, con le masse AME2020 e le formule dell'atlante e dell'esploratore dei tassi, oppure sono risultati di AZURE2 sulla valutazione del ¹³N, oppure sono citati. Arrotondali pure: è il ragionamento che conta.",
       contents: "Gli esercizi",
@@ -157,12 +159,14 @@ Il picco e la larghezza si comportano come prevede la formula a un livello. Il �
 4. I dati LUNA stanno sul fianco di bassa energia della risonanza, dove il fattore $S$ sale del 10–14% circa (a 300 keV da 6,72 a 7,64 keV b), e hanno incertezze intorno all'1%: in media ogni punto si sposta di circa ${sigmas} deviazioni standard (la radice di Δχ²/N), e il χ² cresce col quadrato dello scarto. Alle energie stellari, invece, il fattore $S$ cresce solo del ${pct(t.sfactor.at24keV.before, t.sfactor.at24keV.after).replace(/[+ %]/g, "")}%, non del 18%: lì non c'è solo la coda della risonanza ma anche la cattura diretta, che non dipende da $\\Gamma_p$, e le due ampiezze si sommano (interferiscono) prima di elevare al quadrato. Cresce solo la parte risonante.
 5. Con l'energia spostata di 5 keV il χ² di tutti i dati arriva a ${n(t.energyShift.chi2All)}, più che cambiando la larghezza: sui fianchi ripidi di una risonanza larga ${t.level.gammaP_keV} keV, spostarla di 5 keV cambia il fattore $S$ di molte volte l'incertezza dei dati misurati lì. Per questo l'energia di una risonanza ben misurata è il parametro più vincolato di un fit R-matrix.`,
         },
+        ...labExercises(lang, { f, n, e }, to),
       ] satisfies Section[],
       sourceList: [
         { text: "AME2020: M. Wang et al., Chin. Phys. C 45, 030003 (2021): le masse atomiche", href: "https://doi.org/10.1088/1674-1137/abddaf" },
         { text: "A. Formicola et al. (LUNA), Phys. Lett. B 591, 61 (2004): S(0) della ¹⁴N(p,γ)¹⁵O", href: "https://doi.org/10.1016/j.physletb.2004.03.092" },
         { text: "Particle Data Group, Review of Particle Physics, rassegna «Cosmic rays»: circa 1 muone cm⁻² min⁻¹ al livello del mare", href: "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-cosmic-rays.pdf" },
         { text: "J. Skowronski et al., Phys. Rev. C 111, 035802 (2025): la valutazione del ¹³N", href: "https://doi.org/10.1103/PhysRevC.111.035802" },
+      ...labSources(lang),
       ],
     }
   }
@@ -171,9 +175,9 @@ Il picco e la larghezza si comportano come prevede la formula a un livello. Il �
     title: "Exercises",
     eyebrow: "Learn",
     description:
-      "Three nuclear-astrophysics exercises with worked solutions: the Gamow peak of ¹⁴N + p, why LUNA is underground, and an R-matrix level of ¹³N to change.",
+      "Nuclear-astrophysics exercises with worked solutions: the Gamow peak, why LUNA is underground, an R-matrix level to change, resonances, dead time, normalizations.",
     lead:
-      "Short problems for students, from a first course in nuclear physics to a PhD course in nuclear astrophysics. Each is solved with pen, paper and the tools of this site, and has a worked solution to open at the end.",
+      "Short problems for students, from a first course in nuclear physics to a PhD course in nuclear astrophysics. The first ones use the tools of this site, the others pen and paper; each has a worked solution to open at the end.",
     howTo:
       "The numbers in the solutions are not typed in: they are computed when the site is built, from the AME2020 masses and the formulas the atlas and the rate explorer use, or they are AZURE2 results on the ¹³N evaluation, or they are cited. Round them as you like: the reasoning is what counts.",
     contents: "The exercises",
@@ -250,12 +254,14 @@ The peak and the width do what the one-level formula says. The model's χ²/N is
 4. The LUNA data sit on the low-energy flank of the resonance, where the $S$-factor rises by some 10–14% (at 300 keV from 6.72 to 7.64 keV b), and their uncertainties are around 1%: on average every point moves by about ${sigmas} standard deviations (the square root of Δχ²/N), and the χ² grows with the square of the shift. At stellar energies, though, the $S$-factor grows by only ${pct(t.sfactor.at24keV.before, t.sfactor.at24keV.after).replace(/[+ %]/g, "")}%, not 18%: there it is not only the resonance's tail but also direct capture, which does not depend on $\\Gamma_p$, and the two amplitudes add (interfere) before they are squared. Only the resonant part grows.
 5. With the energy moved by 5 keV the χ² of all the data reaches ${n(t.energyShift.chi2All)}, more than for the change of width: on the steep flanks of a resonance ${t.level.gammaP_keV} keV wide, moving it by 5 keV changes the $S$-factor by many times the uncertainty of the data measured there. That is why the energy of a well-measured resonance is the most tightly constrained parameter of an R-matrix fit.`,
       },
+      ...labExercises(lang, { f, n, e }, to),
     ] satisfies Section[],
     sourceList: [
       { text: "AME2020: M. Wang et al., Chin. Phys. C 45, 030003 (2021): the atomic masses", href: "https://doi.org/10.1088/1674-1137/abddaf" },
       { text: "A. Formicola et al. (LUNA), Phys. Lett. B 591, 61 (2004): S(0) of ¹⁴N(p,γ)¹⁵O", href: "https://doi.org/10.1016/j.physletb.2004.03.092" },
       { text: "Particle Data Group, Review of Particle Physics, “Cosmic rays” review: about 1 muon cm⁻² min⁻¹ at sea level", href: "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-cosmic-rays.pdf" },
       { text: "J. Skowronski et al., Phys. Rev. C 111, 035802 (2025): the ¹³N evaluation", href: "https://doi.org/10.1103/PhysRevC.111.035802" },
+      ...labSources(lang),
     ],
   }
 }

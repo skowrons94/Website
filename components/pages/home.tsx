@@ -23,6 +23,7 @@ import { LUNA_RATES_PUBLIC } from "@/lib/rates/features"
 import { CURIOSITIES } from "@/lib/rates/curiosities"
 // --- find ---
 import { JsonLd } from "@/components/json-ld"
+import { Portrait } from "@/components/portrait"
 import { NewsStrip } from "@/components/news-strip"
 import { personLd, websiteLd } from "@/lib/structured-data"
 
@@ -185,6 +186,19 @@ function resources(lang: Lang): Resource[] {
       href: "/evaluations",
       meta: [{ text: t.resourceEvaluationsMeta }, { text: t.resourceRatesLink, href: LUNA_RATES_PUBLIC ? "/atlas/rates#cno&luna=1" : "/atlas/rates#cno" }],
     })
+  const webdaq = getSoftware(lang).find((s) => s.id === "webdaq")
+  if (webdaq)
+    out.push({
+      key: "webdaq",
+      title: webdaq.name,
+      text: webdaq.tagline ?? "",
+      href: "/software/webdaq",
+      meta: [
+        ...(webdaq.license ? [{ text: t.licence(webdaq.license) }] : []),
+        // Static files outside Next's router: a plain link, never localized.
+        { text: t.tryDemo, href: `${process.env.BASE_PATH ?? ""}/webdaq-demo/`, external: true },
+      ],
+    })
   if (lunasrim)
     out.push({
       key: "lunasrim",
@@ -225,10 +239,14 @@ export function HomePage({ lang }: { lang: Lang }) {
           detail is further down. */}
       <section className="pb-12 pt-6 sm:py-20 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-16 lg:py-24 xl:gap-24">
         <div>
-          <p className="mb-3 text-sm leading-snug sm:mb-5">
-            <span className="font-semibold text-foreground">{profile.name}</span>
-            <span className="text-muted-foreground"> · {profile.role}</span>
-          </p>
+          <div className="mb-4 flex items-center gap-4 sm:mb-6">
+            <Portrait photo={profile.photo} className="h-16 w-16 shrink-0 rounded-full sm:h-24 sm:w-24" />
+            <p className="text-sm leading-snug sm:text-base">
+              <span className="block font-semibold text-foreground">{profile.name}</span>
+              <span className="block text-muted-foreground">{profile.role}</span>
+              <span className="block text-muted-foreground">{profile.affiliation}</span>
+            </p>
+          </div>
           <h1 className="hyphens-auto text-balance font-serif text-[2rem] font-semibold leading-[1.12] tracking-tight sm:text-5xl xl:text-[3.4rem]">
             <Sci>{profile.tagline}</Sci>
           </h1>
@@ -267,6 +285,23 @@ export function HomePage({ lang }: { lang: Lang }) {
               {t.researchButton}
             </Link>
           </div>
+          {/* What people come for by name, one click from the first screen. */}
+          <nav aria-label={t.quickLinks} className="mt-4">
+            <ul className="flex flex-wrap items-center gap-x-5 text-sm">
+              {[
+                { href: "/cv", label: t.cv },
+                { href: "/publications", label: t.quickPublications },
+                { href: "/software/webdaq", label: "WebDAQ" },
+                { href: "/evaluations", label: t.quickEvaluations },
+              ].map((l) => (
+                <li key={l.href}>
+                  <Link prefetch={false} href={to(l.href)} className="inline-flex min-h-10 items-center text-link underline underline-offset-4 decoration-link/40 hover:decoration-link">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
         <div className="mt-12 lg:mt-0">

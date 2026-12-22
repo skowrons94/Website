@@ -111,6 +111,7 @@ export function personLd(lang: Lang): Thing {
     url: pageUrl(localePath(lang, "/")),
     jobTitle: p.role,
     email: p.email ? `mailto:${p.email}` : undefined,
+    image: p.photo?.file ? fileUrl(p.photo.file) : undefined,
     identifier: p.orcid
       ? { "@type": "PropertyValue", propertyID: "ORCID", value: p.orcid, url: `https://orcid.org/${p.orcid}` }
       : undefined,

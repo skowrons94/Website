@@ -21,6 +21,16 @@
 # page of the site must be a page that exists.
 
 news:
+  - date: 2026-12-22
+    link: /learn/exercises
+    text: >-
+      New worked exercises from the laboratory: the strength of a resonance,
+      counting time, dead time, Doppler broadening and a shared normalization.
+    text_it: >-
+      Nuovi esercizi svolti dal laboratorio: l'intensità di una risonanza, il
+      tempo di misura, il tempo morto, l'allargamento Doppler e una
+      normalizzazione in comune.
+
   - date: 2026-10-13
     commit: 86cb99e
     link: /software/webdaq

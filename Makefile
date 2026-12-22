@@ -15,7 +15,7 @@ COMPOSE ?= docker compose
 .DEFAULT_GOAL := help
 .PHONY: help env deploy update restart down logs logs-web logs-azure2 check \
         evaluations warm add-evaluation check-evaluations dev-server dev-site \
-        data data-committed test-data demo
+        data data-committed data-warning test-data demo
 
 help:                       ## show this list
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -35,12 +35,18 @@ env:                        ## create .env from the example, if absent
 	  && echo "WARNING: .env still says SITE_DOMAIN=example.com" || true
 
 deploy: env                 ## build everything and bring the stack up
+	@$(MAKE) --no-print-directory data-warning
 	$(COMPOSE) up -d --build
 	@$(MAKE) --no-print-directory check
 
 update:                     ## rebuild and restart the site only, leaving AZURE2 running
+	@$(MAKE) --no-print-directory data-warning
 	$(COMPOSE) up -d --build web
 	@$(MAKE) --no-print-directory check
+
+data-warning:
+	@ls public/data/exfor/r/*.json >/dev/null 2>&1 || \
+	  echo "WARNING: public/data/exfor/r is empty: the data explorer will have no data points. Run 'make data' first (DEPLOY.md, section 5)." >&2
 
 restart:                    ## restart the running containers, no rebuild
 	$(COMPOSE) restart

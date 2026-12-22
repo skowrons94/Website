@@ -24,7 +24,12 @@ export function parseRatesHash(h: string): RatesAddress {
   for (const pair of (params.get("s") ?? "").split(",").filter(Boolean)) {
     const [id, f] = pair.split(":")
     const v = Number(f)
-    if (id && v > 0 && v !== 1) scale[decodeURIComponent(id)] = Math.min(10, Math.max(0.1, v))
+    if (!id || !(v > 0) || v === 1) continue
+    try {
+      scale[decodeURIComponent(id)] = Math.min(10, Math.max(0.1, v))
+    } catch {
+      // a malformed %-escape in a hand-edited or cut link: that entry is ignored
+    }
   }
   return { net, site: params.get("site") ?? null, scale, luna: params.get("luna") === "1", focus: params.get("c") ?? null }
 }

@@ -663,3 +663,71 @@ def test_paused_step_is_not_measured(fake):
         assert "prepare_fine" not in manager.measured("X")
     finally:
         manager.close_all()
+
+
+def test_paused_spare_is_running_when_handed_over(fake):
+    """A spare paused as its last step ended (audit, December 2026) stayed
+    stopped in the pool, and the visitor who got it waited for ever."""
+    manager = session_module.SessionManager(max_sessions=4, spares={"X": 1}, spare_delay=0)
+    try:
+        manager.start_spares([fake])
+        assert _wait(lambda: manager._spare.get("X"))
+        spare = manager._spare["X"][0]
+        spare._paused = True
+        session = manager.create(fake)
+        assert session is spare and not session._paused
+    finally:
+        manager.close_all()
+
+
+def test_huge_integer_is_a_bad_value(fake):
+    session = session_module.Session("s", fake)
+    try:
+        with pytest.raises(ValueError):
+            session.set_parameters({0: 10 ** 400})
+    finally:
+        session.close()
+
+
+def test_closed_session_leaves_no_client_token(fake):
+    manager = session_module.SessionManager(max_sessions=2)
+    try:
+        session = manager.create(fake)
+        assert manager.attach_client("page", session)
+        manager.close(session.id)
+        assert "page" not in manager._clients
+    finally:
+        manager.close_all()
+
+
+def test_failed_preparation_is_not_timed(fake, monkeypatch):
+    def fail(self, step):
+        raise session_module.EngineError("no model")
+    monkeypatch.setattr(FakeEngine, "prepare", fail)
+    session = session_module.Session("s", fake)
+    measured = []
+    session.on_measured = lambda name, took: measured.append(name)
+    try:
+        session.prepare("fine")
+        assert "fine" not in session.step_took and not measured
+    finally:
+        session.close()
+
+
+def test_exported_scheme_has_the_readers_values():
+    """The text export printed the values the model was opened with."""
+    from types import SimpleNamespace as NS
+    from app.serializers import scheme_to_text
+
+    class Scheme:
+        name = "/srv/x.azr"
+        levels = [NS(energy=2.0, energy_free_index=0,
+                     channels=[NS(width=5.0, free_index=1), NS(width=7.0, free_index=None)])]
+
+        def format(self):
+            return f"{self.name} " + " ".join(
+                f"{v.energy} {[c.width for c in v.channels]}" for v in self.levels)
+
+    session = NS(params=[2.5, 6.0], scheme=Scheme(), evaluation=NS(id="X"))
+    assert scheme_to_text(session) == "X 2.5 [6.0, 7.0]"
+    assert session.scheme.levels[0].energy == 2.0 and session.scheme.name == "/srv/x.azr"

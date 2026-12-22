@@ -14,6 +14,14 @@ location_it: Padova, Italia
 email: jakub.skowronski@unipd.it
 orcid: 0000-0001-7292-6353
 
+# The portrait, on the landing page and the CV: a file in public/.
+photo:
+  file: /images/portrait.jpg
+  width: 480
+  height: 617
+  alt: Portrait of Jakub Skowronski
+  alt_it: Ritratto di Jakub Skowronski
+
 # The site's own DOI, from Zenodo: the "concept DOI", which always resolves to
 # the latest release (RELEASING.md says how to get it). Written as 10.5281/…
 # with no https://doi.org/. While it is empty, no DOI is shown anywhere; once

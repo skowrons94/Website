@@ -39,6 +39,39 @@ const NOT_EXPERIMENT =
  * only this reaction's shard (and, for the plot, any page of it; for an
  * export, the full points of a thinned set).
  */
+type ModelCurve = { energies: number[]; calculated: number[]; sfactor_energies?: number[]; calculated_sfactor?: number[] }
+
+/** `\\gamma_{0}` → γ₀. */
+const exitName = (s: string) =>
+  s.replace(/\\gamma/, "γ").replace(/\\alpha/, "α").replace(/_\{?(\d+)\}?/, (_, d: string) => [...d].map((c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]).join(""))
+
+/** Curves on different energy grids, summed on the first one's points where all are defined. */
+function sumCurves(list: ModelCurve[]): ModelCurve {
+  if (list.length === 1) return list[0]
+  const sum = (xy: [number[], number[]][]): [number[], number[]] => {
+    const lo = Math.max(...xy.map(([x]) => x[0]))
+    const hi = Math.min(...xy.map(([x]) => x[x.length - 1]))
+    // every curve's own points, so no resonance of any of them is cut
+    const E = [...new Set(xy.flatMap(([x]) => x))].filter((e) => e >= lo && e <= hi).sort((a, b) => a - b)
+    const at = xy.map(() => 0)
+    return [
+      E,
+      E.map((e) =>
+        xy.reduce((total, [x, y], k) => {
+          while (at[k] < x.length - 2 && x[at[k] + 1] < e) at[k]++
+          const j = at[k]
+          const f = x[j + 1] > x[j] ? (e - x[j]) / (x[j + 1] - x[j]) : 0
+          return total + y[j] + f * (y[j + 1] - y[j])
+        }, 0),
+      ),
+    ]
+  }
+  const [energies, calculated] = sum(list.map((c) => [c.energies, c.calculated]))
+  if (!list.every((c) => c.calculated_sfactor)) return { energies, calculated }
+  const [sfactor_energies, calculated_sfactor] = sum(list.map((c) => [c.sfactor_energies ?? c.energies, c.calculated_sfactor!]))
+  return { energies, calculated, sfactor_energies, calculated_sfactor }
+}
+
 export function ReactionExplorer({
   slug,
   strings,
@@ -261,7 +294,7 @@ export function ReactionExplorer({
           const r = await fetch(url)
           if (!r.ok) return null
           const init = (await r.json()) as {
-            data?: { index: number; reaction: string; observable: string }[]
+            data?: { index: number; reaction: string; observable: string; exit?: string }[]
             fine?: {
               curves: { id: number; energies: number[]; calculated: number[]; sfactor_energies?: number[]; calculated_sfactor?: number[] }[]
               segments: { index: number; curve: number }[]
@@ -270,12 +303,25 @@ export function ReactionExplorer({
           const segs = (init.data ?? []).filter(
             (s) => keyFromLabel(s.reaction) === key && (s.observable === "total-capture" || s.observable === "angle-integrated"),
           )
-          const pick = segs.find((s) => s.observable === "total-capture") ?? segs[0]
-          if (!pick || !init.fine) return null
-          const cid = init.fine.segments.find((s) => s.index === pick.index)?.curve
-          const c = init.fine.curves.find((x) => x.id === cid)
-          if (!c) return null
-          return { id: e.id, c }
+          const fine = init.fine
+          if (!fine) return null
+          const curveOf = (index: number) => {
+            const cid = fine.segments.find((s) => s.index === index)?.curve
+            return fine.curves.find((x) => x.id === cid)
+          }
+          const total = segs.find((s) => s.observable === "total-capture")
+          if (total) {
+            const c = curveOf(total.index)
+            return c ? { id: e.id, c } : null
+          }
+          // No total in the model: the sum of its transitions, one curve each.
+          const byExit = new Map<string, NonNullable<ReturnType<typeof curveOf>>>()
+          for (const s of segs) {
+            const c = curveOf(s.index)
+            if (c && !byExit.has(s.exit ?? "")) byExit.set(s.exit ?? "", c)
+          }
+          if (!byExit.size) return null
+          return { id: byExit.size > 1 ? `${e.id}: ${[...byExit.keys()].map(exitName).join(" + ")}` : e.id, c: sumCurves([...byExit.values()]) }
         } catch {
           return null
         }

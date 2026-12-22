@@ -144,7 +144,7 @@ export function TimelineView({ events }: { events: TimelineItem[] }) {
           to a column of their own beside the line. */}
       <div
         ref={bar}
-        className="sticky top-16 z-20 -mx-5 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:-mx-8"
+        className="sticky top-[var(--header-h,4rem)] z-20 -mx-5 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:-mx-8"
       >
         <div
           data-scroll-row

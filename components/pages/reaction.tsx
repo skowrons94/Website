@@ -1026,7 +1026,10 @@ export async function ReactionPage({ id, lang }: { id: string; lang: Lang }) {
         </article>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-6">
+          {/* The facts scroll with the page (they are often taller than the window);
+              the contents list, after them, stays in view. */}
+          <Facts reaction={r} lang={lang} />
+          <div className="sticky top-24 mt-6 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain">
             {toc.length > 2 && (
               <nav aria-label={t.onThisPage} className="hidden xl:block">
                 <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{t.onThisPage}</p>
@@ -1044,7 +1047,6 @@ export async function ReactionPage({ id, lang }: { id: string; lang: Lang }) {
                 </ul>
               </nav>
             )}
-            <Facts reaction={r} lang={lang} />
           </div>
         </aside>
       </div>

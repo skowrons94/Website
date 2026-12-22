@@ -32,6 +32,7 @@ import path from "node:path"
 import yaml from "js-yaml"
 
 import { THIRTEEN_N, exercise1, exercise2 } from "../lib/exercises.ts"
+import { countingExercise, deadTimeExercise, dopplerExercise, peelleExercise, resonanceExercise } from "../lib/exercises-lab.ts"
 import { BASE, ORIGIN, STATIC, builtPages, fileUrl, pageUrl } from "./seo-pages.mjs"
 
 const failures = []
@@ -323,6 +324,17 @@ for (const lang of ["en", "it"]) {
   const row = azr.split("\n").map((l) => l.trim().split(/\s+/)).find((f) => f[0] === "0.5" && f[1] === "1" && Math.abs(Number(f[2]) - THIRTEEN_N.level.Ex_MeV) < 1e-6 && f[5] === "1")
   ok(Boolean(row) && Number(row[11]) === THIRTEEN_N.level.gammaP_keV * 1000, at, "13N.azr no longer has the 1/2⁺ level at 2.3682 MeV with Γp = 34 keV: rerun scripts/exercises/thirteen-n.py and update THIRTEEN_N")
   if (row) ok(near((Number(row[2]) - Number(row[21])) * 1000, THIRTEEN_N.level.ER_keV, 0.5), at, `E_R = E_x − S_p is ${(Number(row[2]) - Number(row[21])) * 1000} keV, not ${THIRTEEN_N.level.ER_keV}`)
+  // The laboratory exercises (lib/exercises-lab.ts) against the hand-worked solutions.
+  const r = resonanceExercise()
+  const c = countingExercise()
+  const d = deadTimeExercise()
+  const g = dopplerExercise()
+  const p = peelleExercise()
+  ok(near(r.yieldPerProton * 1e11, 1.17, 0.01) && near(r.measured_eV * 1000, 9.8, 0.05) && near(r.Elab_keV, 278, 0.5), at, `resonance: Y ${r.yieldPerProton}, ωγ ${r.measured_eV} eV`)
+  ok(near(c.underground.discovery * c.s, 5 * Math.sqrt(2 * c.underground.discovery), 1e-9), at, "counting time: the signal is not 5σ of the background")
+  ok(near(d.tau * 1e6, 97.6, 0.05) && near(d.n1 + d.n2, d.n12, 1e-6), at, `dead time: τ ${d.tau} s`)
+  ok(near(g.energy, 995, 0.05) && near(g.wide, 13.9, 0.05) && near(g.narrow, 2.1, 0.05), at, `Doppler: ${g.energy}, ${g.wide}, ${g.narrow} keV`)
+  ok(near(p.wrong, 1.44, 1e-9) && near(p.best, 1.756, 0.001), at, `Peelle: ${p.wrong}, ${p.best}`)
   // The page prints them.
   const html = (p) => (byPath.get(p) ? fs.readFileSync(byPath.get(p).file, "utf8") : "")
   const printed = (h, value) => new RegExp(`${value.replace(".", "\\.")}(\\s|&nbsp;|\u00a0|\u202f)keV`).test(h)

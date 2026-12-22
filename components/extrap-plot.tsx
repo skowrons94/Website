@@ -277,7 +277,11 @@ export function ExtrapPlot({
   const lines = useMemo(() => extrapolations.filter((s) => !isGrid(s)), [extrapolations])
   // What has been fetched of each grid a newer server computes on request.
   const [fetched, setFetched] = useState<Record<number, GridData & { loading?: "angles" | "map"; failed?: boolean }>>({})
-  useEffect(() => setFetched({}), [extrapolations])
+  // New curves: what was fetched is of the old parameters, and so are the views drawn from it.
+  useEffect(() => {
+    setFetched({})
+    setGridView({})
+  }, [extrapolations])
   const rowsCache = useRef(new Map<ExtrapSegment, GridRows>())
   /** A grid's angle cuts and map: from its own values (an older server), or as fetched. */
   const dataOf = (s: ExtrapSegment): GridData => {
@@ -610,8 +614,8 @@ export function ExtrapPlot({
           <Button variant="outline" size="sm" className="h-8 px-2.5" disabled={series.length === 0} onClick={() => downloadPng(exportCharts(), `${evaluationId}_extrapolations.png`)}>
             PNG
           </Button>
-          {sessionId ? (
-            <Button asChild variant="outline" size="sm" className="h-8 px-2.5" disabled={chosen.length === 0}>
+          {sessionId && chosen.length > 0 ? (
+            <Button asChild variant="outline" size="sm" className="h-8 px-2.5">
               <a {...downloadLink(extrapolationsCsvUrl(sessionId, selected), `${evaluationId}_extrapolations.csv`)}>CSV</a>
             </Button>
           ) : (

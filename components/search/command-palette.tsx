@@ -44,7 +44,7 @@ export function loadIndex(lang: Lang): Promise<PreparedIndex> {
 }
 
 /** Good starting points, by English address; shown before anything is typed. */
-const SUGGESTED = ["/atlas/14N-pg-15O", "/atlas/12C-ag-16O", "/atlas#cno", "/glossary#gamow-window", "/evaluations/13N"]
+const SUGGESTED = ["/software/webdaq", "/cv", "/atlas/14N-pg-15O", "/atlas/12C-ag-16O", "/atlas#cno", "/glossary#gamow-window", "/evaluations/13N"]
 
 const RECENT_KEY = (lang: Lang) => `search-recent-${lang}`
 const RECENT_MAX = 5

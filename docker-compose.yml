@@ -142,6 +142,17 @@ services:
       AZURE2_OPEN_RATE: ${AZURE2_OPEN_RATE:-10/60}
       AZURE2_EDIT_RATE: ${AZURE2_EDIT_RATE:-20/1}
       AZURE2_MAX_INFLIGHT_PER_IP: ${AZURE2_MAX_INFLIGHT_PER_IP:-8}
+      AZURE2_OPEN_BURST: ${AZURE2_OPEN_BURST:-0}
+      AZURE2_EDIT_BURST: ${AZURE2_EDIT_BURST:-60}
+      AZURE2_V4_PREFIX: ${AZURE2_V4_PREFIX:-24}
+      AZURE2_V6_PREFIX: ${AZURE2_V6_PREFIX:-56}
+      # When idle sessions and their plot workers are let go (server/README.md).
+      AZURE2_IDLE_TTL: ${AZURE2_IDLE_TTL:-3600}
+      AZURE2_ROLE_TTL: ${AZURE2_ROLE_TTL:-300}
+      AZURE2_EVICT_AFTER: ${AZURE2_EVICT_AFTER:-0}
+      AZURE2_AUTO_PREPARE: ${AZURE2_AUTO_PREPARE:-1}
+      # Empty = the server's own default.
+      AZURE2_PREPARE_CONCURRENCY: ${AZURE2_PREPARE_CONCURRENCY:-}
     volumes:
       # The evaluations are baked into the image, but bind-mounting them over
       # the top means adding or correcting one is a file copy and a

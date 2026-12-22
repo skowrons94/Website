@@ -309,7 +309,7 @@ export function SiteHeader({
                         >
                           {entry.label}
                         </span>
-                        <span className="block text-pretty text-[0.8125rem] leading-snug text-muted-foreground">
+                        <span className="hidden text-pretty text-[0.8125rem] leading-snug text-muted-foreground sm:block">
                           <Sci>{entry.description}</Sci>
                         </span>
                       </Link>

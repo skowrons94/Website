@@ -960,6 +960,9 @@ export function NetworkMap({ data, below }: { data: MapData; below?: React.React
       </div>
 
       {/* -- side panel; a drawer below lg ------------------------------------- */}
+      {/* The outer div is the grid cell, as tall as the map; the sticky one stays
+          inside it. A sticky grid item itself would travel on over the next row. */}
+      <div className="lg:self-stretch">
       <div className="lg:sticky lg:top-24">
         {selected || selectedCell ? (
           <>
@@ -1023,6 +1026,7 @@ export function NetworkMap({ data, below }: { data: MapData; below?: React.React
             <p className="mt-4">{t.selectArrow}</p>
           </div>
         )}
+      </div>
       </div>
 
       {/* -- the family in words: the table view of the map -------------------- */}

@@ -35,7 +35,7 @@ software:
         così ottenuta calcola anche il tasso di reazione.
       - >-
         È usato in astrofisica nucleare, per la valutazione dei dati nucleari
-        alla IAEA e per l'analisi dei materiali con fasci di ioni. Da giugno 2025 ne
+        all'IAEA e per l'analisi dei materiali con fasci di ioni. Da giugno 2025 ne
         sono il responsabile e ne guido lo sviluppo: gradienti analitici per i
         fit e per il Monte Carlo a catena di Markov, un integratore del tasso di
         reazione, osservabili di polarizzazione, diffusione di particelle
@@ -139,7 +139,7 @@ software:
         web application runs it in the browser.
     summary_it:
       - >-
-        lunasrim è una reimplementazione di SRIM-2013 in Python 3: TRIM, il
+        LunaSRIM (il pacchetto Python lunasrim) è una reimplementazione di SRIM-2013 in Python 3: TRIM, il
         trasporto Monte Carlo degli ioni nella materia, e il modulo SR, che
         tabula poteri frenanti, percorsi (range) e dispersione in energia
         (straggling). Entrambi sono stati ricostruiti per ingegneria inversa da
@@ -211,8 +211,8 @@ software:
         reference material; each analysis skill ships an offline self-test that
         must print PASS.
       - >-
-        These are the skills I use in my own analyses, shared so that others can
-        use them too.
+        These are the skills I use in my own analyses. The repository is not public
+        at the moment; write to me if you would like to try them.
     summary_it:
       - >-
         Un insieme di skill per Claude Code e per gli altri agenti che usano il
@@ -222,10 +222,8 @@ software:
         serve, script e materiale di riferimento; le skill di analisi includono
         una demo offline che deve stampare PASS.
       - >-
-        Credo che l'IA diventerà presto parte del lavoro scientifico: permette a chi
-        fa ricerca di dedicare più tempo alla fisica e di usare strumenti ben
-        oltre il proprio campo. Queste skill sono il modo in cui la uso,
-        condivise perché possano usarle anche altri.
+        Sono le skill che uso nelle mie analisi. Il repository al momento non è
+        pubblico: se vuoi provarle, scrivimi.
     uses:
       - Yields, peak shapes, detection efficiency and summing corrections, and target profiles
       - Geant4 simulations of underground γ-ray set-ups and of AGATA
@@ -238,15 +236,6 @@ software:
       - Vite medie dell'ordine del femtosecondo con il metodo dell'attenuazione dello spostamento Doppler (DSAM)
       - Calcoli, fit e tassi di reazione R-matrix con AZURE2
       - "Scrittura e comunicazione: prosa semplice, figure nello stile di Physical Review C e slide"
-    links:
-      - { label: Source on GitHub, label_it: Codice sorgente su GitHub, href: "https://github.com/skowrons94/LUNA-Skills" }
-    snippets:
-      - caption: Install for Claude Code (links every skill into ~/.claude/skills)
-        caption_it: Installazione per Claude Code (collega ogni skill in ~/.claude/skills)
-        lang: sh
-        code: |-
-          git clone https://github.com/skowrons94/LUNA-Skills.git && cd LUNA-Skills
-          for s in */; do [ -f "$s/SKILL.md" ] && ln -sfn "$PWD/${s%/}" ~/.claude/skills/"${s%/}"; done
     # Items with a `group` are shown under that sub-heading, after the others.
     list:
       title: The skills
@@ -259,7 +248,7 @@ software:
         - { name: underground-gamma-simulation, text: "Geant4 and ROOT simulations of γ-ray detection set-ups at underground accelerators", text_it: "Simulazioni Geant4 e ROOT di apparati di rivelazione γ presso acceleratori sotterranei" }
         - { name: agata-simulation, text: "The AGATA Geant4 code: custom geometries, external cascades, pulse-shape analysis emulation, summing and tracking", text_it: "Il codice Geant4 di AGATA: geometrie personalizzate, cascate esterne, emulazione dell'analisi della forma degli impulsi, somma e tracciamento" }
         - { name: delta-beta-dsam, text: "Femtosecond lifetimes with the Doppler-velocity (Δβ) DSAM method", text_it: "Vite medie dell'ordine del femtosecondo con il metodo DSAM a velocità Doppler (Δβ)" }
-        - { name: azure2, text: "AZURE2 and pyazr R-matrix calculations, fits, decompositions, extrapolations and rates", text_it: "Calcoli, fit, decomposizioni, estrapolazioni e tassi di reazione R-matrix con AZURE2 e pyazr" }
+        - { name: r-matrix, text: "AZURE2 and pyazr R-matrix calculations, fits, decompositions, extrapolations and rates", text_it: "Calcoli, fit, decomposizioni, estrapolazioni e tassi di reazione R-matrix con AZURE2 e pyazr" }
         - { name: nuclear-research-project, text: "Layout, provenance and reports of reproducible feasibility studies", text_it: "Struttura, tracciabilità e rapporti di studi di fattibilità riproducibili" }
         - { name: clear-experimental-writing, group: Writing and communication, group_it: Scrittura e comunicazione, text: "Experimental manuscripts, abstracts, captions and referee replies", text_it: "Manoscritti sperimentali, abstract, didascalie e risposte ai referee" }
         - { name: methods-paper-style, group: Writing and communication, group_it: Scrittura e comunicazione, text: "Formalism, methods and R-matrix sections in a plain technical register", text_it: "Sezioni di formalismo, metodi e R-matrix in un registro tecnico piano" }

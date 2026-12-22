@@ -9,6 +9,12 @@
     "year": 2026
   },
   "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "The model shown here is an earlier version of the evaluation, not the fit in the manuscript under review: channel radii, data and parameters have changed since. Do not take its numbers as the results of the paper.",
+      "text_it": "Il modello mostrato qui è una versione precedente della valutazione, non il fit del manoscritto in revisione: da allora sono cambiati raggi di canale, dati e parametri. I suoi numeri non vanno presi come risultati dell'articolo."
+    }
+  ],
   "purpose": "Opens the branches of the pp chain that emit the ⁷Be and ⁸B solar neutrinos, and made most of the lithium after the Big Bang.",
   "purpose_it": "Apre i rami della catena pp che emettono i neutrini solari del ⁷Be e dell'⁸B, e dopo il Big Bang produsse la maggior parte del litio.",
   "channels": [

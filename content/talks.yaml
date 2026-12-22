@@ -6,6 +6,7 @@ invited:
   - date: Sep 2026
     date_it: set. 2026
     event: Nuclear Physics in Astrophysics XII (NPA XII)
+    place: Cluj-Napoca, Romania
     title: Nuclear Physics at LUNA and with the AGATA array
   - date: Oct 2025
     date_it: ott. 2025
@@ -47,8 +48,8 @@ organisation:
     event: "Carbon Burning: Theory, Astrophysics and Experiments Workshop"
     place: Padova, Italy
     place_it: Padova, Italia
-    role: Chair
-    role_it: Presidente
+    role: Chair of the Organizing Committee
+    role_it: Presidente del comitato organizzatore
   - date: Jul 2025
     date_it: lug. 2025
     event: HELIUM Workshop

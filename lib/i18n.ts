@@ -269,6 +269,7 @@ const dataExpertEn = {
     noEnsdf: "No ENSDF summary for this nucleus.",
     thresholdLabel: "S({x}) = {S} MeV",
     all: "All {n} levels",
+    allOne: "The only level",
   },
   search: {
     title: "Search the measurements",
@@ -553,6 +554,7 @@ const dataExpertIt: typeof dataExpertEn = {
     noEnsdf: "Nessun riassunto ENSDF per questo nucleo.",
     thresholdLabel: "S({x}) = {S} MeV",
     all: "Tutti i {n} livelli",
+    allOne: "L'unico livello",
   },
   search: {
     title: "Cerca tra le misure",
@@ -737,6 +739,8 @@ const en = {
     software: "Software",
     publications: "Publications",
     publicationsShort: "Papers",
+    webdaq: "WebDAQ",
+    webdaqDescription: "The data acquisition I develop at LUNA, with a live demo",
     cv: "CV",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -782,7 +786,7 @@ const en = {
     // --- find ---
     news: "News",
     exercises: "Exercises",
-    exercisesDescription: "Problems to solve with the atlas, the rates and an evaluation",
+    exercisesDescription: "Worked problems, from the Gamow peak to dead time",
     // --- lit ---
     openQuestions: "Open questions",
     openQuestionsDescription: "What the field still argues about, and what would settle it",
@@ -936,6 +940,10 @@ const en = {
   /* -- landing ------------------------------------------------------------ */
   home: {
     exploreAtlas: "Explore the reaction atlas",
+    quickLinks: "Quick links",
+    quickPublications: "Publications",
+    quickEvaluations: "R-matrix evaluations",
+    tryDemo: "Try the demo",
     publications: "Publications",
     cv: "CV",
     research: "Research",
@@ -1439,6 +1447,8 @@ const it: Dictionary = {
     software: "Software",
     publications: "Pubblicazioni",
     publicationsShort: "Articoli",
+    webdaq: "WebDAQ",
+    webdaqDescription: "L'acquisizione dati che sviluppo a LUNA, con una demo dal vivo",
     cv: "CV",
     openMenu: "Apri il menu",
     closeMenu: "Chiudi il menu",
@@ -1483,7 +1493,7 @@ const it: Dictionary = {
     // --- find ---
     news: "Novità",
     exercises: "Esercizi",
-    exercisesDescription: "Problemi da risolvere con l'atlante, i tassi e una valutazione",
+    exercisesDescription: "Problemi svolti, dal picco di Gamow al tempo morto",
     // --- lit ---
     openQuestions: "Questioni aperte",
     openQuestionsDescription: "Su che cosa si discute ancora, e che cosa lo risolverebbe",
@@ -1631,6 +1641,10 @@ const it: Dictionary = {
   /* -- landing ------------------------------------------------------------ */
   home: {
     exploreAtlas: "Esplora l'atlante delle reazioni",
+    quickLinks: "Collegamenti rapidi",
+    quickPublications: "Pubblicazioni",
+    quickEvaluations: "Valutazioni R-matrix",
+    tryDemo: "Prova la demo",
     publications: "Pubblicazioni",
     cv: "CV",
     research: "Ricerca",

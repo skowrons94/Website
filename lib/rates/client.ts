@@ -34,7 +34,21 @@ function getWorker(): Worker {
     pending.delete(msg.id)
     if (msg.type === "result") p.resolve(msg.result as RunResult)
     else if (msg.type === "skipped") p.resolve(null)
-    else p.reject(new Error(msg.message))
+    else {
+      // The network may not have loaded: the next run asks for it again.
+      ready.delete(p.network)
+      p.reject(new Error(msg.message))
+    }
+  }
+  // The worker itself failed to load or crashed: fail what waits, start anew next time.
+  worker.onerror = (e) => {
+    worker?.terminate()
+    worker = null
+    ready.clear()
+    for (const [id, p] of pending) {
+      pending.delete(id)
+      p.reject(new Error(e.message || "worker error"))
+    }
   }
   return worker
 }

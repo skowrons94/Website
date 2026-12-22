@@ -97,6 +97,8 @@ export interface Profile {
   intro: string[]
   links: { label: string; href: string }[]
   cv: { label: string; file: string }
+  /** The portrait, a file in public/ with its size in pixels. */
+  photo?: { file: string; width: number; height: number; alt: string }
   /** The site's Zenodo concept DOI (RELEASING.md); empty until there is one. */
   site_doi?: string
 }

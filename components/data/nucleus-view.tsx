@@ -164,7 +164,7 @@ export function NucleusView({
                 className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-sm [overflow-wrap:normal] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${zoom === z ? "border-foreground/60 bg-foreground text-background" : "border-border bg-card hover:border-foreground/30"}`}
               >
                 <input type="radio" className="sr-only" name="zoom" checked={zoom === z} onChange={() => setZoom(z)} />
-                {z === "threshold" ? t.zoomThreshold : fill(t.all, { n: levels.length })}
+                {z === "threshold" ? t.zoomThreshold : levels.length === 1 ? t.allOne : fill(t.all, { n: levels.length })}
               </label>
             ))}
           </fieldset>
@@ -458,6 +458,8 @@ function LevelScheme({
   const { y, ys } = L
   const lab = L.left
   const rlab = L.right
+  // two thresholds nearly at the same energy (²H, ¹⁹⁸Au): one label under the other, not on top of it
+  const thresholdLab = spread(thresholdsShown.map((t) => y(t.S) + 13), m.t, height - 4, 13)
   // a text that would run past the right edge ends at it instead
   const fits = (text: string, x: number, size: number) => x + text.length * size * 0.6 <= width - 2
   const summary = `${cn}: ${fill(shown.length === 1 ? strings.nucleus.levelsOne : strings.nucleus.levelsMany, { n: shown.length })}; ${thresholds.map((t) => `S(${t.x}) = ${dec(t.S.toFixed(3), lang)} MeV`).join(", ")}${w ? `; ${w.label}` : ""}`
@@ -579,11 +581,11 @@ function LevelScheme({
           </text>
         )}
         {!narrow &&
-          thresholdsShown.map((t) => (
+          thresholdsShown.map((t, i) => (
             <text
               key={t.x}
               x={x0 + 4}
-              y={y(t.S) + 13}
+              y={thresholdLab[i]}
               fontSize={11}
               fontWeight={entrance && t.x === entrance.x ? 700 : 500}
               fill="var(--viz-text)"

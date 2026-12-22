@@ -19,9 +19,9 @@
 publications:
   - kind: article
     authors: J. Skowronski, R. J. deBoer, T. Szücs
-    title: Complete ⁷Be evaluation
-    status: submitted to Physical Review C
-    status_it: inviato a Physical Review C
+    title: Unified R-matrix evaluation of the ⁷Be system
+    status: under review at Physical Review C
+    status_it: in revisione presso Physical Review C
     year: 2026
 
   - kind: article
@@ -36,6 +36,21 @@ publications:
     year: 2026
 
   - kind: article
+    authors: D. Robb, P. McGlynn, M. Aliotta, et al.
+    title: ¹⁶O(p,γ)¹⁷F reaction and the C and O isotopic ratios in red giant branch stars
+    journal: Phys. Rev. Lett. 137, 162701
+    doi: 10.1103/tclf-b44m
+    year: 2026
+    tags: [luna]
+
+  - kind: article
+    authors: J. J. Marsh, C. G. Bruno, T. Davinson, et al.
+    title: First sub-MeV nuclear reaction measurements in a heavy-ion storage ring
+    journal: Eur. Phys. J. A 62, 10
+    doi: 10.1140/epja/s10050-025-01783-3
+    year: 2026
+
+  - kind: article
     authors: L. Barbieri, et al.
     title: A new detection array for underground charged particle spectroscopy at LUNA-400
     journal: Nucl. Instrum. Methods Phys. Res. A 1092, 171767
@@ -44,7 +59,7 @@ publications:
     tags: [luna]
 
   - kind: article
-    authors: J. Cruz, D. Neves, J. Skowronski, et al.
+    authors: J. Cruz, D. Neves, J. Skowronski, A. P. Jesus
     title: Experimental determination of the ²³Na(p,p)²³Na excitation function from 2.1 to 4.1 MeV
     journal: Eur. Phys. J. A 62, 75
     doi: 10.1140/epja/s10050-026-01847-y
@@ -66,12 +81,26 @@ publications:
     tags: [luna]
 
   - kind: article
-    authors: R. M. Gesuè, et al.
+    authors: R. M. Gesuè, S. Turkat, J. Skowronski, et al.
     title: Detector characterization for a new ¹²C+¹²C reaction study at LUNA
     journal: J. Phys. G, Nucl. Part. Phys. 52, 105103
     doi: 10.1088/1361-6471/ade0dc
     year: 2025
     tags: [luna]
+
+  - kind: article
+    authors: T. Chillery, et al.
+    title: A prototype neutron-detector array for future deep-underground s-process studies
+    journal: J. Phys. G, Nucl. Part. Phys. 52, 075202
+    doi: 10.1088/1361-6471/adeda7
+    year: 2025
+
+  - kind: article
+    authors: R. Spartà, et al.
+    title: "Solid target production for astrophysical research: the European target laboratory partnership in ChETEC-INFRA"
+    journal: Eur. Phys. J. A 61, 151
+    doi: 10.1140/epja/s10050-025-01627-0
+    year: 2025
 
   - kind: article
     authors: K. Linkowski, R. S. Sidhu, J. Skowronski, et al.
@@ -91,14 +120,14 @@ publications:
     tags: [luna]
 
   - kind: article
-    authors: E. Pilotto, F. J. Ferrer, J. Skowronski, et al.
-    title: Comparing He content in magnetron sputtered and implanted targets for nuclear studies
+    authors: E. Pilotto, F. J. Ferrer, et al.
+    title: Comparing ³He content in magnetron sputtered and implanted targets for nuclear studies
     journal: Eur. Phys. J. A 61, 117
     doi: 10.1140/epja/s10050-025-01590-w
     year: 2025
 
   - kind: article
-    authors: J. Skowronski, D. Piatti, A. Caciolli, S. Turkat, et al.
+    authors: J. Skowronski, E. Masha, D. Piatti, et al.
     title: >-
       Improved S factor of the ¹³C(p,γ)¹⁴N reaction at Eₚ = 330–740 keV and
       parameters of resonances at 448 keV and 551 keV
@@ -108,7 +137,7 @@ publications:
 
   - kind: article
     authors: J. Skowronski, et al.
-    title: "A comparative analysis of R-matrix fitting: ¹²C(p,γ)¹³N as test case"
+    title: "Comparative analysis of R-matrix fitting: ¹²C(p,γ)¹³N as a test case"
     journal: Phys. Rev. C 111, 035802
     doi: 10.1103/PhysRevC.111.035802
     year: 2025
@@ -221,7 +250,7 @@ publications:
   - kind: article
     authors: M. Ballan, et al.
     title: Nuclear physics midterm plan at Legnaro National Laboratories (LNL)
-    journal: Eur. Phys. J. Plus 138, 8
+    journal: Eur. Phys. J. Plus 138, 709
     doi: 10.1140/epjp/s13360-023-04249-x
     year: 2023
 

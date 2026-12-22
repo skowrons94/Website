@@ -66,13 +66,13 @@ threads:
     highlights:
       - ¹²C(p,γ)¹³N and ¹³C(p,γ)¹⁴N cross sections and their impact on the ¹²C/¹³C ratio
       - Working Group Leader for ¹⁹F + p at the LUNA 400 kV accelerator
-      - Calibration of the 3.5 MV Singletron; Geant4 tuning for the BGO and HPGe setups
-      - R-matrix evaluations for ¹²C + p, ¹³C + p, ²⁰Ne + p and ²²Ne + p
+      - Calibration of the 3.5 MV Singletron; Geant4 tuning for the BGO and HPGe set-ups
+      - R-matrix evaluations for ¹²C + p, ¹³C + p, ¹⁴N + p, ²⁰Ne + p and ²²Ne + p
     highlights_it:
       - Sezioni d'urto della ¹²C(p,γ)¹³N e della ¹³C(p,γ)¹⁴N e loro impatto sul rapporto ¹²C/¹³C
       - Coordinatore del gruppo di lavoro ¹⁹F + p all'acceleratore LUNA da 400 kV
       - Calibrazione del Singletron da 3,5 MV; messa a punto di Geant4 per i rivelatori BGO e HPGe
-      - Valutazioni R-matrix per ¹²C + p, ¹³C + p, ²⁰Ne + p e ²²Ne + p
+      - Valutazioni R-matrix per ¹²C + p, ¹³C + p, ¹⁴N + p, ²⁰Ne + p e ²²Ne + p
     link:
       label: The reactions, in the atlas
       label_it: Le reazioni, nell'atlante
@@ -117,7 +117,7 @@ threads:
         d'urto: un modello R-matrix a più livelli e più canali, adattato ai dati
         di tutti i canali che condividono un nucleo composto, e poi estrapolato
         alle energie a cui avviene davvero la combustione stellare. È usato in
-        università, laboratori nazionali e alla IAEA.
+        università, laboratori nazionali e all'IAEA.
       - >-
         Da quando ne sono il responsabile ho lavorato sulle parti che decidono se
         un'analisi moderna sia fattibile o no: gradienti analitici e jacobiano
@@ -253,7 +253,7 @@ outlook:
   intro_it: >-
     Una misura vale quanto i dati, il codice e il modello che le
     sopravvivono. I prossimi anni del mio lavoro servono a far durare tutti e
-    tre, e a dare alla R-matrix informazioni di tipo nuovo.
+    tre, e a dare alle analisi R-matrix informazioni di tipo nuovo.
   items:
     - lead: Open data that stays open.
       lead_it: Dati aperti che restano aperti.
@@ -282,7 +282,7 @@ outlook:
         is why I love it. Yet most evaluations live in one person's files. The
         field needs a shared, versioned database of evaluations that anyone can
         rerun, refit and extend when new data arrive. This is the aim of GENESIS
-        (NSF, 2026–2031), a project on quantum-enhanced R-matrix evaluation of
+        (US Department of Energy, 2026–2031), a project on quantum-enhanced R-matrix evaluation of
         nuclear cross sections in which I take part, and of my work as a member
         of the IAEA INDEN network for light elements (INDEN-LE). AZURE2 and the evaluations on this site, which anyone
         can open, change and rerun in the browser, are a working prototype; the
@@ -295,7 +295,7 @@ outlook:
         maggior parte delle valutazioni vive nei file di una sola persona. Al
         settore serve un database condiviso e versionato di valutazioni, che
         chiunque possa rieseguire, aggiornare ed estendere quando arrivano
-        nuovi dati. È la direzione di GENESIS (NSF, 2026–2031), sulla
+        nuovi dati. È la direzione di GENESIS (Dipartimento dell'Energia degli Stati Uniti, 2026–2031), sulla
         valutazione delle sezioni d'urto nucleari nella teoria R-matrix con
         metodi quantistici, a cui partecipo, e del mio lavoro come membro della
         rete INDEN dell'IAEA per gli elementi leggeri (INDEN-LE). AZURE2 e le valutazioni di questo sito, che
@@ -317,7 +317,7 @@ outlook:
         Voglio continuare a contribuire alle misure di LUNA e portarvi
         informazioni di tipo nuovo: un rivelatore γ segmentato, simile ad
         AGATA, in laboratorio sotterraneo, e misure di polarizzazione, che
-        danno alla R-matrix un'informazione indipendente dalla sezione d'urto.
+        danno all'analisi R-matrix un'informazione indipendente dalla sezione d'urto.
         I punti di partenza sono le misure che già guido: ¹⁹F + p all'acceleratore
         LUNA da 400 kV e la vita media dello stato a 6,79 MeV del ¹⁵O,
         misurata con AGATA, che vincola il ritmo del ciclo CNO e il suo flusso di neutrini.
@@ -337,11 +337,10 @@ outlook:
         Used with care, AI takes over the maintenance and boilerplate that used
         to swallow our time, leaves more of it for physics, and puts a much
         broader set of tools within reach of a small group. LUNA Skills is how I
-        put this into practice, openly, so that others can do the same.
+        put this into practice.
       text_it: >-
         L'intelligenza artificiale sta cambiando rapidamente il modo di fare
         ricerca. Usata con attenzione si fa carico della manutenzione e del
         lavoro ripetitivo che prima ci consumavano il tempo, ne lascia di più
         alla fisica e mette alla portata di un piccolo gruppo strumenti molto
-        più ampi. LUNA Skills è il modo in cui lo metto in pratica,
-        apertamente, perché anche altri possano farlo.
+        più ampi. LUNA Skills è il modo in cui lo metto in pratica.

@@ -19,15 +19,15 @@ education:
     period_it: ott. 2020–dic. 2023
     title: PhD in Physics
     title_it: Dottorato di ricerca in Fisica
-    detail: "Università degli Studi di Padova — Supervisor: Prof. Antonio Caciolli · Defended 13 December 2023"
-    detail_it: "Università degli Studi di Padova — Supervisore: Prof. Antonio Caciolli · Discussa il 13 dicembre 2023"
-  - period: Sep 2018 – Sep 2020
-    period_it: set. 2018–set. 2020
+    detail: "Università degli Studi di Padova — Supervisor: Prof. Antonio Caciolli · Defended in December 2023"
+    detail_it: "Università degli Studi di Padova — Supervisore: Prof. Antonio Caciolli · Discussa a dicembre 2023"
+  - period: Oct 2018 – Sep 2020
+    period_it: ott. 2018–set. 2020
     title: MSc in Physics
     title_it: Laurea magistrale in Fisica
     detail: Università degli Studi di Padova — 110/110
-  - period: Sep 2015 – Dec 2018
-    period_it: set. 2015–dic. 2018
+  - period: Oct 2015 – Dec 2018
+    period_it: ott. 2015–dic. 2018
     title: BSc in Physics
     title_it: Laurea triennale in Fisica
     detail: Università degli Studi di Padova
@@ -45,14 +45,14 @@ research:
       - DAQ Coordinator (since 2024) — design, deployment and operation of the data acquisition and slow-control systems across LUNA's campaigns and at the new Bellotti Ion Beam Facility
       - Calibration of the 3.5 MV Singletron accelerator of the Bellotti Ion Beam Facility
       - Fine-tuning of the Geant4 simulation for BGO and HPGe set-ups
-      - R-matrix evaluation for ¹²C + p, ¹³C + p, ²⁰Ne + p and ²²Ne + p reactions
+      - R-matrix evaluation for ¹²C + p, ¹³C + p, ¹⁴N + p, ²⁰Ne + p and ²²Ne + p reactions
     bullets_it:
       - Coordinatore del gruppo di lavoro per la misura ¹⁹F + p (dal 2024)
       - Ho guidato l'analisi e metà della campagna di misure degli esperimenti ¹²C + p e ¹³C + p
       - Coordinatore DAQ (dal 2024) — progettazione, installazione e gestione dei sistemi di acquisizione dati e di slow control nelle campagne di LUNA e nella nuova Bellotti Ion Beam Facility
       - Calibrazione dell'acceleratore Singletron da 3,5 MV della Bellotti Ion Beam Facility
       - Messa a punto della simulazione Geant4 per gli apparati BGO e HPGe
-      - Valutazione R-matrix delle reazioni ¹²C + p, ¹³C + p, ²⁰Ne + p e ²²Ne + p
+      - Valutazione R-matrix delle reazioni ¹²C + p, ¹³C + p, ¹⁴N + p, ²⁰Ne + p e ²²Ne + p
 
   - period: Jun 2025 – present
     period_it: giu. 2025–oggi
@@ -67,7 +67,7 @@ research:
     bullets_it:
       - Responsabile di un codice R-matrix usato a livello internazionale dalle comunità dell'astrofisica nucleare, della valutazione dei dati nucleari dell'IAEA e dell'analisi dei materiali
       - Progettazione e realizzazione di nuove funzionalità, dell'interfaccia grafica e della documentazione
-      - Supporto e formazione per la comunità internazionale degli utenti, in università, laboratori nazionali e alla IAEA
+      - Supporto e formazione per la comunità internazionale degli utenti, in università, laboratori nazionali e all'IAEA
 
   - period: Jun 2024 – present
     period_it: giu. 2024–oggi
@@ -90,7 +90,7 @@ research:
       - Led the complete data analysis pipeline (Doppler correction, kinematic reconstruction, Geant4 simulation, Bayesian extraction of the lifetime); manuscript under review at Nature Physics
     bullets_it:
       - Portavoce della misura della vita media, inferiore al femtosecondo, dello stato a 6,79 MeV del ¹⁵O con il rivelatore a tracciamento di raggi γ AGATA
-      - Guida dell'intera catena di analisi dei dati (correzione Doppler, ricostruzione cinematica, simulazione Geant4, estrazione bayesiana della vita media); manoscritto in revisione presso Nature Physics
+      - Ho guidato l'intera catena di analisi dei dati (correzione Doppler, ricostruzione cinematica, simulazione Geant4, estrazione bayesiana della vita media); manoscritto in revisione presso Nature Physics
 
   - period: Feb 2024 – Mar 2024
     period_it: feb. 2024–mar. 2024
@@ -130,10 +130,10 @@ projects:
     title: GENESIS
     detail: >-
       Quantum-Enhanced Evaluation of Nuclear Reaction Cross Sections in R-Matrix
-      Theory · Funded (NSF, USA) · Role: Participant
+      Theory · Funded (US Department of Energy, Genesis Mission) · Role: Participant
     detail_it: >-
       Quantum-Enhanced Evaluation of Nuclear Reaction Cross Sections in R-Matrix
-      Theory · Finanziato (NSF, USA) · Ruolo: partecipante
+      Theory · Finanziato (Dipartimento dell'Energia degli Stati Uniti, Genesis Mission) · Ruolo: partecipante
 
 awards:
   - period: Feb 2026

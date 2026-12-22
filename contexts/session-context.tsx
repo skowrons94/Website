@@ -688,6 +688,68 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
     [handle, setError, setFine, takeInitial, begin, finish, adjust, onBusy, takeStatus, r11],
   )
 
+  /* -- a session the server let go of ------------------------------------------- */
+
+  const prepared = useRef(new Set<string>())
+  /**
+   * Reopen a session the server let go of (evicted, or handed back while the
+   * tab was hidden), quietly, and put the reader's changes back on it.
+   */
+  const reviving = useRef<Promise<boolean> | null>(null)
+  const revive = useCallback(async (): Promise<boolean> => {
+    if (reviving.current) return reviving.current
+    const id = evaluationId.current
+    if (!id) return false
+    const run = (async () => {
+      try {
+        const opened = await withBusyRetry(() => openEvaluation(id), onBusy)
+        if (evaluationId.current !== id || !mounted.current) {
+          closeSession(opened.session_id).catch(() => undefined)
+          return false
+        }
+        const changed = schemeRef.current ? changedValues(schemeRef.current) : {}
+        if (Object.keys(changed).length > 0) {
+          const result = await setParameters(opened.session_id, changed).catch((err) => {
+            closeSession(opened.session_id).catch(() => undefined)
+            throw err
+          })
+          if (!result.superseded) {
+            setScheme(result.scheme)
+            schemeRef.current = result.scheme
+            setData(result.data)
+            if (result.fine) setFine(result.fine)
+          }
+        }
+        // Only now, with the changes on it, is it the reader's session.
+        sessionRef.current = opened.session_id
+        dormant.current = false
+        prepared.current.clear()
+        setSessionId(opened.session_id)
+        setExpired(false)
+        return true
+      } catch {
+        return false
+      } finally {
+        reviving.current = null
+      }
+    })()
+    reviving.current = run
+    return run
+  }, [onBusy, setData, setFine])
+
+  /** A session's call; when the server let the session go, reopened with the changes and asked once more. */
+  const withRevive = useCallback(
+    async <T,>(call: (session: string) => Promise<T>): Promise<T> => {
+      try {
+        return await call(sessionRef.current!)
+      } catch (err) {
+        if (err instanceof ApiError && err.sessionExpired && (await revive())) return call(sessionRef.current!)
+        throw err
+      }
+    },
+    [revive],
+  )
+
   /* -- the plot's and the extrapolations' curves -------------------------------- */
 
   const loadData = useCallback(async () => {
@@ -697,7 +759,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
     const started = begin("data")
     let ok = false
     try {
-      setData(await withBusyRetry(() => getData(id), onBusy))
+      setData(await withRevive((id) => withBusyRetry(() => getData(id), onBusy)))
       setError(null)
       ok = true
     } catch (err) {
@@ -706,7 +768,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
       finish("data", "data", started, ok)
       setCalculating(false)
     }
-  }, [handle, setData, setError, begin, finish, onBusy])
+  }, [handle, setData, setError, begin, finish, onBusy, withRevive])
 
   const loadExtrapolations = useCallback(async () => {
     const id = sessionRef.current
@@ -728,7 +790,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
     const started = begin("extrap", key, wait, waiting, { wait: ["extrap"] })
     let ok = false
     try {
-      const list = await withBusyRetry(() => getExtrapolations(id), onBusy)
+      const list = await withRevive((id) => withBusyRetry(() => getExtrapolations(id), onBusy))
       if (asked === version.current) {
         setExtrapolations(list)
         setExtrapStale(false)
@@ -741,7 +803,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
       finish("extrap", key, started, ok && !waiting)
       setExtrapCalculating(false)
     }
-  }, [handle, setError, begin, finish, onBusy, remaining, prepLeft, unbuilt])
+  }, [handle, setError, begin, finish, onBusy, withRevive, remaining, prepLeft, unbuilt])
 
   // Not "calculating": the curves already on screen stay usable while the
   // fine grid (whose first build can take a minute) is computed.
@@ -766,7 +828,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
     })
     let ok = false
     try {
-      const response = await withBusyRetry(() => getFine(id), onBusy)
+      const response = await withRevive((id) => withBusyRetry(() => getFine(id), onBusy))
       if (asked === version.current) {
         setFine(response)
         ok = true
@@ -777,52 +839,7 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
       if (asked === version.current) curveClock.current = null
       finish("fine", "fine", started, ok && !waiting)
     }
-  }, [setFine, begin, finish, onBusy, prepLeft, unbuilt])
-
-  /* -- a session the server let go of ------------------------------------------- */
-
-  const prepared = useRef(new Set<string>())
-  /**
-   * Reopen a session the server let go of (evicted, or handed back while the
-   * tab was hidden), quietly, and put the reader's changes back on it.
-   */
-  const reviving = useRef<Promise<boolean> | null>(null)
-  const revive = useCallback(async (): Promise<boolean> => {
-    if (reviving.current) return reviving.current
-    const id = evaluationId.current
-    if (!id) return false
-    const run = (async () => {
-      try {
-        const opened = await withBusyRetry(() => openEvaluation(id), onBusy)
-        if (evaluationId.current !== id || !mounted.current) {
-          closeSession(opened.session_id).catch(() => undefined)
-          return false
-        }
-        const changed = schemeRef.current ? changedValues(schemeRef.current) : {}
-        sessionRef.current = opened.session_id
-        dormant.current = false
-        prepared.current.clear()
-        if (Object.keys(changed).length > 0) {
-          const result = await setParameters(opened.session_id, changed)
-          if (!result.superseded) {
-            setScheme(result.scheme)
-            schemeRef.current = result.scheme
-            setData(result.data)
-            if (result.fine) setFine(result.fine)
-          }
-        }
-        setSessionId(opened.session_id)
-        setExpired(false)
-        return true
-      } catch {
-        return false
-      } finally {
-        reviving.current = null
-      }
-    })()
-    reviving.current = run
-    return run
-  }, [onBusy, setData, setFine])
+  }, [setFine, begin, finish, onBusy, withRevive, prepLeft, unbuilt])
 
   /* -- edits: one in flight, the latest waiting ------------------------------------ */
 
@@ -865,7 +882,12 @@ export function SessionProvider({ children, typical: shipped = null }: { childre
   const pump = useCallback(async () => {
     const q = queue.current
     if (q.inflight || q.pending.length === 0) return
-    if (dormant.current && !(await revive())) return
+    if (dormant.current && !(await revive())) {
+      // Not reopened: say so (with the button to try again) rather than calculate for ever.
+      setCalculating(false)
+      setExpired(true)
+      return
+    }
     // Not open yet: the edit goes out once the session is (effect below).
     if (!sessionRef.current || q.inflight) return
     const id = sessionRef.current

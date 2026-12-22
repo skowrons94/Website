@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Download } from "lucide-react"
 
 import { Container } from "@/components/page-header"
+import { Portrait } from "@/components/portrait"
 import {
   getExperience,
   getProfile,
@@ -141,11 +142,14 @@ export function CVPage({ lang }: { lang: Lang }) {
         {site && <> · {site}</>}
       </p>
       {/* PageHeader's markup, a size smaller on paper. */}
-      <div className="mb-12 border-b border-border/70 pb-8 print:mb-6 print:pb-4">
+      <div className="mb-12 flex flex-col-reverse gap-6 border-b border-border/70 pb-8 sm:flex-row sm:items-end sm:justify-between print:mb-6 print:flex-row print:justify-between print:pb-4">
+        <div className="min-w-0">
         <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl print:text-[1.75rem]">{t.title}</h1>
         <p className="mt-4 max-w-2xl text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground print:mt-2">
           {profile.role} · {profile.affiliation}
         </p>
+        </div>
+        <Portrait photo={profile.photo} className="h-36 w-28 shrink-0 rounded-lg sm:h-44 sm:w-36 print:h-28 print:w-[5.5rem]" />
       </div>
 
       <div className="mb-14 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">

@@ -23,7 +23,7 @@ CORS configuration anywhere and nothing to point at anything else.
 /publications
 /cv
 /news                what is new on the site (content/news.yaml); /news/feed.xml, Atom
-/learn/exercises     three exercises with worked solutions
+/learn/exercises     exercises with worked solutions
 /sitemap.xml         every page, EN and IT as alternates (written after the build)
 /it/…                the same pages in Italian (every route above, under /it)
 ```
@@ -394,7 +394,8 @@ tracks drive the network:
   with its `screen5` screening; the integrator is an L-stable Rosenbrock
   method (ode23s) on a sparse LU whose fill is found once per network. The
   Web Worker (`lib/rates/worker.ts`) and the Node scripts run the same code;
-  Node 22 imports the `.ts` files directly.
+  Node 22.18 or later imports the `.ts` files directly (before that, with
+  `NODE_OPTIONS=--experimental-strip-types`).
 - **Rates sit behind one interface**, `RateProvider.rate(reactionId, T9) →
   N_A⟨σv⟩` (`lib/rates/rate-provider.ts`). The network's own REACLIB fits are
   the default; `overrideProvider` swaps in any reaction from elsewhere (a

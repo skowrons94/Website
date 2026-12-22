@@ -12,6 +12,7 @@ export type NavKey =
   | "research"
   | "publications"
   | "software"
+  | "webdaq"
   | "cv"
   | "atlas"
   | "stories"
@@ -34,6 +35,7 @@ export const NAV_GROUPS: { id: "work" | "explore" | "learn"; items: { key: NavKe
       { key: "research", path: "/research" },
       { key: "publications", path: "/publications" },
       { key: "software", path: "/software" },
+      { key: "webdaq", path: "/software/webdaq" },
       { key: "cv", path: "/cv" },
     ],
   },
@@ -67,6 +69,8 @@ type NavStrings = {
   research: string
   publications: string
   software: string
+  webdaq: string
+  webdaqDescription: string
   cv: string
   atlas: string
   stories: string
@@ -93,6 +97,8 @@ type NavStrings = {
 export function navLabel(nav: NavStrings, key: NavKey): { label: string; description: string } {
   const d = nav.descriptions
   switch (key) {
+    case "webdaq":
+      return { label: nav.webdaq, description: nav.webdaqDescription }
     case "stories":
       return { label: nav.stories, description: nav.storiesDescription }
     case "data":
