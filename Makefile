@@ -43,6 +43,7 @@ deploy: env                 ## build everything and bring the stack up
 update:                     ## rebuild and restart the site only, leaving AZURE2 running
 	@$(MAKE) --no-print-directory data-warning
 	$(COMPOSE) up -d --build web
+	$(COMPOSE) up -d web   # again: see deploy
 	@$(MAKE) --no-print-directory check
 
 data-warning:
@@ -71,7 +72,7 @@ check:                      ## container status, and what the API reports
 	  "import json,urllib.request as u; \
 	   print('azure2:', json.load(u.urlopen('http://localhost:5001/api/health')))" \
 	  2>/dev/null || echo "azure2: not answering yet"
-	@$(COMPOSE) exec -T web wget -qO- http://localhost:3000/webdaq-demo/index.html 2>/dev/null \
+	@$(COMPOSE) exec -T web wget -qO- http://127.0.0.1:3000/webdaq-demo/index.html 2>/dev/null \
 	  | grep -q 'webdaq-demo' && echo "webdaq-demo: served" || echo "webdaq-demo: not found"
 
 evaluations:                ## pick up new or edited evaluations, without a rebuild
