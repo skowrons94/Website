@@ -37,6 +37,7 @@ env:                        ## create .env from the example, if absent
 deploy: env                 ## build everything and bring the stack up
 	@$(MAKE) --no-print-directory data-warning
 	$(COMPOSE) up -d --build
+	$(COMPOSE) up -d   # again: a container left on its old image is replaced (seen 2026-12-22)
 	@$(MAKE) --no-print-directory check
 
 update:                     ## rebuild and restart the site only, leaving AZURE2 running
