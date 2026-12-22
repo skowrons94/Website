@@ -198,6 +198,7 @@ def flow(page, origin, base, a, seen, report, failures):
         page.wait_for_function('() => window.__webdaqDemo.state() && window.__webdaqDemo.state().boards.length === 1', timeout=10000)
         page.goto_settled(origin + base + '/dashboard/')
         page.wait_for_timeout(1500)
+        page.evaluate("window.__webdaqDemo.request({method:'POST', path:'/waveforms/activate/0', query:{}, body:null})")
         page.get_by_role('button', name='Start run', exact=True).click()
         page.wait_for_function('() => window.__webdaqDemo.state() && window.__webdaqDemo.state().running === true', timeout=10000)
         page.wait_for_timeout(4000)
@@ -212,6 +213,16 @@ def flow(page, origin, base, a, seen, report, failures):
             failures.append(f'spectrum did not fill: {counts}')
         page.get_by_role('link', name='Histograms', exact=True).first.click()
         page.wait_for_timeout(4000)
+        # The traces are drawn, not only answered: a plot that throws leaves an empty frame.
+        for route in ('/tuner/', '/dashboard/?tab=waveforms'):
+            page.goto_settled(origin + base + route)
+            try:
+                if 'waveforms' in route:   # no channel is shown until one is picked
+                    page.locator('main').get_by_text('Ch 0', exact=True).first.click(timeout=10000)
+                page.locator('svg text', has_text='Time (ns)').first.wait_for(state='attached', timeout=15000)
+                report[f'trace drawn {route}'] = 'ok'
+            except Exception:
+                failures.append(f'{route}: no trace drawn during a run with waveforms on')
         page.goto_settled(origin + base + '/dashboard/?tab=overview')
         page.wait_for_timeout(2000)
         # Stop run asks first (WebDAQ's shared ConfirmAction). Cancel must leave

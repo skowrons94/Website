@@ -19,7 +19,7 @@ page's origin. Design: `/tmp/claude-0/webdaq/design.md` (planning document).
 | `jsroot/` | esbuild entry of the trimmed, self-hosted JSROOT |
 | `scripts/size.mjs`, `budgets.json` | gzip size report and budgets (design §6.4) |
 | `tests/contract/` | the API contract (design §2.4), the state-machine tests, and `runtime.py` (every page in Chromium) |
-| `api-surface.json` | every frontend → server call at the pin (331 method/path pairs at WebDAQ 6.1), from `tests/contract/surface.ts` |
+| `api-surface.json` | every frontend → server call at the pin (361 method/path pairs at WebDAQ 7.3), from `tests/contract/surface.ts` |
 
 ## Build
 
@@ -157,6 +157,14 @@ fetch('/api/server-control' | '/api/cache') → shim/fetch-shim.ts ────�
 * Rules, transports, the watcher and recovery (`shim/handlers/notify-settings.ts`)
   are a lazy family too; the bell's event routes stay in the first chunk.
 
+* Slow control (`shim/handlers/slow-control.ts`, `state/slow-setup.ts`): a small pumped
+  chamber on WebDAQ's own simulated ports, with interlocks, trips and a scheme. The pumps
+  follow the constants of WebDAQ's `simulators.py`; how the valves act on the chamber is
+  the demo's own. It moves on with every request, at most 15 minutes at a time.
+* Not simulated, and said so or left out: the coincidence file (`.wdqc`), a log per extra
+  current monitor in the run directory, pile-up and saturated traces, importing an ELOG,
+  real serial ports and chassis. Saved analysis reports are limited to 1 MB per result.
+
 ## Run files (sim/files, phase P3)
 
 Nothing per event is stored. A finished run's directory is regenerated on demand
@@ -241,16 +249,14 @@ sizes) and the shell's `control({type:'files', run})` returns the bytes.
 
 ## Sizes (gzip -9, this build)
 
-First-load JS at WebDAQ 6.1 (797875a): start page 117.7 kB (budget 120),
-`/dashboard` 473.1 kB and `/settings` 371.0 kB (budget 480 each; since 6.1 the
-Overview draws the ROI counts against the charge with recharts, about 105 kB more),
-other routes 118–374 kB (budget 380); demo shell 10.2 kB (budget 25); worker first
-chunk 46.8 kB (budget 47: 6.0 adds the account, site and demo-state routes every
-page asks for, 6.1 the ROI history sampled during a run), plus 117.5 kB
-of lazy chunks (the 6.0 families: Logbook, exports and deposits, accounts and audit,
-alarms, Struck SIS3316 and drivers, coincidences, analysis; ELOG and Grafana,
-notification settings, traces); response table + line data 39 kB per detector; JSROOT
-needed to draw 297 kB (budget 360); zip 4.6 kB (budget 10); tour 11.9 kB (budget 20).
+First-load JS at WebDAQ 7.3 (6591028): start page 117.9 kB (budget 120),
+`/dashboard` 489.9 kB and `/settings` 396.4 kB (budget 480 each, with 3% tolerance),
+other routes 118–382 kB (budget 380, same tolerance); demo shell 10.3 kB (budget 25);
+worker first chunk 51.5 kB (budget 52: `budgets.json` says what each version added),
+plus 145.1 kB of lazy chunks (the largest: Logbook and exports, accounts and audit,
+alarms, hardware, analysis, and since 7.3 slow control and the current monitors);
+response table + line data 39 kB per detector; JSROOT needed to draw 297 kB
+(budget 360); zip 4.6 kB (budget 10); tour 11.9 kB (budget 20).
 `node scripts/size.mjs <export>` prints the table.
 
 ## Traces and probes (sim/physics/traces.ts)
@@ -271,12 +277,8 @@ of demo time), so the Tuner's overlay lines up.
   at the threshold, or the CFD zero crossing with Discrimination Mode (0x1n80[6]) on;
   digital probes (with Enable Digital Probe [31]) Long Gate, Short Gate, Over
   Threshold, Shaped TRG, TRG Hold-off, Baseline Freeze, PSD Cut High, Trigger.
-* Digital probes are 0/1 drawn on trace 1's scale (low at its baseline, high a
-  quarter of its span above; probe 2 a little lower), so they overlay it. What needs
+* Digital probes are 0/1 per sample, drawn by the page in lanes under the trace. What needs
   coincidences, validation or a full memory stays low.
-* WebDAQ's server at the pin answers trace 2 and the probes with an empty histogram
-  (`utils/spy.py`: "Trace 2 is not available"); the demo is ahead of it, for the
-  Tuner redesign. The endpoints and response shapes are the server's.
 * The CFD shapes the CFD trace and the trigger time; it does not change the
   simulated charges (an EJ-309 pulse rises in about 1 ns, so the gates hardly move).
 
@@ -295,7 +297,7 @@ pile-up and saturation counts match what reaches the spectra.
 
 * No React hydration errors since the ui-refresh pin (an AuthGate per page);
   `runtime.py`, `shell.py` and `tour.py` now fail on any page error.
-* `GET /histograms/rebin` (405), `/qlong/…`, `/qshort/…`, `/faraday/…` (404) fail
+* `/qlong/…`, `/qshort/…`, `/faraday/…` (404) fail
   in the demo exactly as they would against the server.
 
 ## Physics interface
