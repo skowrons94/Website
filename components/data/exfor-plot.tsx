@@ -80,8 +80,10 @@ export function ExforPlot({
         xs.push(s.E[i])
         ys.push(s.y[i])
       }
+    // the curve counts where there are data; with a point or two, all of it does
+    const span = xs.length ? [Math.min(...xs), Math.max(...xs)] : null
+    const ex = span && span[1] > 1.5 * span[0] ? span : [-Infinity, Infinity]
     for (const c of curves) {
-      const ex = xs.length ? [Math.min(...xs), Math.max(...xs)] : [-Infinity, Infinity]
       for (let i = 0; i < c.E.length; i++) if (c.E[i] >= ex[0] && c.E[i] <= ex[1] && (!logY || c.y[i] > 0)) ys.push(c.y[i])
     }
     if (!xs.length) return null

@@ -67,12 +67,16 @@ export function DataReactionPage({ slug, lang }: { slug: string; lang: Lang }) {
         <div className="mt-5 flex flex-wrap gap-2">
           {atlas.map((a) => (
             <PanelLink key={a!.id} href={to(`/atlas/${a!.id}`)}>
-              {dx.reaction.atlasLink} · <Sci>{a!.label}</Sci>
+              <span>
+                {dx.reaction.atlasLink} · <Sci>{a!.label}</Sci>
+              </span>
             </PanelLink>
           ))}
           {cnPage && (
             <PanelLink href={to(`/data/nucleus/${cnPage}`)}>
-              <Sci>{fill(dx.reaction.nucleusLink, { cn: displayNuc(cnPage) })}</Sci>
+              <span>
+                <Sci>{fill(dx.reaction.nucleusLink, { cn: displayNuc(cnPage) })}</Sci>
+              </span>
             </PanelLink>
           )}
           <PanelLink href={to("/data/search")}>{dx.reaction.searchLink}</PanelLink>
