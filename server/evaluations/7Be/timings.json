@@ -1,17 +1,17 @@
 {
   "server": {
-    "prepare_data": 6.2,
-    "prepare_fine": 36.0,
-    "prepare_extrap": 20.0,
-    "open": 5.6,
-    "edit": 8.3,
-    "extrap_edit": 4.4,
-    "grid": 7.1,
+    "prepare_data": 0.0004,
+    "prepare_fine": 7.8,
+    "prepare_extrap": 5.8,
+    "open": 7.4,
+    "edit": 0.87,
+    "extrap_edit": 0.47,
+    "grid": 2.3,
     "source": "server",
     "omp_threads": 1,
     "prepare_threads": 2,
     "cpus": 2,
-    "measured": "2026-10-16"
+    "measured": "2026-12-22"
   },
   "browser": {
     "open": 11,

@@ -1,0 +1,15 @@
+{
+  "server": {
+    "prepare_data": 0.00026,
+    "prepare_fine": 2.6,
+    "prepare_extrap": 2.0,
+    "open": 0.7,
+    "edit": 0.12,
+    "extrap_edit": 0.056,
+    "source": "server",
+    "omp_threads": 1,
+    "prepare_threads": 2,
+    "cpus": 2,
+    "measured": "2026-12-22"
+  }
+}
