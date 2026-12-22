@@ -1,6 +1,7 @@
 """AZURE2 / CSV / BibTeX exports, cross-checked against the data files of the
-site's own evaluations (server/evaluations/*/data), which were taken from
-EXFOR by hand: the same numbers must come out of the pipeline."""
+site's own evaluations, which were taken from EXFOR by hand: the same numbers
+must come out of the pipeline. Files an evaluation no longer uses are kept in
+fixtures/azure2/."""
 
 import csv
 import io
@@ -28,19 +29,25 @@ def rows(text):
     return [[float(x) for x in line.split()] for line in text.strip().splitlines()]
 
 
+def path_of(path):
+    if "/" in path:
+        return os.path.join(REPO, "server", "evaluations", path)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "azure2", path)
+
+
 # (evaluation data file, dataset, AZURE2 moving particle, masses, column-4 choice)
 CASES = [
-    ("7Be/data/Costantini-O1709001.dat", "O1709", "O1709.002.1", "target", "integer", "point"),
-    ("7Be/data/Szucs-D4400001.dat", "D4400", "D4400.003", "target", "integer", "point"),
-    ("7Be/data/Toth-D4430001.dat", "D4430", "D4430.002", "target", "integer", "stat"),
-    ("7Be/data/Parker-A1088001.dat", "A1088", "A1088.002", "target", "integer", "point"),
+    ("Costantini-O1709001.dat", "O1709", "O1709.002.1", "target", "integer", "point"),
+    ("Szucs-D4400001.dat", "D4400", "D4400.003", "target", "integer", "point"),
+    ("Toth-D4430001.dat", "D4430", "D4430.002", "target", "integer", "stat"),
+    ("Parker-A1088001.dat", "A1088", "A1088.002", "target", "integer", "point"),
     ("7Be/data/Switkowski-F0032001.dat", "F0032", "F0032.002", "projectile", "ame", "point"),
 ]
 
 
 @pytest.mark.parametrize("path,entry,ds_id,particle,mm,err", CASES)
 def test_azure2_matches_evaluation_files(path, entry, ds_id, particle, mm, err):
-    with open(os.path.join(REPO, "server", "evaluations", path)) as f:
+    with open(path_of(path)) as f:
         ref = rows(f.read())
     ds = load(entry)[ds_id]
     files = export.azure2(ds, SNAP, lab_particle=particle, mass_model=mm, error=err)
