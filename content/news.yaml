@@ -22,6 +22,15 @@
 
 news:
   - date: 2026-12-22
+    link: /software/webdaq
+    text: >-
+      WebDAQ 7.3: slow control with interlocks, coincidence spectra and
+      waveform probes, all in the in-browser demo.
+    text_it: >-
+      WebDAQ 7.3: slow control con interlock, spettri di coincidenza e sonde
+      delle forme d'onda, tutto nella demo nel browser.
+
+  - date: 2026-12-22
     link: /learn/exercises
     text: >-
       New worked exercises from the laboratory: the strength of a resonance,
