@@ -12,7 +12,7 @@
   "notes": [
     {
       "text": "This is the fit of the manuscript as resubmitted in December 2026. The manuscript gives χ² = 3731.86; the AZURE2 version used here gives 3739.74 for the same parameters, and the difference comes from three data sets folded with the beam energy spread.",
-      "text_it": "Questo è il fit del manoscritto nella versione inviata di nuovo a dicembre 2026. Il manoscritto riporta χ² = 3731.86; la versione di AZURE2 usata qui dà 3739.74 con gli stessi parametri, e la differenza viene da tre insiemi di dati convoluti con la dispersione in energia del fascio."
+      "text_it": "Questo è il fit del manoscritto nella versione inviata di nuovo a dicembre 2026. Il manoscritto riporta χ² = 3731,86; la versione di AZURE2 usata qui dà 3739,74 con gli stessi parametri, e la differenza viene da tre insiemi di dati convoluti con la dispersione in energia del fascio."
     },
     {
       "text": "The model is for calculation, not for refitting: its normalization priors are centred on the fitted values, and some constraints of the original fit are not part of the file.",

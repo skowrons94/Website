@@ -60,6 +60,7 @@ export interface Evaluation {
 /** What a channel parameter physically is; the unit travels with the value. */
 export type ChannelQuantity =
   | "width" // partial width, eV
+  | "amplitude" // reduced width amplitude, √MeV (a model in formal parameters)
   | "anc" // bound state, fm^(-1/2)
   | "moment_m1" // magnetic dipole moment, μ_N (nuclear magnetons)
   | "moment_e2" // electric quadrupole moment, b

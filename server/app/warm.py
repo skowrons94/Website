@@ -100,7 +100,8 @@ def measure(evaluation, out):
             session.prepare(step)
             timings["prepare"][step] = time.time() - t
         index = _edit_index(session)
-        session.set_parameters({index: session.params[index] * 1.01})
+        if len(session.params):  # a model may have nothing free
+            session.set_parameters({index: session.params[index] * 1.01})
         params = session.snapshot()
         t = time.time()
         session.calculate_data(params)

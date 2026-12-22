@@ -96,8 +96,11 @@ def model_levels(azr_path) -> List[Tuple[float, float]]:
     threshold the stored value is an ANC, not a width).
     """
     pairs = model_pairs(azr_path)
+    project = project_module.read(azr_path)
+    if not project.physical:
+        return []  # eigenenergies and amplitudes: no resonance to refine around
     out = []
-    for level in project_module.read(azr_path).levels:
+    for level in project.levels:
         if not level.active:
             continue
         width = 0.0

@@ -80,6 +80,8 @@ class ModelInfo:
     sfactor: List[Any]
     sfactor_err: List[Any]
 
+    physical: bool = True        # False: formal parameters (app.project.Project)
+
 
 # -- the models ---------------------------------------------------------------
 
@@ -256,7 +258,8 @@ class Models:
             datasets=described.datasets, extrapolations=described.extrapolations,
             energies=[np.array(d.energies, dtype=float) for d in measured],
             angles=[np.array(d.angles, dtype=float) for d in measured],
-            cross=cross, cross_err=cross_err, sfactor=sfactor, sfactor_err=sfactor_err)
+            cross=cross, cross_err=cross_err, sfactor=sfactor, sfactor_err=sfactor_err,
+            physical=described.physical)
 
     # -- the plots' extended grid ----------------------------------------------
 

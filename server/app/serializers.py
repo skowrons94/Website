@@ -96,7 +96,7 @@ def _exit_label(exit_key: int, labels) -> str:
 
 # -- level scheme -------------------------------------------------------------
 
-def channel_quantity(level, channel, pair):
+def channel_quantity(level, channel, pair, physical=True):
     """What a channel's stored value physically *is*, and its unit.
 
     A channel parameter is not always a partial width.  AZURE2 reinterprets it
@@ -110,9 +110,15 @@ def channel_quantity(level, channel, pair):
     * a **beta** pair holds a dimensionless B;
     * everything else is a partial width in eV.
 
+    A project with ``transform=0`` holds formal parameters instead: every
+    value is a reduced width amplitude in ``√MeV``.
+
     Reporting all of these as "eV" is wrong by orders of magnitude and by
     dimension, so the unit travels with the value.
     """
+    if not physical:
+        return "amplitude", "√MeV"
+
     if pair is None:
         return "width", "eV"
 
@@ -157,13 +163,14 @@ def scheme_to_dict(session, labels, params=None) -> Dict:
 
     pairs_by_number = {pair.number: pair for pair in session.pairs}
     keys = _engine_keys(session)
+    physical = getattr(session, "physical", True)
 
     levels = []
     for level in session.scheme.levels:
         channels = []
         for channel in level.channels:
             quantity, unit = channel_quantity(
-                level, channel, pairs_by_number.get(channel.pair))
+                level, channel, pairs_by_number.get(channel.pair), physical)
             channels.append({
                 "pair": keys.get(channel.pair, channel.pair),
                 "label": _label_for(keys.get(channel.pair, channel.pair),

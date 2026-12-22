@@ -13,7 +13,7 @@
   "notes": [
     {
       "text": "The fit of the paper is Bayesian and has no single set of parameters. This model is the best fit to the same data with the same priors on the normalizations and the asymptotic normalization coefficients; below 0.36 MeV its S factors agree with the medians of the Bayesian fit to within 1%.",
-      "text_it": "Il fit dell'articolo è bayesiano e non ha un unico insieme di parametri. Questo modello è il miglior fit agli stessi dati, con gli stessi prior sulle normalizzazioni e sui coefficienti asintotici di normalizzazione; sotto 0.36 MeV i suoi fattori S concordano con le mediane del fit bayesiano entro l'1%."
+      "text_it": "Il fit dell'articolo è bayesiano e non ha un unico insieme di parametri. Questo modello è il miglior fit agli stessi dati, con gli stessi prior sulle normalizzazioni e sui coefficienti asintotici di normalizzazione; sotto 0,36 MeV i suoi fattori S concordano con le mediane del fit bayesiano entro l'1%."
     }
   ],
   "purpose": "The first and slowest step of the NeNa cycle.",

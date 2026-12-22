@@ -13,7 +13,7 @@
   "notes": [
     {
       "text": "A reconstruction, not the authors' own file: I rebuilt the model from the tables printed in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001, and took the data from EXFOR. Nothing was fitted. The S factors printed in the paper are reproduced to within 0.7%, but not its χ²: most of the total here comes from the absolute data of Geist et al., for which EXFOR gives statistical errors only.",
-      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. I fattori S stampati nell'articolo sono riprodotti entro lo 0.7%, ma non il suo χ²: qui la maggior parte del totale viene dai dati assoluti di Geist et al., per i quali EXFOR dà solo gli errori statistici."
+      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. I fattori S stampati nell'articolo sono riprodotti entro lo 0,7%, ma non il suo χ²: qui la maggior parte del totale viene dai dati assoluti di Geist et al., per i quali EXFOR dà solo gli errori statistici."
     }
   ],
   "purpose": "Converted part of the ³He made in the Big Bang into ⁴He.",

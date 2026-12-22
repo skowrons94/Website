@@ -39,3 +39,15 @@ def test_older_format_is_refused(tmp_path):
                     "<segmentsData>\n</segmentsData>\n")
     with pytest.raises(ValueError):
         project.read(str(path))
+
+
+def test_formal_parameters():
+    """4He holds reduced width amplitudes (transform=0): not shown as eV."""
+    from types import SimpleNamespace
+    from app.serializers import channel_quantity
+    physical = {n: project.read(os.path.join(EVALUATIONS, n, f"{n}.azr")).physical for n in IDS}
+    assert [n for n, p in physical.items() if not p] == ["4He"]
+    pair = SimpleNamespace(ptype=0, sep_energy=20.0, excitation=0.0)
+    level = SimpleNamespace(energy=21.0, J=0.0, parity=1)
+    assert channel_quantity(level, None, pair) == ("width", "eV")
+    assert channel_quantity(level, None, pair, physical=False) == ("amplitude", "√MeV")

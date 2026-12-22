@@ -305,6 +305,7 @@ function EvaluationIntro({
       ? "Due particelle alfa (nuclei di elio-4)"
       : "Two alpha particles (helium-4 nuclei)"
     : `${projectileName(projectile, lang)} ${it ? "e un nucleo di" : `and ${an(target)}`} ${target}${it ? "" : " nucleus"}`
+  const outgoing = ejectile === "n" ? (it ? "un neutrone" : "a neutron") : ejectile === "p" ? (it ? "un protone" : "a proton") : ejectile
   const then =
     ejectile === "γ"
       ? it
@@ -315,8 +316,8 @@ function EvaluationIntro({
           ? "che subito si separa di nuovo negli stessi due nuclei (diffusione)"
           : "which at once falls apart again into the same two nuclei (scattering)"
         : it
-          ? `che poi si spezza in ${ejectile} e ${residualName}`
-          : `which then breaks up into ${ejectile} + ${residualName}`
+          ? `che poi si spezza in ${outgoing} e ${residualName}`
+          : `which then breaks up into ${outgoing} and ${residualName}`
   const cnIt = itArticle(cn)
   // What the plot shows: an S-factor for a reaction, the measured differential
   // cross section for elastic scattering (where no S-factor is defined).

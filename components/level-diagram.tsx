@@ -1454,7 +1454,8 @@ function Details({
             })}
           </>
         ) : (
-          ancs.length === 0 && <span>{t.noWidth}</span>
+          ancs.length === 0 &&
+          !level.channels.some((c) => c.quantity === "amplitude") && <span>{t.noWidth}</span>
         )}
         {ancs.map((c, i) => {
           const q = formatQuantity(c.width, c.unit)

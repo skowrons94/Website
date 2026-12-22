@@ -145,6 +145,8 @@ export function formatQuantityText(value: number, unit: string): string {
 export function quantityName(quantity: string, lang: Lang = "en"): string {
   const it = lang === "it"
   switch (quantity) {
+    case "amplitude":
+      return it ? "Ampiezza di larghezza ridotta" : "Reduced width amplitude"
     case "anc":
       return "ANC"
     case "moment_m1":
@@ -161,6 +163,8 @@ export function quantityName(quantity: string, lang: Lang = "en"): string {
 /** LaTeX symbol for a channel parameter, given the channel label. */
 export function quantitySymbol(quantity: string, channelLabel: string): string {
   switch (quantity) {
+    case "amplitude":
+      return `\\gamma_{${channelLabel}}`
     case "anc":
       return `C_{${channelLabel}}`
     case "moment_m1":

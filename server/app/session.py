@@ -115,6 +115,7 @@ class Session:
         # Metadata that never changes for the life of the model.
         self.pairs = info.pairs
         self.scheme = info.scheme
+        self.physical = getattr(info, "physical", True)
         self.datasets = info.datasets
         self.extrapolations = info.extrapolations
 

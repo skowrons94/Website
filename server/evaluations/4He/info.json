@@ -13,7 +13,11 @@
   "notes": [
     {
       "text": "A reconstruction, not the authors' own file: I rebuilt the model from the tables printed in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001, and took the data from EXFOR. Nothing was fitted. The cross sections printed in the paper are reproduced to within 0.8% up to 4.4 MeV; above that they differ by up to 11%, for a reason I have not found.",
-      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. Le sezioni d'urto stampate nell'articolo sono riprodotte entro lo 0.8% fino a 4.4 MeV; più in alto differiscono fino all'11%, per un motivo che non ho trovato."
+      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. Le sezioni d'urto stampate nell'articolo sono riprodotte entro lo 0,8% fino a 4,4 MeV; più in alto differiscono fino all'11%, per un motivo che non ho trovato."
+    },
+    {
+      "text": "The level parameters are the paper's formal ones: eigenenergies and reduced width amplitudes, not resonance energies and partial widths. The amplitudes can be moved, except those of the background level.",
+      "text_it": "I parametri dei livelli sono quelli formali dell'articolo: autovalori dell'energia e ampiezze di larghezza ridotta, non energie di risonanza e larghezze parziali. Le ampiezze si possono spostare, tranne quelle del livello di fondo."
     }
   ],
   "purpose": "Turned ³He back into tritium in the first minutes after the Big Bang, when free neutrons were still abundant.",

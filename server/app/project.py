@@ -109,6 +109,9 @@ class Project:
     extrapolations: List[Extrapolation]
     pairs: list                 # pyazr ProjectPair, by key
     levels: list
+    # False: the levels hold formal parameters (eigenenergies and reduced width
+    # amplitudes, sqrt(MeV)), <config> transform=0.
+    physical: bool = True
 
 
 # -- the values of a record's fields -------------------------------------------
@@ -241,7 +244,8 @@ def _read(azr_path) -> Project:
     import pyazr
 
     with open(azr_path, encoding="utf-8", errors="replace") as f:
-        if not re.search(r"^format\s*=\s*3\s*$", f.read(), re.M):
+        text = f.read()
+        if not re.search(r"^format\s*=\s*3\s*$", text, re.M):
             raise ValueError(f"{os.path.basename(azr_path)} is not a format-3 AZURE2 "
                              "project; convert it with pyazr.convert_azr "
                              "(make add-evaluation does)")
@@ -302,7 +306,8 @@ def _read(azr_path) -> Project:
                 observable=_observable(r["quantity"], exit_, angles and angles.frame,
                                        r["reaction"])))
     return Project(datasets=datasets, extrapolations=extrapolations,
-                   pairs=project.pairs(), levels=project.levels())
+                   pairs=project.pairs(), levels=project.levels(),
+                   physical=not re.search(r"^transform\s*=\s*(0|false)\s*$", text, re.M))
 
 
 def data_rows(cwd, dataset) -> List[Tuple[int, float, float]]:
