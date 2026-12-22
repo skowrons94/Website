@@ -9,6 +9,12 @@
   "reactions": [
     "¹⁶O(p,γ)¹⁷F"
   ],
+  "atlas": [
+    "16O-pg-17F"
+  ],
+  "provenance": {
+    "chi2": 691.5783
+  },
   "datasets": {
     "Morlock_GS": {
       "label": "Morlock 1997 (g.s.)",
@@ -46,9 +52,5 @@
       "ref": "Z. Phys. A 305, 319 (1982)",
       "doi": null
     }
-  },
-  "split_total_capture": true,
-  "atlas": [
-    "16O-pg-17F"
-  ]
+  }
 }

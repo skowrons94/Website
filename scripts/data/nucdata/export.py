@@ -416,6 +416,8 @@ def write_azure2(datasets: List[dict], out_dir: str, snapshot: dict, **kw) -> Li
                  "(lab, as in the file), angle min, max, data type (0 angle-integrated, 1 dσ/dΩ lab,\n"
                  "3 total capture, 4 dσ/dΩ c.m., 7 analysing power), norm, vary norm,\n"
                  "normalisation uncertainty (%), energy shift, its uncertainty, vary shift, file, 0 0.\n"
+                 "These lines are for a project in AZURE2's older format (a .azr file with a\n"
+                 "<segmentsData> section); AZURE2 3 converts such a project when it opens it.\n"
                  "Every data file has a .csv beside it with all columns and the EXFOR header.\n"
                  "E_min and E_max bracket the file's energies by a relative 1e-5 (and the angles by\n"
                  "0.001 deg), so AZURE2 keeps every point. The normalisation varies only where EXFOR\n"

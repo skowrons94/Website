@@ -327,13 +327,15 @@ export interface EvaluationCounts {
   preliminary: number
   /** Not yet published (unpublished or submitted). */
   unpublished: number
+  /** Another paper's fit, rebuilt from its tables (info.json `status: "reconstruction"`). */
+  rebuilt: number
   /** info.json `status: "in-progress"`. */
   inProgress: number
 }
 
 /** The evaluations counted from their info.json, by how far they are from a published fit. */
 export function getEvaluationCounts(): EvaluationCounts {
-  const counts: EvaluationCounts = { total: 0, published: 0, preliminary: 0, unpublished: 0, inProgress: 0 }
+  const counts: EvaluationCounts = { total: 0, published: 0, preliminary: 0, unpublished: 0, rebuilt: 0, inProgress: 0 }
   const dir = path.join(process.cwd(), "server", "evaluations")
   if (!fs.existsSync(dir)) return counts
   for (const id of fs.readdirSync(dir)) {
@@ -346,7 +348,8 @@ export function getEvaluationCounts(): EvaluationCounts {
     } catch {
       // A malformed info.json still counts as an evaluation, not as published.
     }
-    if (typeof info.reference === "string" && info.reference.trim()) {
+    if (info.status === "reconstruction") counts.rebuilt++
+    else if (typeof info.reference === "string" && info.reference.trim()) {
       if (info.preliminary === true) counts.preliminary++
       else counts.published++
     } else if (info.status === "in-progress") counts.inProgress++

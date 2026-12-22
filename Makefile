@@ -88,25 +88,27 @@ warm:                       ## precompute every evaluation's curves and timings 
 
 PYTHON ?= python3
 
-# ID, AZR, DATA and FORCE reach the shell as single-quoted words of their raw
+# ID, AZR, PARAMS, DATA and FORCE reach the shell as single-quoted words of their raw
 # (unexpanded) values, never as recipe text, so a path holding ", `, $( ) or
 # ; is only a path; the ID must look like one. (r15 security #5)
 # Not exported either: make would expand an exported value ($(shell ...)) to
 # build each recipe's environment.
-unexport ID AZR DATA FORCE
+unexport ID AZR PARAMS DATA FORCE
 shq = '$(subst ','\'',$(1))'
 check_id_optional = case "$$id" in "") ;; [!A-Za-z0-9]*|*[!A-Za-z0-9_.-]*) \
 	  echo "ID must match ^[A-Za-z0-9][A-Za-z0-9_.-]*\$$, e.g. ID=12C" >&2; exit 2;; esac;
 
-add-evaluation:             ## add one: make add-evaluation ID=12C AZR=path/to/12C.azr [DATA=dir]
+add-evaluation:             ## add one: make add-evaluation ID=12C AZR=path/to/12C.azr [PARAMS=param.sav] [DATA=dir]
 	@id=$(call shq,$(value ID)); azr=$(call shq,$(value AZR)); \
 	data=$(call shq,$(value DATA)); force=$(call shq,$(value FORCE)); \
+	params=$(call shq,$(value PARAMS)); \
 	src=$(call shq,$(value AZURE2_SRC)); \
 	if [ -z "$$id" ] || [ -z "$$azr" ]; then \
-	  echo "usage: make add-evaluation ID=12C AZR=~/azure/12C/12C.azr [DATA=~/azure/12C/data] [FORCE=1]"; \
+	  echo "usage: make add-evaluation ID=12C AZR=~/azure/12C/12C.azr [PARAMS=~/azure/12C/param.sav] [DATA=~/azure/12C/data] [FORCE=1]"; \
 	  echo "       (docs/ADDING-AN-EVALUATION.md)"; exit 2; fi; \
 	$(check_id_optional) \
 	set -- "$$id" "$$azr"; \
+	if [ -n "$$params" ]; then set -- "$$@" --params "$$params"; fi; \
 	if [ -n "$$data" ]; then set -- "$$@" --data "$$data"; fi; \
 	if [ -n "$$force" ]; then set -- "$$@" --force; fi; \
 	PYTHONPATH="$$src$${PYTHONPATH:+:$$PYTHONPATH}" $(PYTHON) scripts/add-evaluation.py "$$@"

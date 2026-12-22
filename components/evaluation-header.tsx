@@ -4,12 +4,8 @@ import { ArrowLeft, ExternalLink } from "lucide-react"
 import { EvaluationSiteUrl as SiteUrl } from "@/components/evaluation-site-url"
 import { Sci } from "@/components/sci"
 import type { EvaluationMeta } from "@/lib/evaluation-meta"
+import { evaluationName } from "@/lib/evaluation-name"
 import { dict, localePath, type Lang } from "@/lib/i18n"
-
-/** `14N` → `¹⁴N`; anything else is left as it is. */
-export function nuclideOf(id: string): string {
-  return id.replace(/^(\d+)/, (m) => m.replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)]))
-}
 
 /** "E_c.m." with a real subscript; `sci` sets nuclide notation in the rest. */
 function withEcm(text: string, sci = false) {
@@ -50,7 +46,7 @@ export function EvaluationHeader({
   licence?: { name: string; url: string | null } | null
 }) {
   const t = dict(lang).evaluations
-  const nuclide = nuclideOf(meta.id)
+  const nuclide = evaluationName(meta.id)
   const summary = (lang === "it" ? meta.summary_it : meta.summary) ?? meta.summary
   const parts = Object.entries(meta.observables)
     .sort((a, b) => b[1] - a[1])
@@ -102,7 +98,7 @@ export function EvaluationHeader({
               {t.howToCite}
             </summary>
             <div className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
-              <p>{meta.citation ? null : paperRef ? t.citeWithPaper : t.citeNoPaper}</p>
+              <p>{meta.citation ? null : meta.status === "reconstruction" ? t.citeReconstruction : paperRef ? t.citeWithPaper : t.citeNoPaper}</p>
               <ol className="list-decimal space-y-2 pl-5 marker:text-muted-foreground">
                 {meta.citation ? (
                   <li className="text-foreground">{meta.citation}</li>
@@ -148,7 +144,7 @@ export function EvaluationHeader({
         </div>
 
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 self-start text-sm">
-          <dt className="text-muted-foreground">{t.paper}</dt>
+          <dt className="text-muted-foreground">{meta.status === "reconstruction" ? t.reconstructedFrom : t.paper}</dt>
           <dd className="min-w-0">
             {meta.paper ? (
               <>
@@ -197,7 +193,7 @@ export function EvaluationHeader({
               <dd>
                 {t.engineText}{" "}
                 <a
-                  href={`https://github.com/rdeboer1/AZURE2/commit/${azure2Ref}`}
+                  href={`https://github.com/AZURE2DEV/AZURE2/commit/${azure2Ref}`}
                   className="font-mono text-[0.85em] text-link underline-offset-4 hover:underline"
                 >
                   {azure2Ref.slice(0, 7)}
@@ -259,6 +255,7 @@ export function PaperLine({ meta, lang }: { meta: EvaluationMeta; lang: Lang }) 
   const doiUrl = meta.doi ? `https://doi.org/${meta.doi}` : null
   return (
     <p className="text-pretty leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+      {meta.status === "reconstruction" && <>{t.reconstructedFrom} </>}
       {meta.paper ? (
         <>
           {meta.paper.authors}

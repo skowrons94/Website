@@ -9,6 +9,18 @@
   "reactions": [
     "²³Na(p,p)²³Na"
   ],
+  "notes": [
+    {
+      "text": "Work in progress: the model still contains ¹²C + ¹²C channels with odd orbital angular momentum (the 1⁻ and 3⁻ levels), which the symmetry of two identical spin-0 nuclei forbids. AZURE2 warns about them; they will be removed in the finished fit.",
+      "text_it": "Lavoro in corso: il modello contiene ancora canali ¹²C + ¹²C con momento angolare orbitale dispari (i livelli 1⁻ e 3⁻), vietati dalla simmetria di due nuclei identici di spin 0. AZURE2 li segnala; saranno tolti nel fit definitivo."
+    }
+  ],
+  "atlas": [
+    "23Na-pg-24Mg"
+  ],
+  "provenance": {
+    "chi2": 7016.8262
+  },
   "datasets": {
     "Vanhoy_F0918002": {
       "label": "Vanhoy 1987 (EXFOR F0918.002)",
@@ -26,14 +38,5 @@
       "ref": "Nucl. Instrum. Methods B 266, 1392 (2008)",
       "doi": "10.1016/j.nimb.2007.11.025"
     }
-  },
-  "notes": [
-    {
-      "text": "Work in progress: the model still contains ¹²C + ¹²C channels with odd orbital angular momentum (the 1⁻ and 3⁻ levels), which the symmetry of two identical spin-0 nuclei forbids. AZURE2 warns about them; they will be removed in the finished fit.",
-      "text_it": "Lavoro in corso: il modello contiene ancora canali ¹²C + ¹²C con momento angolare orbitale dispari (i livelli 1⁻ e 3⁻), vietati dalla simmetria di due nuclei identici di spin 0. AZURE2 li segnala; saranno tolti nel fit definitivo."
-    }
-  ],
-  "atlas": [
-    "23Na-pg-24Mg"
-  ]
+  }
 }

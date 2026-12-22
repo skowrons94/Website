@@ -11,8 +11,7 @@ What is checked (docs/ADDING-AN-EVALUATION.md explains each field):
 
 * ``info.json`` parses, and matches ``app/info.schema.json``: the required
   fields are there, ``status`` is a known value, DOIs are bare ``10.xxxx/...``,
-  ``reactions`` read like ``¹²C(p,γ)¹³N``, ``split_total_capture`` is
-  true/false, no unknown (misspelt) fields;
+  ``reactions`` read like ``¹²C(p,γ)¹³N``, no unknown (misspelt) fields;
 * the ``.azr`` file: exactly one, its paths relative (``data/x.dat``, not
   ``/home/...``, which only work on the machine that wrote them), every data
   file it reads present;
@@ -22,7 +21,7 @@ What is checked (docs/ADDING-AN-EVALUATION.md explains each field):
 * the atlas (when ``content/atlas/reactions`` is next to the server): the
   pages in ``atlas`` exist, and every ``rmatrix:`` id is an evaluation;
 * ``timings.json`` (written by ``python -m app.warm``) and
-  ``output/intEC.*``: warnings only.
+  ``output/intEC.dat``: warnings only.
 
 The server runs the same checks when it starts and logs what it finds
 (:func:`log_problems`), so a broken evaluation is reported, not just hidden.
@@ -176,67 +175,53 @@ def _pattern_hint(path: str, value: str) -> str:
 
 # -- the .azr file ------------------------------------------------------------
 
-_PATHISH = re.compile(r"[A-Za-z]")
+_RECORD = re.compile(r"^([a-z_]+)\s+(\S+)\s*$")
+_FIELD = re.compile(r"^\s+([A-Za-z_]+)\s+(.*\S)\s*$")
 
 
-def _block(text: str, name: str):
-    """(first line number, lines) of ``<name>...</name>``, or (0, [])."""
-    lines = text.split("\n")
-    start = end = None
-    for i, line in enumerate(lines):
-        if line.strip() == f"<{name}>":
-            start = i + 1
-        elif line.strip() == f"</{name}>" and start is not None:
-            end = i
-            break
-    if start is None or end is None:
-        return 0, []
-    return start + 1, lines[start:end]
+def is_format3(text: str) -> bool:
+    return re.search(r"^format\s*=\s*3\s*$", text, re.M) is not None
 
 
 def segment_files(text: str) -> List[str]:
-    """The data files ``<segmentsData>`` reads, in order, as written."""
+    """The data files the data sets read, in order, as written."""
     out = []
-    for _, line in _segment_lines(text):
-        name = _segment_file(line)
-        if name and name not in out:
-            out.append(name)
+    for _, kind, path in azr_paths(text):
+        if kind == "data" and path not in out:
+            out.append(path)
     return out
 
 
-def _segment_lines(text):
-    first, lines = _block(text, "segmentsData")
-    for i, line in enumerate(lines):
-        if line.strip():
-            yield first + i, line
-
-
-def _segment_file(line: str) -> Optional[str]:
-    """The data-file token of a segment line: the one that is not a number."""
-    for token in line.split():
-        if _PATHISH.search(token) and not re.match(r"^[-+]?[\d.]+(e[-+]?\d+)?$", token, re.I):
-            return token
-    return None
-
-
 def azr_paths(text: str):
-    """Every path the .azr file holds: (line number, kind, path).
+    """Every path a format-3 project holds: (line number, kind, path).
 
-    kinds: ``output`` and ``checks`` (``<config>``), ``data`` (a segment),
-    ``lastrun`` (``<lastRun>``'s quoted files).
+    kinds: ``output`` and ``checks`` (``<config>``), ``data`` and
+    ``covariance`` (a data set), ``grid`` (an extrapolation's energies or
+    angles).  Read as text, not by the engine, so that a problem can be
+    given with its line, and in a file the engine refuses.
     """
-    first, config = _block(text, "config")
-    if len(config) > 2:
-        yield first + 1, "output", config[1].split("#")[0].strip()
-        yield first + 2, "checks", config[2].split("#")[0].strip()
-    for number, line in _segment_lines(text):
-        name = _segment_file(line)
-        if name:
-            yield number, "data", name
-    first, last = _block(text, "lastRun")
-    for i, line in enumerate(last):
-        for quoted in re.findall(r'"([^"]+)"', line):
-            yield first + i, "lastrun", quoted
+    lines = text.split("\n")
+    record = None
+    for number, raw in enumerate(lines, start=1):
+        if raw.strip() == "<config>":
+            for offset, kind in ((2, "output"), (3, "checks")):
+                if number - 1 + offset < len(lines):
+                    yield number + offset, kind, lines[number - 1 + offset].split("#")[0].strip()
+            continue
+        line = re.sub(r"\s+#.*$|^#.*$", "", raw)
+        if not line.strip():
+            continue
+        head, field = _RECORD.match(line), _FIELD.match(line)
+        if head:
+            record = head.group(1)
+        elif field is None:
+            record = None
+        elif record == "dataset" and field.group(1) in ("file", "covariance"):
+            yield number, "data" if field.group(1) == "file" else "covariance", field.group(2)
+        elif record == "extrapolation" and field.group(1) in ("energies", "angles"):
+            match = re.match(r'file\s+"?([^"\s]+)"?', field.group(2))
+            if match:
+                yield number, "grid", match.group(1)
 
 
 def is_absolute(path: str) -> bool:
@@ -348,21 +333,25 @@ def check_evaluation(directory: str, schema: Optional[Dict] = None,
         error("", f"there are {len(azrs)} .azr files ({', '.join(azrs)}); keep exactly one")
 
     files: List[str] = []
+    used = set()                # every file the model reads: data, covariances, grids
     if azrs:
         azr = azrs[0]
         with open(os.path.join(directory, azr), encoding="utf-8", errors="replace") as f:
             text = f.read()
-        if not _block(text, "segmentsData")[1] and "<segmentsData>" not in text:
-            error(azr, "has no <segmentsData> block: is it an AZURE2 file?")
+        if not is_format3(text):
+            error(azr, "is not a format-3 AZURE2 project: `make add-evaluation` converts "
+                  "an older one")
         for number, kind, path in azr_paths(text):
             if is_absolute(path):
                 error(f"{azr}:{number}", f"the {kind} path {_shown(path)} is absolute, so it only "
                       "works on the machine that wrote it; make it relative to the evaluation "
                       f"directory ({_shown(_relative_hint(kind, path))}). "
                       "`make add-evaluation` does this for you")
-            elif kind == "data" and not os.path.isfile(os.path.join(directory, path)):
+            elif kind not in ("output", "checks") and not os.path.isfile(os.path.join(directory, path)):
                 error(f"{azr}:{number}", f"reads {_shown(path)}, which is not there; copy it "
                       "into data/ or fix the path")
+            if kind not in ("output", "checks"):
+                used.add(os.path.normpath(path))
         files = segment_files(text)
 
     info = read_info(directory, problems, f"{eid}/info.json")
@@ -410,21 +399,17 @@ def check_evaluation(directory: str, schema: Optional[Dict] = None,
 
     if azrs:
         data_dir = os.path.join(directory, "data")
-        used = {os.path.normpath(f) for f in files}
-        if os.path.isdir(data_dir):
-            unused = [n for n in sorted(os.listdir(data_dir)) if not n.startswith(".")
-                      and os.path.normpath(os.path.join("data", n)) not in used]
-            if unused:
-                warn("data", "not read by the model (still shipped and downloadable): "
-                     + ", ".join(unused))
-        if not any(os.path.isfile(os.path.join(directory, "output", f"intEC.{x}"))
-                   for x in ("dat", "extrap")):
+        unused = sorted(
+            os.path.relpath(os.path.join(folder, name), directory)
+            for folder, _, names in os.walk(data_dir) for name in names
+            if not name.startswith("."))
+        unused = [path for path in unused if path not in used]
+        if unused:
+            warn("data", "not read by the model (still shipped and downloadable): "
+                 + ", ".join(unused))
+        if not os.path.isfile(os.path.join(directory, "output", "intEC.dat")):
             warn("output", "there is no output/intEC.dat: copy it from your AZURE2 run if the "
                  "model has external capture, or the first visitor waits while AZURE2 recomputes it")
-        from app import integrals
-        for problem in integrals.problems(directory):
-            error("output/FROZEN", f"{problem}: these integrals are frozen; restore them "
-                  "from git rather than regenerating them")
 
     timings = os.path.join(directory, "timings.json")
     if not os.path.isfile(timings):
@@ -468,7 +453,7 @@ def _todos(value, path=""):
 
 def _relative_hint(kind: str, path: str) -> str:
     return {"output": "output/", "checks": "checks/"}.get(
-        kind, f"{'data' if kind == 'data' else 'output'}/{os.path.basename(path.replace(chr(92), '/'))}")
+        kind, f"data/{os.path.basename(path.replace(chr(92), '/'))}")
 
 
 def check_root(root: str, only: Iterable[str] = (), atlas_dir: str = ATLAS_REACTIONS) -> List[Problem]:

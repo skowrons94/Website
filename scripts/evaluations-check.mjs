@@ -17,6 +17,8 @@ import { fileURLToPath } from "node:url"
 
 import yaml from "js-yaml"
 
+import { azrPaths, isFormat3 } from "../lib/azr.mjs"
+
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(REPO, "server", "app", "info.schema.json"), "utf8"))
 const DOI = /^10\.\d{4,9}\/[^\s]+[^\s.,;]$/
@@ -146,36 +148,6 @@ function* todos(value, where = "") {
 
 /* -- the .azr file ----------------------------------------------------------- */
 
-function block(text, name) {
-  const lines = text.split("\n")
-  const start = lines.findIndex((l) => l.trim() === `<${name}>`)
-  if (start < 0) return { first: 0, lines: [] }
-  const end = lines.findIndex((l, i) => i > start && l.trim() === `</${name}>`)
-  return end < 0 ? { first: 0, lines: [] } : { first: start + 2, lines: lines.slice(start + 1, end) }
-}
-
-const segmentFile = (line) => line.split(/\s+/).find((t) => /[A-Za-z]/.test(t) && !/^[-+]?[\d.]+(e[-+]?\d+)?$/i.test(t)) ?? null
-
-/** Every path in the .azr: { line, kind, path }. */
-export function azrPaths(text) {
-  const out = []
-  const config = block(text, "config")
-  if (config.lines.length > 2) {
-    out.push({ line: config.first + 1, kind: "output", path: config.lines[1].split("#")[0].trim() })
-    out.push({ line: config.first + 2, kind: "checks", path: config.lines[2].split("#")[0].trim() })
-  }
-  const seg = block(text, "segmentsData")
-  seg.lines.forEach((l, i) => {
-    const file = l.trim() ? segmentFile(l) : null
-    if (file) out.push({ line: seg.first + i, kind: "data", path: file })
-  })
-  const last = block(text, "lastRun")
-  last.lines.forEach((l, i) => {
-    for (const m of l.matchAll(/"([^"]+)"/g)) out.push({ line: last.first + i, kind: "lastrun", path: m[1] })
-  })
-  return out
-}
-
 const isAbsolute = (p) => /^([/~\\]|[A-Za-z]:[\\/])/.test(p)
 const stemOf = (p) => path.basename(p.replace(/\\/g, "/")).replace(/\.[^.]*$/, "")
 
@@ -240,19 +212,21 @@ export function checkEvaluation(dir, atlas = null) {
   if (azrs.length === 0) error("", "there is no .azr file in this directory")
   else if (azrs.length > 1) error("", `there are ${azrs.length} .azr files (${azrs.join(", ")}); keep exactly one`)
 
-  let files = []
+  const files = []
+  const used = new Set() // files the model reads: data, covariances, grids
   if (azrs.length) {
     const azr = azrs[0]
     const text = fs.readFileSync(path.join(dir, azr), "utf8")
-    if (!text.includes("<segmentsData>")) error(azr, "has no <segmentsData> block: is it an AZURE2 file?")
+    if (!isFormat3(text)) error(azr, "is not a format-3 AZURE2 project: `make add-evaluation` converts an older one")
     for (const { line, kind, path: p } of azrPaths(text)) {
       if (isAbsolute(p)) {
-        const hint = kind === "output" ? "output/" : kind === "checks" ? "checks/" : `${kind === "data" ? "data" : "output"}/${path.basename(p.replace(/\\/g, "/"))}`
+        const hint = kind === "output" ? "output/" : kind === "checks" ? "checks/" : `data/${path.basename(p.replace(/\\/g, "/"))}`
         error(`${azr}:${line}`, `the ${kind} path ${shown(p)} is absolute, so it only works on the machine that wrote it; make it relative to the evaluation directory (${shown(hint)}). \`make add-evaluation\` does this for you`)
-      } else if (kind === "data" && !fs.existsSync(path.join(dir, p))) {
+      } else if (!["output", "checks"].includes(kind) && !fs.existsSync(path.join(dir, p))) {
         error(`${azr}:${line}`, `reads ${shown(p)}, which is not there; copy it into data/ or fix the path`)
       }
       if (kind === "data" && !files.includes(p)) files.push(p)
+      if (!["output", "checks"].includes(kind)) used.add(path.normalize(p))
     }
   }
 
@@ -322,13 +296,17 @@ export function checkEvaluation(dir, atlas = null) {
   }
 
   if (azrs.length) {
-    const used = new Set(files.map((f) => path.normalize(f)))
     const dataDir = path.join(dir, "data")
     if (fs.existsSync(dataDir)) {
-      const unused = fs.readdirSync(dataDir).filter((n) => !n.startsWith(".") && !used.has(path.normalize(path.join("data", n)))).sort()
+      const unused = fs
+        .readdirSync(dataDir, { recursive: true, withFileTypes: true })
+        .filter((n) => n.isFile() && !n.name.startsWith("."))
+        .map((n) => path.relative(dir, path.join(n.parentPath, n.name)))
+        .filter((f) => !used.has(f))
+        .sort()
       if (unused.length) warn("data", `not read by the model (still shipped and downloadable): ${unused.join(", ")}`)
     }
-    if (!["dat", "extrap"].some((x) => fs.existsSync(path.join(dir, "output", `intEC.${x}`)))) {
+    if (!fs.existsSync(path.join(dir, "output", "intEC.dat"))) {
       warn("output", "there is no output/intEC.dat: copy it from your AZURE2 run if the model has external capture, or the first visitor waits while AZURE2 recomputes it")
     }
   }

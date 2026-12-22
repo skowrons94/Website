@@ -176,7 +176,7 @@ function BodyEn({ to, n }: { to: (p: string) => string; n: Counts }) {
           </li>
           <li>
             <span className="font-medium text-foreground">R-matrix:</span>{" "}
-            <Ext href="https://github.com/rdeboer1/AZURE2">AZURE2</Ext> (R. E. Azuma <i>et al.</i>, Phys. Rev. C 81,
+            <Ext href="https://github.com/AZURE2DEV/AZURE2">AZURE2</Ext> (R. E. Azuma <i>et al.</i>, Phys. Rev. C 81,
             045805 (2010)), the code I maintain, runs every evaluation.
           </li>
           <li>
@@ -313,7 +313,7 @@ function BodyIt({ to, n }: { to: (p: string) => string; n: Counts }) {
           </li>
           <li>
             <span className="font-medium text-foreground">R-matrix:</span>{" "}
-            <Ext href="https://github.com/rdeboer1/AZURE2">AZURE2</Ext> (R. E. Azuma <i>et al.</i>, Phys. Rev. C 81,
+            <Ext href="https://github.com/AZURE2DEV/AZURE2">AZURE2</Ext> (R. E. Azuma <i>et al.</i>, Phys. Rev. C 81,
             045805 (2010)), il codice di cui sono responsabile, esegue ogni valutazione.
           </li>
           <li>

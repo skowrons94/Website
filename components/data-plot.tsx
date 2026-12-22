@@ -26,6 +26,7 @@ import {
   energyText,
   hasRutherford,
   isScattering,
+  axisFamily,
   pickUnit,
   plotCsv,
   pooledChi2,
@@ -300,7 +301,7 @@ export function DataPlot({
   }, [selectionKey, quantity])
 
   // One unit per kind of quantity (keV b, b vs μb …).
-  const kindOf = (s: DataSegment) => `${quantityFor(s, quantity)}|${s.observable.startsWith("differential") ? "d" : "i"}|${xKind(s)}`
+  const kindOf = (s: DataSegment) => `${quantityFor(s, quantity)}|${axisFamily(s.observable)}|${xKind(s)}`
   const units = useMemo(() => {
     const values = new Map<string, number[]>()
     for (const s of chosen) {

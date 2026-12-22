@@ -1,3 +1,4 @@
+import { evaluationName } from "@/lib/evaluation-name"
 import "@/components/math-styles"
 import fs from "node:fs"
 import { ratesHrefFor } from "@/lib/rates/catalog"
@@ -116,12 +117,12 @@ function Facts({ reaction: r, lang }: { reaction: Reaction; lang: Lang }) {
                 <dd key={ev} className="mt-1">
                   <Link prefetch={false} href={localePath(lang, `/evaluations/${ev}?tab=plot`)} className="font-medium text-link underline-offset-4 hover:underline">
                     {otherReaction(ev, r.label) ? (
-                      <Sci>{t.relatedEvaluation(otherReaction(ev, r.label)!, supCode(ev))}</Sci>
+                      <Sci>{t.relatedEvaluation(otherReaction(ev, r.label)!, evaluationName(ev))}</Sci>
                     ) : (
                       <>
                         {t.plotData}
                         {" · "}
-                        <Sci>{supCode(ev)}</Sci>
+                        <Sci>{evaluationName(ev)}</Sci>
                       </>
                     )}{" "}
                     →
@@ -317,11 +318,6 @@ function ThermalPlain({ thermal, lang }: { thermal: Reaction["thermal"]; lang: L
     return lo === hi ? f(lo) : `${f(lo)}–${f(hi)}`
   }
   return <span className="text-[0.9375rem] font-medium">{t.thermalPlain(span(kTs), span(mks))}</span>
-}
-
-/** An evaluation id, `13N` → `¹³N`. */
-function supCode(id: string): string {
-  return id.replace(/^(\d+)/, (m) => m.split("").map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]).join(""))
 }
 
 /** `14N` → `¹⁴N`, for the facts box; leaves anything else as it is. */
@@ -535,22 +531,22 @@ export async function ReactionPage({ id, lang }: { id: string; lang: Lang }) {
               href={to(`/evaluations/${ev}?tab=plot`)}
               aria-label={
                 otherReaction(ev, r.label)
-                  ? t.relatedEvaluationAria(otherReaction(ev, r.label)!, supCode(ev))
-                  : t.plotDataOf(supCode(ev))
+                  ? t.relatedEvaluationAria(otherReaction(ev, r.label)!, evaluationName(ev))
+                  : t.plotDataOf(evaluationName(ev))
               }
               className="group inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-sm font-medium text-link transition-colors hover:border-foreground/30"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span>
                 {otherReaction(ev, r.label) ? (
-                  <Sci>{t.relatedEvaluation(otherReaction(ev, r.label)!, supCode(ev))}</Sci>
+                  <Sci>{t.relatedEvaluation(otherReaction(ev, r.label)!, evaluationName(ev))}</Sci>
                 ) : (
                   t.plotData
                 )}
                 {r.rmatrix.length > 1 && !otherReaction(ev, r.label) && (
                   <>
                     {" · "}
-                    <Sci>{supCode(ev)}</Sci>
+                    <Sci>{evaluationName(ev)}</Sci>
                   </>
                 )}
               </span>
@@ -811,7 +807,7 @@ export async function ReactionPage({ id, lang }: { id: string; lang: Lang }) {
                       <li key={ev.id} className="flex flex-wrap items-baseline gap-x-2">
                         <Link prefetch={false} href={to(`/evaluations/${ev.id}`)} className="font-medium text-link hover:underline">
                           {(() => {
-                            const nuclide = ev.id.replace(/^(\d+)/, (m) => m.split("").map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]).join(""))
+                            const nuclide = evaluationName(ev.id)
                             return (
                               <>
                                 {lang === "it" ? beforeNuclide(t.openEvaluation[0], nuclide) : t.openEvaluation[0]}

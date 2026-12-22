@@ -90,12 +90,11 @@ WebAssembly engine reads 90 of ²⁴Mg's parameters back a few ulps (up to
 Now ²⁴Mg's data, curves and extrapolations come in 0.1–0.2 s each.
 
 Building the derived models also leaves AZURE2's external-capture integrals of
-their grids (`datamodel/`, `fine/`, `extrapolations/`), which ship with the
+their grids (`fine/`, `extrapolations/`), which ship with the
 evaluation, so the engine in the page reads them rather than recalculating
 them. What the page never reads is left out of `evaluations/<id>.zip`
-(`assemble.py`): AZURE2's `checks/` (shipped as empty directories), the
-evaluation's own extrapolation integrals when a derived model calculates the
-extrapolations, and `initial.json` — the scheme, data and smooth curves at the
+(`assemble.py`): AZURE2's `checks/` (shipped as empty directories) and
+`initial.json` — the scheme, data and smooth curves at the
 shipped parameters with the server's typical timings (`server/app/initial.py`),
 which is published next to the zip as `evaluations/<id>/initial.json` for the
 page to fetch before the worker has even started. ⁷Be's zip went from 9.5 to
@@ -106,45 +105,12 @@ worker: the data model as soon as the session opens, the smooth curves' and
 the extrapolations' as soon as their workers have started. After an edit the
 previous smooth curve stays up, faded, until the new one is calculated.
 
-**Numbers.** The WebAssembly engine and the native one agree to better than
-10⁻⁶ (relative) on ¹³N, ¹⁴N, ²¹Na, ²³Na and ²⁴Mg. On ⁷Be, ⁸Be and ¹⁷F they
-differ by up to 10⁻⁴–2·10⁻³ at some points; see the note below. Results at
-the shipped parameters are the native ones in both builds.
-
-### Why ⁷Be, ⁸Be and ¹⁷F differ
-
-The difference comes from AZURE2, not from WebAssembly. AZURE2 takes the energy
-derivative of the shift function, dS/dE, by finite differences:
-
-- in `CoulFunc::PEShift_dE` (open channels) with an absolute step of 10⁻⁶ MeV;
-- in `ShftFunc` (bound channels) as a derivative of a derivative, with steps of
-  10⁻⁴ fm and 10⁻⁶ MeV.
-
-The Coulomb functions it differentiates are accurate to about 10⁻¹⁰ (the
-Bulirsch–Stoer tolerance in `cwfcomp`). Divided by 10⁻⁶, that error becomes
-about 10⁻⁴ in dS/dE, and its pattern differs between any two maths libraries.
-
-Some examples, compared with mpmath:
-
-| quantity | native | WebAssembly | mpmath |
-|---|---|---|---|
-| ⁸Be, l = 0 at 40.09 MeV: dS/dE | 4.42·10⁻⁴ | 2.42·10⁻⁴ | 2.609·10⁻⁴ |
-| ¹⁷F ground state, l = 2: dS/dE | 0.237646 | 0.237399 | 0.2376758 |
-| ²¹Na subthreshold state, l = 0: dS/dE | 0.4477 | — | 0.40421 |
-
-The error enters wherever widths are converted to reduced widths, so the
-results inherit it.
-
-A three-file patch fixes this (`azure2/shift-derivative.patch`):
-
-- five-point derivatives with relative steps;
-- the Whittaker-function log-derivative from its closed form.
-
-With it, the two builds agree to better than 10⁻⁸ on every evaluation, and
-dS/dE matches mpmath to 10⁻¹¹. It also changes the native results, by up to 5%
-(²¹Na) and 0.6% (¹⁷F). It belongs upstream in AZURE2, followed by a re-check of
-the published fits; it is not applied here, so that the site keeps running the
-pinned AZURE2.
+**Numbers.** The WebAssembly engine and the native one agree to 10⁻⁹
+(relative) or better on the evaluations compared (⁸Be, ¹³N and ¹⁷F: data and
+extrapolations, at the shipped parameters and with all of them scaled by 1.01).
+AZURE2 revisions before pyazr 3 took the energy derivative of the shift
+function by finite differences, and the two builds then differed by up to
+2·10⁻³. Results at the shipped parameters are the native ones in both builds.
 
 ## Building locally
 

@@ -10,15 +10,8 @@ none                                                                            
 none                                                                                                #Coulomb Amplitudes Check
 none                                                                                                #Reaction Pathway Check
 none                                                                                                #Angular Distributions Check
+format=3
 </config>
-<potential>
-useHybridPotential=0
-useAdaptiveGrid=1
-potentialType=0
-V0=150
-R=3.6
-a=0.6
-</potential>
 <levels>
    0   -1      13.7776    0    1    2    2    2    1    1    0             15353.7  0.5    1  1.5    1            0 1.00783 22.9898    1   11      13.9336      11.6927    0    0          0.0     0       5            0            0       0
    0   -1      13.7776    0    1    5    6    6    1    1    1          0.00698303  0.5    1  2.5    1        0.441 1.00783 22.9898    1   11      13.9336      11.6927    0    0          0.0     0       5            0            0       0
@@ -822,24 +815,82 @@ a=0.6
    5    1      14.3217    0    1    6    4    8   68    1    1             97.7376    0    1    2    1      1.63367  4.0026 19.9924    2   10      13.9336      9.31656    0    0          0.0     0       5            0            0       0
 
 </levels>
-<segmentsData>
-1              2              2              0              6              0              180            1              0.899264       1              0              0.000191106    0              0               data/Vanhoy_F0918002.dat 0 0
-1              2              2              0              3.35           0              180            1              1.09226        1              1              -0.00316592    0              0               data/Cruz.dat 0 0
-1              2              2              3.6            6              0              180            1              1.03261        1              5              -4.14041e-05   0              0               data/Cruz.dat 0 0
-1              2              2              0              4.2            0              180            1              1.14228        1              5              -0.00226195    0              0               data/Caciolli_D0458001.dat 0 0
-</segmentsData>
-<segmentsTest>
-1              2              2              1              6              0.001          165            165            0              1 0
-1              2              2              1              6              0.001          155            155            0              1 0
-1              2              2              1              6              0.001          150            150            0              1 0
-</segmentsTest>
-<targetInt>
-0              "1"            20             1              0.0004         0              0               "" 0               0              0               0               "" 0               0 0.04 5 50
-0              "2,3"          20             1              0.0025         0              0               "" 0               0              0               0               "" 0               0 0.04 5 50
-0              "3"            20             1              0.003          0              0               "" 0               0              0               0               "" 0               0 0.04 5 50
-0              "2"            20             0              0              1              8.7e+17         "(0.5*((a0*x^a1+a2*x^a3)*(a4/x^a5*ln(a6/x+a7*x)))/((a4/x^a5*ln(a6/x+a7*x))+(a0*x^a1+a2*x^a3))+0.5*((a8*x^a9+a10*x^a11)*(a12/x^a13*ln(a14/x+a15*x)))/((a12/x^a13*ln(a14/x+a15*x))+(a8*x^a9+a10*x^a11)))/1e+21" 16 2.15352 0.00440847 2.30923 0.606001 1332.24 0.943478 735.116 0.0577231 0.690408 0.00462723 0.326749 1.1052 1301.9 0.943525 0 47.0373               0              0               0               "" 0               0 0.04 5 50
-0              "4"            20             0              0              1              1e+18           "(0.5*((a0*x^a1+a2*x^a3)*(a4/x^a5*ln(a6/x+a7*x)))/((a4/x^a5*ln(a6/x+a7*x))+(a0*x^a1+a2*x^a3))+0.5*((a8*x^a9+a10*x^a11)*(a12/x^a13*ln(a14/x+a15*x)))/((a12/x^a13*ln(a14/x+a15*x))+(a8*x^a9+a10*x^a11)))/1e+21" 16 2.15352 0.00440847 2.30923 0.606001 1332.24 0.943478 735.116 0.0577231 1.99798 0.00429503 3.23907 0.593111 4645.72 0.947444 640.841 0.0096946               0              0               0               "" 0               0 0.04 5 50
-</targetInt>
+<data>
+# <segmentsData> line 1
+dataset Vanhoy_F0918002
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/Vanhoy_F0918002.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 6 MeV
+    angle_window   0 180 deg
+    norm           0.899264 fit
+    shift          offset 0.000191106 MeV fixed
+
+# <segmentsData> line 2
+dataset Cruz
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/Cruz.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 3.35 MeV
+    angle_window   0 180 deg
+    norm           1.09226 fit prior 1.09226 1%
+    shift          offset -0.00316592 MeV fixed
+
+# <segmentsData> line 3
+dataset Cruz_2
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/Cruz.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  3.6 6 MeV
+    angle_window   0 180 deg
+    norm           1.03261 fit prior 1.03261 5%
+    shift          offset -4.14041e-05 MeV fixed
+
+# <segmentsData> line 4
+dataset Caciolli_D0458001
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/Caciolli_D0458001.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 4.2 MeV
+    angle_window   0 180 deg
+    norm           1.14228 fit prior 1.14228 5%
+    shift          offset -0.00226195 MeV fixed
+</data>
+<extrapolations>
+# <segmentsTest> line 1
+extrapolation x1
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    energies       range 1 6 MeV lab step 0.001
+    angles         list 165 deg lab
+
+# <segmentsTest> line 2
+extrapolation x2
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    energies       range 1 6 MeV lab step 0.001
+    angles         list 155 deg lab
+
+# <segmentsTest> line 3
+extrapolation x3
+    reaction       23Na(p,p)23Na
+    quantity       dsigma_domega
+    unit           b/sr
+    energies       range 1 6 MeV lab step 0.001
+    angles         list 150 deg lab
+</extrapolations>
+<targets>
+</targets>
 <parameterSettings>
 # Fitting parameter settings (only non-fixed parameters shown)
 # Format: name value lower_limit upper_limit error fit_error nuisance category minuit_index
@@ -1027,29 +1078,12 @@ Level 67 Channel 720 Width (eV) 3521.45 0 0 0.84722 0 0 level 180
 Level 67 Channel 726 Width (eV) 65558.6 0 0 3487.18 0 0 level 181
 Level 68 Energy (MeV) 14.3217 0 0 0.01 0 0 level 182
 Level 68 Channel 728 Width (eV) 195.005 0 0 94.4868 0 0 level 183
-segment_1_norm 0.899264 0 0 0 0 1 norm 184
-segment_2_norm 1.09226 0 0 1 0 1 norm 185
-segment_3_norm 1.03261 0 0 5 0 1 norm 186
-segment_4_norm 1.14228 0 0 5 0 1 norm 187
-segment_1_energy_shift 0.000191106 0 0 0 0 0 shift 188
-segment_2_energy_shift -0.00316592 0 0 0 0 0 shift 189
-segment_3_energy_shift -4.14041e-05 0 0 0 0 0 shift 190
-segment_4_energy_shift -0.00226195 0 0 0 0 0 shift 191
+Vanhoy_F0918002.norm 0.899264 0 0 0 0 1 norm 184
+Cruz.norm 1.09226 0 0 1 0 1 norm 185
+Cruz_2.norm 1.03261 0 0 5 0 1 norm 186
+Caciolli_D0458001.norm 1.14228 0 0 5 0 1 norm 187
+Vanhoy_F0918002.shift.offset 0.000191106 0 0 0 0 0 shift 188
+Cruz.shift.offset -0.00316592 0 0 0 0 0 shift 189
+Cruz_2.shift.offset -4.14041e-05 0 0 0 0 0 shift 190
+Caciolli_D0458001.shift.offset -0.00226195 0 0 0 0 0 shift 191
 </parameterSettings>
-<lastRun>
-9993
-"output/param.sav"
-""
-0 0
-0 ""
--1. -1. -1.
-</lastRun>
-<mcmc>
-nwalkers 50
-nsteps 10000
-chainspread 5
-nthreads 4
-usereducedwidths 0
-<parameters>
-</parameters>
-</mcmc>

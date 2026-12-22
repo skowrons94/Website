@@ -58,6 +58,8 @@ const en = {
     paper: "Paper",
     unpublished: "Not yet published",
     noReference: "Not yet published",
+    reconstructedFrom: "Rebuilt from the tables of",
+    citeReconstruction: "This model rebuilds the fit of another paper from its printed tables. Please cite that paper:",
     allEvaluations: "All evaluations",
     headerEyebrow: "R-matrix evaluation · AZURE2",
     authors: "Authors",
@@ -78,7 +80,8 @@ const en = {
         "phase-shift": ["phase shift", "phase shifts"],
         "angle-integrated-E1": ["E1 cross section", "E1 cross sections"],
         "angle-integrated-E2": ["E2 cross section", "E2 cross sections"],
-        "analyzing-power": ["analyzing power", "analyzing powers"],
+        "analyzing-power": ["analysing power", "analysing powers"],
+        ratio: ["ratio of cross sections", "ratios of cross sections"],
       }
       const [one, many] = names[code] ?? [code, code]
       return `${n} ${n === 1 ? one : many}`
@@ -255,6 +258,7 @@ const en = {
     chi2Explain:
       "χ² is the data term at the shipped parameters and normalizations, computed exactly as AZURE2 does (the normalization scales data and error together). Large values are reported as they are.",
     penaltyText: (v: string) => ` AZURE2's normalization prior adds ${v}.`,
+    correlatedText: " † The points of these data sets have correlated errors: χ² uses their covariance matrix, and each set shows its share of it.",
     normSummary: (free: number, constrained: number, fixed: number) =>
       `Normalizations: ${free} free in the fit (${constrained} with a stated systematic uncertainty, ${free - constrained} unconstrained), ${fixed} fixed.`,
     normFixed: "fixed",
@@ -548,6 +552,8 @@ const it: EvalDictionary = {
     paper: "Articolo",
     unpublished: "Non ancora pubblicata",
     noReference: "Non ancora pubblicata",
+    reconstructedFrom: "Ricostruito dalle tabelle di",
+    citeReconstruction: "Questo modello ricostruisce il fit di un altro articolo dalle sue tabelle stampate. Cita quell'articolo:",
     allEvaluations: "Tutte le valutazioni",
     headerEyebrow: "Valutazione R-matrix · AZURE2",
     authors: "Autori",
@@ -569,6 +575,7 @@ const it: EvalDictionary = {
         "angle-integrated-E1": ["sezione d'urto E1", "sezioni d'urto E1"],
         "angle-integrated-E2": ["sezione d'urto E2", "sezioni d'urto E2"],
         "analyzing-power": ["potere di analisi", "poteri di analisi"],
+        ratio: ["rapporto tra sezioni d'urto", "rapporti tra sezioni d'urto"],
       }
       const [one, many] = names[code] ?? [code, code]
       return `${n} ${n === 1 ? one : many}`
@@ -745,6 +752,7 @@ const it: EvalDictionary = {
     chi2Explain:
       "Il χ² è il contributo dei dati, calcolato con i parametri e le normalizzazioni del modello pubblicato come fa AZURE2 (la normalizzazione scala insieme dati ed errori). I valori grandi sono riportati così come sono.",
     penaltyText: (v: string) => ` Il vincolo di AZURE2 sulle normalizzazioni aggiunge ${v}.`,
+    correlatedText: " † I punti di questi insiemi di dati hanno errori correlati: il χ² usa la loro matrice di covarianza, e ogni insieme mostra la sua parte.",
     normSummary: (free: number, constrained: number, fixed: number) =>
       `Normalizzazioni: ${free} libere nel fit (${constrained} con un'incertezza sistematica dichiarata, ${free - constrained} senza vincolo), ${fixed} fisse.`,
     normFixed: "fissa",

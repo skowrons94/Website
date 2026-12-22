@@ -1,4 +1,5 @@
 // --- lit --- /atlas/open-questions: the debates of the field, from content/atlas/debates.yaml
+import { evaluationName } from "@/lib/evaluation-name"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, CircleHelp } from "lucide-react"
@@ -18,7 +19,6 @@ export const openQuestionsMetadata = (lang: Lang): Metadata =>
   pageMetadata(dict(lang).openQuestions.meta, dict(lang).openQuestions.description, lang)
 
 /** "15O" → "¹⁵O", for the names of the R-matrix evaluations. */
-const supCode = (id: string) => id.replace(/^(\d+)/, (m) => m.split("").map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]).join(""))
 
 /** "Open" or "Converging", as a small badge. */
 export function DebateStatus({ status, lang }: { status: Debate["status"]; lang: Lang }) {
@@ -76,7 +76,7 @@ function ExploreLinks({ debate: d, lang }: { debate: Debate; lang: Lang }) {
   for (const h of rates) links.push({ key: `rates-${h}`, href: to(h), label: t.ratesLink })
   const evaluations = [...new Set(reactions.flatMap((r) => r.rmatrix))]
   for (const ev of evaluations) {
-    links.push({ key: `ev-${ev}`, href: to(`/evaluations/${ev}`), label: <>{t.evaluationLink} · <Sci>{supCode(ev)}</Sci></> })
+    links.push({ key: `ev-${ev}`, href: to(`/evaluations/${ev}`), label: <>{t.evaluationLink} · <Sci>{evaluationName(ev)}</Sci></> })
   }
   if (links.length === 0) return null
   return (

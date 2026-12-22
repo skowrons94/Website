@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """Add an R-matrix evaluation to the site from an AZURE2 .azr file.
 
-    make add-evaluation ID=12C AZR=~/azure/12C/12C.azr [DATA=~/azure/12C/data]
-    npm run eval:new -- 12C ~/azure/12C/12C.azr [--data ~/azure/12C/data]
-    python3 scripts/add-evaluation.py 12C ~/azure/12C/12C.azr [--data DIR]
+    make add-evaluation ID=12C AZR=~/azure/12C/12C.azr [PARAMS=~/azure/12C/param.sav] [DATA=~/azure/12C/data]
+    npm run eval:new -- 12C ~/azure/12C/12C.azr [--params param.sav] [--data ~/azure/12C/data]
+    python3 scripts/add-evaluation.py 12C ~/azure/12C/12C.azr [--params FILE] [--data DIR]
 
 It creates server/evaluations/<ID>/ with
 
-* <ID>.azr -- your file, with every path made relative (data/x.dat, output/,
-  checks/), so it works on the server and in the browser as on your machine;
-* data/ -- every data file the model reads, found where the .azr says, or in
-  --data, or next to the .azr;
-* output/intEC.dat, output/intEC.extrap -- AZURE2's external-capture
-  integrals from your run, when there are any (they are slow to recompute),
-  each with its .sig, the record of what it was computed for (AZURE2
-  recomputes a file that has none, or one whose .sig another AZURE2 build
-  wrote: a .sig from stock AZURE2 never matches for a total capture over
-  several capture pairs, see deploy/azure2-patches);
+* <ID>.azr -- your project, converted to AZURE2's format 3 when it is older,
+  with every path made relative (data/x.dat, output/, checks/), so it works on
+  the server and in the browser as on your machine, and with the parameters of
+  --params (the param.sav or .par of the fit) written into it: the site keeps
+  one file per model.  --set use_park=true (transform=false, ...) records a run
+  option of the fit in the file's <config>;
+* data/ -- every file the model reads (data, covariances in data/cov/), found
+  where the .azr says, or in --data, or next to the .azr;
+* output/intEC.dat -- the external-capture integrals, calculated here (they
+  are slow, and the server then reads them);
 * info.json -- filled in as far as the file allows (reactions, a label for
   every data file, the atlas pages that match), with TODO where only you
   know the answer;
@@ -24,8 +24,9 @@ It creates server/evaluations/<ID>/ with
 then checks the result and prints what is left to do.  Nothing outside that
 directory is changed.
 
-Only files the .azr names (its segments' data files, and the external-capture
-integrals in its output directory) are copied, and only from inside the
+Needs pyazr, at the revision deploy/Dockerfile.azure2 pins.
+
+Only files the .azr names (its data and covariance files) are copied, and only from inside the
 .azr's own directory tree or a --data directory you name: a path in the .azr
 that leads elsewhere (/etc/passwd, ../../.ssh/id_rsa, a symlink pointing
 out) is refused, so a collaborator's .azr cannot get a private file
@@ -39,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "server"))
@@ -104,47 +106,107 @@ def safe_name(base, path):
     return base
 
 
+def format3(azr):
+    """The project's text in AZURE2's format 3, converted when it is older."""
+    with open(azr, encoding="utf-8", errors="surrogateescape") as f:
+        text = f.read()
+    if check.is_format3(text):
+        return text
+    import pyazr
+    with tempfile.TemporaryDirectory() as tmp:
+        new = os.path.join(tmp, "converted.azr")
+        report = os.path.join(tmp, "report.json")
+        try:
+            pyazr.convert_azr(azr, new, report=report)
+        except (RuntimeError, ValueError, OSError) as err:
+            raise Failure(f"AZURE2 cannot convert {azr} to format 3: {err}")
+        with open(new, encoding="utf-8", errors="surrogateescape") as f:
+            say("  converted to format 3")
+            return f.read()
+
+
+# What each kind of file is kept as.
+FOLDERS = {"data": "data", "grid": "data", "covariance": "data/cov"}
+
+
 def rewrite(text, azr_dir, data_dirs, dest):
-    """The .azr text with relative paths; copies the data files into dest/data."""
+    """The .azr text with relative paths; copies the files it names into
+    dest/data."""
     roots = allowed_roots(azr_dir, data_dirs)
     lines = text.split("\n")
-    copied = {}         # basename -> source
+    copied = {}         # new path -> source
+    renamed = {}        # path as written -> new path
     missing = []
-    output_dir = None
     for number, kind, path in list(check.azr_paths(text)):
         i = number - 1
         if kind in ("output", "checks"):
-            if kind == "output":
-                expanded = os.path.expanduser(path)
-                output_dir = expanded if os.path.isabs(expanded) else os.path.join(azr_dir, expanded)
             lines[i] = lines[i].replace(path, f"{kind}/", 1) if path else f"{kind}/" + lines[i]
-        elif kind == "data":
-            source = resolve(path, azr_dir, data_dirs, roots)
-            base = safe_name(os.path.basename(path.replace("\\", "/")), path)
-            if source is None:
-                if path not in missing:
-                    missing.append(path)
-                continue
-            if base in copied and os.path.realpath(copied[base]) != os.path.realpath(source):
-                raise Failure(f"two different data files are both called {base} "
-                              f"({copied[base]} and {source}); rename one in AZURE2 first")
-            copied[base] = source
-            lines[i] = re.sub(r"(?<!\S)" + re.escape(path) + r"(?!\S)", f"data/{base}", lines[i], count=1)
-        elif kind == "lastrun" and check.is_absolute(path):
-            lines[i] = lines[i].replace(f'"{path}"', f'"output/{os.path.basename(path)}"', 1)
+            continue
+        source = resolve(path, azr_dir, data_dirs, roots)
+        base = safe_name(os.path.basename(path.replace("\\", "/")), path)
+        if source is None:
+            if path not in missing:
+                missing.append(path)
+            continue
+        new = f"{FOLDERS[kind]}/{base}"
+        if new in copied and os.path.realpath(copied[new]) != os.path.realpath(source):
+            raise Failure(f"two different files are both called {base} "
+                          f"({copied[new]} and {source}); rename one in AZURE2 first")
+        copied[new], renamed[path] = source, new
+        lines[i] = lines[i].replace(path, new, 1)
     if missing:
         where = ", ".join([azr_dir] + data_dirs)
-        raise Failure("these data files are not where the .azr says, nor in " + where + ":\n  "
+        raise Failure("these files are not where the .azr says, nor in " + where + ":\n  "
                       + "\n  ".join(missing)
                       + "\nPass the directory that holds them with DATA=... (or --data).")
-    os.makedirs(os.path.join(dest, "data"), exist_ok=True)
-    for base, source in copied.items():
+    for new, source in copied.items():
         real = os.path.realpath(source)
         if not inside(real, roots):           # changed since it was resolved
             raise Failure(f"{source} now leads outside the .azr's directory; refusing to copy it")
-        shutil.copy2(real, os.path.join(dest, "data", base))
-        say(f"  {real} -> data/{base}")
-    return "\n".join(lines), copied, output_dir
+        target = os.path.join(dest, new)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if new.startswith("data/cov/"):
+            # It names the data files its rows belong to, as the .azr does.
+            with open(real, encoding="utf-8") as f:
+                content = f.read()
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(re.sub(r"^(file\s+)(\S+)", lambda m: m.group(1) + renamed.get(
+                    m.group(2), m.group(2)), content, flags=re.M))
+        else:
+            shutil.copy2(real, target)
+        say(f"  {real} -> {new}")
+    return "\n".join(lines), copied
+
+
+def finish_model(azr, params, options):
+    """Write the run options and the fitted parameters into the project, then
+    calculate it once: ``(χ² at its parameters, points)``.  The external-
+    capture integrals this takes are left in output/."""
+    import pyazr
+    directory = os.path.dirname(azr)
+    if options:
+        project = pyazr.Project.open(azr)
+        project.set_config(**options)
+        project.save()
+    os.makedirs(os.path.join(directory, "output"), exist_ok=True)
+    kwargs = {"cwd": directory, "use_coulomb_table": False}
+    if params:
+        session = pyazr.Session(azr, parameter_file=params, **kwargs)
+        baked = f"{azr[:-4]}.baked.azr"
+        try:
+            session.save_fit(baked, param_sav=False)
+            os.replace(baked, azr)
+        finally:
+            session.close()
+            if os.path.exists(baked):
+                os.remove(baked)
+        say(f"  {os.path.basename(params)} written into {os.path.basename(azr)}")
+    session = pyazr.Session(azr, **kwargs)
+    try:
+        result = session.evaluate()
+        return float(result.objective), sum(d.n for d in result.data)
+    finally:
+        session.close()
 
 
 def derived(dest):
@@ -173,7 +235,7 @@ def atlas_id(reaction):
     return f"{target.translate(SUP)}-{tag}-{product.translate(SUP)}"
 
 
-def info_template(eid, reactions, files, title):
+def info_template(reactions, files, title):
     from app.evaluations import dataset_label
     atlas = [a for a in (atlas_id(r) for r in reactions)
              if a and os.path.isfile(os.path.join(ATLAS, f"{a}.yaml"))]
@@ -225,6 +287,13 @@ def main(argv=None):
     parser.add_argument("--data", action="append", default=[],
                         help="a directory holding the data files (repeatable); by default they are "
                              "looked for where the .azr says, then next to it and in its data/")
+    parser.add_argument("--params", help="the parameter file of the fit (param.sav, .par), "
+                        "written into the project; by default the project's own values are the fit")
+    parser.add_argument("--set", action="append", default=[], metavar="OPTION=VALUE",
+                        help="a run option of the fit, kept in the project's <config> "
+                             "(use_park=true, transform=false; repeatable)")
+    parser.add_argument("--source", help="where the project comes from, noted in info.json "
+                        "(provenance)")
     parser.add_argument("--root", default=ROOT, help=argparse.SUPPRESS)
     parser.add_argument("--force", action="store_true",
                         help="replace an existing evaluation of that id (its info.json is kept)")
@@ -247,68 +316,61 @@ def main(argv=None):
         raise Failure(f"server/evaluations/{existing[0]} already exists. Pick another id "
                       f"(a second evaluation of the same nucleus: {eid}-2025, say), or pass "
                       "--force (FORCE=1 with make) to replace its model and data, keeping its info.json")
-    if existing and os.path.isfile(os.path.join(a.root, existing[0], "output", "FROZEN")):
-        raise Failure(f"server/evaluations/{existing[0]} has frozen external-capture integrals "
-                      "(output/FROZEN: the ones its published fit was calculated with), which "
-                      "replacing it would discard. Remove output/FROZEN first if that is meant.")
+    options = {}
+    for item in a.set:
+        name, _, value = item.partition("=")
+        if value.lower() not in ("true", "false"):
+            raise Failure(f"--set {item}: give OPTION=true or OPTION=false")
+        options[name] = value.lower() == "true"
+    params = os.path.abspath(os.path.expanduser(a.params)) if a.params else None
+    if params and not os.path.isfile(params):
+        raise Failure(f"there is no file {params}")
+    azr_dir = os.path.dirname(azr)
+    data_dirs = [os.path.abspath(os.path.expanduser(d)) for d in a.data] + [os.path.join(azr_dir, "data")]
+    say(f"Adding {eid} from {azr}")
+    text = format3(azr)
+
     if existing:
         info_path = os.path.join(a.root, existing[0], "info.json")
         if os.path.isfile(info_path):
             with open(info_path, encoding="utf-8") as f:
                 kept_info = f.read()
-        shutil.rmtree(os.path.join(a.root, existing[0]))
 
-    azr_dir = os.path.dirname(azr)
-    data_dirs = [os.path.abspath(os.path.expanduser(d)) for d in a.data] + [os.path.join(azr_dir, "data")]
-    with open(azr, encoding="utf-8", errors="replace") as f:
-        text = f.read()
-    if "<segmentsData>" not in text:
-        raise Failure(f"{azr} has no <segmentsData> block: is it an AZURE2 file?")
-
-    say(f"Adding {eid} from {azr}")
-    os.makedirs(dest)
+    # Built beside the others and put in place when it is complete, so a
+    # failure leaves the evaluation it would replace as it was.
+    work = os.path.join(a.root, f".new-{eid}")
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
     try:
-        new_text, copied, output_dir = rewrite(text, azr_dir, data_dirs, dest)
-        with open(os.path.join(dest, f"{eid}.azr"), "w", encoding="utf-8") as f:
+        new_text, copied = rewrite(text, azr_dir, data_dirs, work)
+        model = os.path.join(work, f"{eid}.azr")
+        with open(model, "w", encoding="utf-8", errors="surrogateescape") as f:
             f.write(new_text)
         say(f"  {eid}.azr (paths made relative), data/ ({len(copied)} file(s))")
-        os.makedirs(os.path.join(dest, "output"), exist_ok=True)
-        roots = allowed_roots(azr_dir, [])
-        for name in ("intEC.dat", "intEC.extrap"):
-            for src_dir in [d for d in (output_dir, os.path.join(azr_dir, "output")) if d]:
-                src = os.path.join(src_dir, name)
-                if not os.path.isfile(src):
-                    continue
-                if not inside(src, roots):
-                    say(f"  (not copying {os.path.realpath(src)}: the .azr's output directory "
-                        f"is outside {azr_dir}; AZURE2 recomputes {name} on the server)")
-                    continue
-                real = os.path.realpath(src)
-                shutil.copy2(real, os.path.join(dest, "output", name))
-                say(f"  {real} -> output/{name}")
-                # The signature AZURE2 checks the file against before reusing
-                # it (since AZURE2 886cdf7); without it the file is recomputed.
-                sig = src + ".sig"
-                if os.path.isfile(sig) and inside(sig, roots):
-                    shutil.copy2(os.path.realpath(sig), os.path.join(dest, "output", name + ".sig"))
-                    say(f"  {os.path.realpath(sig)} -> output/{name}.sig")
-                break
+        chi2, points = finish_model(model, params, options)
+        say(f"  χ² = {chi2:.6g} for {points} points (with the priors): is it your fit's?")
 
         files = check.segment_files(new_text)
         if kept_info is not None:
-            with open(os.path.join(dest, "info.json"), "w", encoding="utf-8") as f:
+            with open(os.path.join(work, "info.json"), "w", encoding="utf-8") as f:
                 f.write(kept_info)
             say("  info.json (kept from the evaluation it replaces)")
         else:
-            reactions, title = derived(dest)
-            info = info_template(eid, reactions, files, title)
-            with open(os.path.join(dest, "info.json"), "w", encoding="utf-8") as f:
+            reactions, title = derived(work)
+            info = info_template(reactions, files, title)
+            info["provenance"] = {"chi2": round(chi2, 6)}
+            if a.source:
+                info["provenance"]["source"] = a.source
+            with open(os.path.join(work, "info.json"), "w", encoding="utf-8") as f:
                 json.dump(info, f, ensure_ascii=False, indent=2)
                 f.write("\n")
             say(f"  info.json (reactions: {', '.join(reactions) or 'TODO'}; "
                 f"atlas pages: {', '.join(info.get('atlas', [])) or 'none matched'})")
+        if existing:
+            shutil.rmtree(os.path.join(a.root, existing[0]))
+        os.rename(work, dest)
     except BaseException:
-        shutil.rmtree(dest, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
         raise
 
     status = 0 if a.no_check else run_checks(eid, a.root)

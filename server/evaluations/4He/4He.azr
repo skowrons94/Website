@@ -1,0 +1,87 @@
+<config>
+true                                                                                                #Perform A-Matrix Calculation
+output/                                                                                             #Full Path to Output Directory
+checks/                                                                                             #Full Path to Checks Directory
+none                                                                                                #Compond Nucleus Check
+none                                                                                                #Boundary Condition Check
+none                                                                                                #Data Check
+none                                                                                                #Lo-Matrix and Penetrability Check
+none                                                                                                #Legendre Polynomial Check
+none                                                                                                #Coulomb Amplitudes Check
+none                                                                                                #Reaction Pathway Check
+none                                                                                                #Angular Distributions Check
+format=3
+transform=0
+</config>
+<levels>
+ 0.0    1 20.356618397077884    1    1    1    0    0    1    1    1        1.587861823  0.5    1  0.5    1        0.0 1.00866491588 3.01602931914   0   2 20.577618397077885 20.577618397077885   0   0   0.0     0      5.0          0          0    0   0   1
+ 0.0    1 20.356618397077884    1    1    2    0    0    1    1    1        1.062953525  0.5    1  0.5    1        0.0 1.00782503207 3.01604927767   1   1 20.577618397077885 19.813862834332745   0   0   0.0     0      5.0          0          0    0   0   1
+
+ 1.0    1 1020.5776183970779    1    1    1    2    0    2    1    1        12.56971794  0.5    1  0.5    1        0.0 1.00866491588 3.01602931914   0   2 20.577618397077885 20.577618397077885   0   0   0.0     0      5.0          0          0    0   0   1
+ 1.0    1 1020.5776183970779    1    1    2    2    0    2    1    1        13.89234767  0.5    1  0.5    1        0.0 1.00782503207 3.01604927767   1   1 20.577618397077885 19.813862834332745   0   0   0.0     0      5.0          0          0    0   0   1
+
+ 2.0   -1 23.187618397077884    1    1    1    2    2    3    1    1        1.706942702  0.5    1  0.5    1        0.0 1.00866491588 3.01602931914   0   2 20.577618397077885 20.577618397077885   0   0   0.0     0      5.0          0          0    0   0   1
+ 2.0   -1 23.187618397077884    1    1    2    2    2    3    1    1         1.54462276  0.5    1  0.5    1        0.0 1.00782503207 3.01604927767   1   1 20.577618397077885 19.813862834332745   0   0   0.0     0      5.0          0          0    0   0   1
+
+ 0.0   -1 21.007618397077884    1    1    1    2    2    4    1    1        1.998405914  0.5    1  0.5    1        0.0 1.00866491588 3.01602931914   0   2 20.577618397077885 20.577618397077885   0   0   0.0     0      5.0          0          0    0   0   1
+ 0.0   -1 21.007618397077884    1    1    2    2    2    4    1    1       0.3909572871  0.5    1  0.5    1        0.0 1.00782503207 3.01604927767   1   1 20.577618397077885 19.813862834332745   0   0   0.0     0      5.0          0          0    0   0   1
+
+</levels>
+<data>
+dataset Borzakov1982
+    reaction       3He(n,p)3H
+    quantity       sigma
+    unit           b
+    file           data/Borzakov1982.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+
+dataset Batchelor1955
+    reaction       3He(n,p)3H
+    quantity       sigma
+    unit           b
+    file           data/Batchelor1955.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+
+dataset Sayres1961
+    reaction       3He(n,p)3H
+    quantity       sigma
+    unit           b
+    file           data/Sayres1961.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+
+dataset Costello1970
+    reaction       3He(n,p)3H
+    quantity       sigma
+    unit           b
+    file           data/Costello1970.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+
+dataset Brune1999_t1
+    reaction       3H(p,n)3He
+    quantity       sigma
+    unit           b
+    file           data/Brune1999_t1.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+
+dataset Brune1999_t2
+    reaction       3H(p,n)3He
+    quantity       sigma
+    unit           b
+    file           data/Brune1999_t2.dat
+    columns        E_lab[MeV] _ value error
+    norm           1 fixed
+</data>
+<extrapolations>
+extrapolation sigma
+    reaction       3He(n,p)3H
+    quantity       sigma
+    unit           b
+    energies       list 0.001 0.002 0.005 0.01 0.02 0.05 0.1 0.2 0.4 0.6 0.8 1 1.2 1.4 1.6 1.8 2 2.2 2.4 2.6 2.8 3 3.2 3.4 3.6 3.8 4 4.2 4.4 4.6 4.8 5 5.2 5.4 5.6 5.8 6 6.2 6.4 6.6 6.8 7 7.2 7.4 7.6 7.8 8 8.2 8.4 8.6 8.8 9 MeV cm
+</extrapolations>
+<targets>
+</targets>

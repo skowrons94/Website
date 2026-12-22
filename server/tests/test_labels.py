@@ -4,9 +4,7 @@ Run from ``server/`` with pyazr importable::
 
     PYTHONPATH=<pyazr> python3 -m unittest discover -s tests
 
-Needs only the file parser (``pyazr.AzrModel`` and ``SegmentSet``), not the
-engine, except for the one test that opens 24Mg, which is skipped when the
-compiled module is missing.
+Needs pyazr: AZURE2's own parser reads the files.
 """
 
 import json
@@ -49,12 +47,12 @@ class LabelsFromFile(unittest.TestCase):
 
     def test_reactions_in_info_match_the_data(self):
         """info.json's reaction list must describe what the .azr fits."""
-        from pyazr.datasets import SegmentSet
+        from app import project
         for eid in sorted(os.listdir(ROOT)):
             ev = load(eid)
             if ev is None:
                 continue
-            derived = L.reactions(SegmentSet.from_file(ev.azr_path), ev.labels)
+            derived = L.reactions(project.read(ev.azr_path).datasets, ev.labels)
             with open(os.path.join(ev.path, "info.json"), encoding="utf-8") as f:
                 listed = json.load(f).get("reactions")
             if listed:
@@ -65,6 +63,8 @@ class LabelsFromFile(unittest.TestCase):
         self.assertIn("³He(α,γ)⁷Be", ev.reactions)
         self.assertIn("⁶Li(p,α)³He", ev.reactions)
         self.assertEqual(load("24Mg").reactions, ["²³Na(p,p)²³Na"])
+        self.assertEqual(load("5He").reactions, ["³H(d,n)⁴He"])
+        self.assertEqual(load("5Li").reactions, ["³He(d,p)⁴He"])
 
 
 class DatasetLabels(unittest.TestCase):
@@ -95,7 +95,7 @@ class EnginePairs(unittest.TestCase):
         import pyazr
         from app import serializers
         ev = load("24Mg")
-        azr = pyazr.azure2(ev.azr_path, cwd=ev.path)
+        azr = pyazr.Session(ev.azr_path, cwd=ev.path, use_coulomb_table=False)
         try:
             keys = {p.number: p.key for p in azr.pairs}
             self.assertNotEqual(list(keys), list(keys.values()))
@@ -103,7 +103,7 @@ class EnginePairs(unittest.TestCase):
             class Fake:
                 pairs = azr.pairs
                 scheme = azr.level_scheme
-                params = list(azr.params)
+                params = list(azr._engine.params_values())
                 is_modified = False
             out = serializers.scheme_to_dict(Fake, ev.labels)
             pairs = {p["number"]: p for p in out["pairs"]}

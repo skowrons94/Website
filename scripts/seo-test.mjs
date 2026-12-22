@@ -321,8 +321,13 @@ for (const lang of ["en", "it"]) {
   ok(near(x2.sigma_b * 1e12, 0.23, 0.005), at, `σ(70 keV) ${x2.sigma_b} b`)
   // Exercise 3 quotes the shipped 13N model: its 1/2⁺ level and the proton threshold.
   const azr = fs.readFileSync("server/evaluations/13N/13N.azr", "utf8")
-  const row = azr.split("\n").map((l) => l.trim().split(/\s+/)).find((f) => f[0] === "0.5" && f[1] === "1" && Math.abs(Number(f[2]) - THIRTEEN_N.level.Ex_MeV) < 1e-6 && f[5] === "1")
-  ok(Boolean(row) && Number(row[11]) === THIRTEEN_N.level.gammaP_keV * 1000, at, "13N.azr no longer has the 1/2⁺ level at 2.3682 MeV with Γp = 34 keV: rerun scripts/exercises/thirteen-n.py and update THIRTEEN_N")
+  // <levels> rows: J, π, E_x, …, channel's pair (5), …, width in eV (11), …, separation energy (21).
+  const row = azr
+    .slice(azr.indexOf("<levels>"), azr.indexOf("</levels>"))
+    .split("\n")
+    .map((l) => l.trim().split(/\s+/))
+    .find((f) => f[0] === "0.5" && f[1] === "1" && near(Number(f[2]), THIRTEEN_N.level.Ex_MeV, 1e-4) && f[5] === "1")
+  ok(Boolean(row) && near(Number(row[11]) / 1000, THIRTEEN_N.level.gammaP_keV, 0.05), at, "13N.azr no longer has the 1/2⁺ level and the Γp that THIRTEEN_N gives: rerun scripts/exercises/thirteen-n.py and update it")
   if (row) ok(near((Number(row[2]) - Number(row[21])) * 1000, THIRTEEN_N.level.ER_keV, 0.5), at, `E_R = E_x − S_p is ${(Number(row[2]) - Number(row[21])) * 1000} keV, not ${THIRTEEN_N.level.ER_keV}`)
   // The laboratory exercises (lib/exercises-lab.ts) against the hand-worked solutions.
   const r = resonanceExercise()

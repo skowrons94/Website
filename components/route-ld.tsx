@@ -1,6 +1,6 @@
 import { PageLd } from "@/components/json-ld"
 import { curiosityMetadata } from "@/components/pages/rates-curiosities"
-import { nuclideOf } from "@/components/evaluation-header"
+import { evaluationName } from "@/lib/evaluation-name"
 import { evaluationIds } from "@/lib/evaluation-meta"
 import { dict, type Lang } from "@/lib/i18n"
 import { evaluationsCatalogLd } from "@/lib/structured-data"
@@ -27,7 +27,7 @@ export function RouteLd({ lang, page, id }: { lang: Lang; page: "rates" | "rates
     }
     case "evaluations": {
       const t = dict(lang)
-      const items = evaluationIds().map((e) => ({ id: e, title: nuclideOf(e) }))
+      const items = evaluationIds().map((e) => ({ id: e, title: evaluationName(e) }))
       return <PageLd lang={lang} trail={[{ name: t.nav.evaluations, path: "/evaluations" }]} nodes={[evaluationsCatalogLd(items, lang)]} />
     }
   }

@@ -6,8 +6,8 @@ lib/exercises.ts) against a running evaluations API.
     python3 scripts/exercises/thirteen-n.py http://localhost:5001
 
 Opens a session on the 13N evaluation, reads the χ² and the S-factor at the
-shipped parameters, sets the proton width of the 1/2+ level at 2.3682 MeV
-(free parameter 2) to 40 keV, reads them again, then moves the level energy
+shipped parameters, sets the proton width of the 1/2+ level at 2.3681 MeV
+(free parameter 2) to 42 keV, reads them again, then moves the level energy
 (free parameter 1) by +5 keV instead, and closes the session. Prints what
 THIRTEEN_N should hold. Standard library only.
 """
@@ -54,8 +54,12 @@ def summary(sid, answer):
     E, S = capture["sfactor_energies"], capture["calculated_sfactor"]
     k = max(range(len(S)), key=lambda i: S[i])
     half = S[k] / 2
-    lo = next(E[i] for i in range(k, -1, -1) if S[i] < half)
-    hi = next(E[i] for i in range(k, len(S)) if S[i] < half)
+    # Where the curve crosses half its maximum, between grid points a few keV
+    # apart: good to about 1 keV (THIRTEEN_N has the value of a finer grid).
+    i = next(i for i in range(k, -1, -1) if S[i] < half)
+    lo = E[i] + (half - S[i]) / (S[i + 1] - S[i]) * (E[i + 1] - E[i])
+    i = next(i for i in range(k, len(S)) if S[i] < half)
+    hi = E[i] - (half - S[i]) / (S[i - 1] - S[i]) * (E[i] - E[i - 1])
     ex = call("GET", f"/sessions/{sid}/extrapolations")[0]
     return {
         "chi2_all": chi2(data),
@@ -70,12 +74,12 @@ def summary(sid, answer):
 opened = call("POST", "/evaluations/13N/open")
 sid = opened["session_id"]
 try:
-    level = next(l for l in opened["scheme"]["levels"] if l["jpi"] == "1/2+" and abs(l["energy"] - 2.3682) < 1e-3)
+    level = next(l for l in opened["scheme"]["levels"] if l["jpi"] == "1/2+" and abs(l["energy"] - 2.3681) < 1e-3)
     width = next(c for c in level["channels"] if c["label"] == "p")
     assert level["energy_free_index"] == 1 and width["free_index"] == 2, "the free parameters moved: update lib/exercises.ts"
     print("level", level["energy"], "MeV, Γp", width["width"], "eV")
     print("published   ", json.dumps(summary(sid, call("POST", f"/sessions/{sid}/reset", {}))))
-    print("Γp = 40 keV ", json.dumps(summary(sid, call("POST", f"/sessions/{sid}/parameters", {"updates": {"2": 40000}}))))
+    print("Γp = 42 keV ", json.dumps(summary(sid, call("POST", f"/sessions/{sid}/parameters", {"updates": {"2": 42000}}))))
     call("POST", f"/sessions/{sid}/reset", {})
     shifted = call("POST", f"/sessions/{sid}/parameters", {"updates": {"1": level["energy"] + 0.005}})
     print("E_x + 5 keV ", json.dumps({"chi2_all": chi2(shifted["data"])}))

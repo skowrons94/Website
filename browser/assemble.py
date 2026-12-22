@@ -8,7 +8,7 @@
         --evaluations build/azure2/evaluations      (from precompute.py) \\
         --out      public/azure2
 
-The pure-Python dependencies (Flask and its own, flask-cors, mpmath) are
+The pure-Python dependencies (Flask and its own, flask-cors) are
 fetched from PyPI by exact file and SHA-256 (``PURE``) and shipped as source inside ``runtime.zip`` with
 pyazr, the server's ``app`` package and ``bridge.py``; only NumPy, which has
 compiled code, is loaded as a Pyodide wheel.
@@ -63,9 +63,6 @@ PURE = (
     ("flask_cors-6.0.5-py3-none-any.whl",
      "49/55/5bb1a2d918e9f02f131e47a59032bae70e48050e986e941511fd737a935c",
      "68fcf75693e961f3af26683b23c4b9a8fb6b64de17d20d0c37b95e8de7ab2ed8"),
-    ("mpmath-1.4.1-py3-none-any.whl",
-     "13/f2/abeec3db71d221ccd3cd89d206be1fabf5a3ee7178862f5fba23a59607e0",
-     "dc4f0ea2304480d4a9a48a94c1020571558ade522b44a6912efac63a586e140f"),
 )
 # MarkupSafe ships only compiled wheels; its source falls back to pure Python
 # when the C speedups are missing.
@@ -82,35 +79,11 @@ SKIP_FILES = (".lock", ".probe")
 SKIP_PREFIXES = (".precomputed-", ".fine-", ".initial-")
 
 
-def _integrals():
-    """server/app/integrals.py, loaded on its own (the app package would
-    import Flask)."""
-    import importlib.util
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server", "app", "integrals.py")
-    spec = importlib.util.spec_from_file_location("frozen_integrals", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def unused(source):
-    """Files of an evaluation the page never reads: its own extrapolations'
-    integrals when a derived model calculates them (``extrapolations/``),
-    and ``initial.json`` and ``initial-extrapolations.json``, which the
-    page fetches on its own."""
-    out = {os.path.join(source, "initial.json"),
-           os.path.join(source, "initial-extrapolations.json")}
-    if os.path.exists(os.path.join(source, "extrapolations", "extrap.azr")):
-        out.add(os.path.join(source, "output", "intEC.extrap"))
-    # A frozen seed (server/app/integrals.py) whose derived model already
-    # holds it: shipped once, as that model's own file.
-    integrals = _integrals()
-    listed = integrals.frozen(source)
-    for (role, name), path in integrals.seeds(source).items():
-        copy = os.path.join(source, role, "output", name)
-        if os.path.isfile(copy) and integrals.sha256(copy) == listed[path]:
-            out.add(os.path.join(source, path))
-    return out
+    """Files of an evaluation the page never reads: ``initial.json`` and
+    ``initial-extrapolations.json``, which it fetches on its own."""
+    return {os.path.join(source, "initial.json"),
+            os.path.join(source, "initial-extrapolations.json")}
 
 
 def add_tree(z, source, prefix, empty=(), skip=()):
@@ -177,7 +150,11 @@ def main():
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        add_tree(z, a.pyazr, "pyazr")
+        # Without pyazr's own desktop interface, its examples and notes.
+        add_tree(z, a.pyazr, "pyazr", skip={
+            os.path.join(d, name)
+            for top in ("ui", "examples") for d, _, names in os.walk(os.path.join(a.pyazr, top)) for name in names
+        } | {os.path.join(a.pyazr, "CLAUDE.md")})
         z.write(a.module, "pyazr/" + os.path.basename(a.module))
         add_tree(z, os.path.join(REPO, "server", "app"), "app")
         z.write(os.path.join(REPO, "server", "config.py"), "config.py")

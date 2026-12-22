@@ -52,7 +52,7 @@ software:
       - Separazione di una sezione d'urto misurata nelle sue parti risonanti e non risonanti
     links:
       - { label: Website and documentation, label_it: Sito web e documentazione, href: "https://azure.nd.edu" }
-      - { label: Source on GitHub, label_it: Codice sorgente su GitHub, href: "https://github.com/rdeboer1/AZURE2" }
+      - { label: Source on GitHub, label_it: Codice sorgente su GitHub, href: "https://github.com/AZURE2DEV/AZURE2" }
       - { label: Run it in the browser, label_it: Eseguilo nel browser, href: /evaluations }
     # The code paper, as the AZURE2 repository's own reference list gives it.
     cite:

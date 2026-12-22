@@ -1,0 +1,68 @@
+{
+  "id": "4He",
+  "title": "^{4}\\text{He}",
+  "reference": "10.1016/j.adt.2004.08.001",
+  "status": "reconstruction",
+  "paper": {
+    "authors": "P. Descouvemont, A. Adahchour, C. Angulo, A. Coc and E. Vangioni-Flam",
+    "title": "Compilation and R-matrix analysis of Big Bang nuclear reaction rates",
+    "journal": "At. Data Nucl. Data Tables 88, 203",
+    "year": 2004
+  },
+  "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "A reconstruction, not the authors' own file: I rebuilt the model from the tables printed in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001, and took the data from EXFOR. Nothing was fitted. The cross sections printed in the paper are reproduced to within 0.8% up to 4.4 MeV; above that they differ by up to 11%, for a reason I have not found.",
+      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. Le sezioni d'urto stampate nell'articolo sono riprodotte entro lo 0.8% fino a 4.4 MeV; più in alto differiscono fino all'11%, per un motivo che non ho trovato."
+    }
+  ],
+  "purpose": "Turned ³He back into tritium in the first minutes after the Big Bang, when free neutrons were still abundant.",
+  "purpose_it": "Nei primi minuti dopo il Big Bang, quando i neutroni liberi erano ancora abbondanti, ritrasformò il ³He in trizio.",
+  "reactions": [
+    "³He(n,p)³H",
+    "³H(p,n)³He"
+  ],
+  "atlas": [],
+  "provenance": {
+    "chi2": 157.295603,
+    "source": "rmatrix-evaluations ebc6cd9: 3He+n/Descouvemont_ADNDT2004_rebuilt"
+  },
+  "datasets": {
+    "Borzakov1982": {
+      "label": "Borzakov 1982",
+      "authors": "S. B. Borzakov et al.",
+      "ref": "Sov. J. Nucl. Phys. 35, 307 (1982)",
+      "doi": null
+    },
+    "Batchelor1955": {
+      "label": "Batchelor 1955",
+      "authors": "R. Batchelor, R. Aves and T. H. R. Skyrme",
+      "ref": "Rev. Sci. Instrum. 26, 1037 (1955)",
+      "doi": "10.1063/1.1715182"
+    },
+    "Sayres1961": {
+      "label": "Sayres 1961",
+      "authors": "A. R. Sayres, K. W. Jones and C. S. Wu",
+      "ref": "Phys. Rev. 122, 1853 (1961)",
+      "doi": "10.1103/PhysRev.122.1853"
+    },
+    "Costello1970": {
+      "label": "Costello 1970",
+      "authors": "D. G. Costello, S. J. Friesenhahn and W. M. Lopez",
+      "ref": "Nucl. Sci. Eng. 39, 409 (1970)",
+      "doi": "10.13182/nse70-a20005"
+    },
+    "Brune1999_t1": {
+      "label": "Brune 1999 (set 1)",
+      "authors": "C. R. Brune, K. I. Hahn, R. W. Kavanagh and P. R. Wrean",
+      "ref": "Phys. Rev. C 60, 015801 (1999)",
+      "doi": "10.1103/PhysRevC.60.015801"
+    },
+    "Brune1999_t2": {
+      "label": "Brune 1999 (set 2)",
+      "authors": "C. R. Brune, K. I. Hahn, R. W. Kavanagh and P. R. Wrean",
+      "ref": "Phys. Rev. C 60, 015801 (1999)",
+      "doi": "10.1103/PhysRevC.60.015801"
+    }
+  }
+}

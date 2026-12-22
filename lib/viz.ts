@@ -189,6 +189,8 @@ const OBSERVABLES: Record<Lang, Record<string, string>> = {
     "phase-shift": "Phase shift",
     "total-capture": "Total capture",
     "angular-distribution": "Angular distribution",
+    "analyzing-power": "Analysing power",
+    ratio: "Ratio",
     "angle-integrated-E1": "Angle-integrated (E1)",
     "angle-integrated-E2": "Angle-integrated (E2)",
   },
@@ -199,6 +201,8 @@ const OBSERVABLES: Record<Lang, Record<string, string>> = {
     "phase-shift": "Sfasamento",
     "total-capture": "Cattura totale",
     "angular-distribution": "Distribuzione angolare",
+    "analyzing-power": "Potere di analisi",
+    ratio: "Rapporto",
     "angle-integrated-E1": "Integrata sugli angoli (E1)",
     "angle-integrated-E2": "Integrata sugli angoli (E2)",
   },
@@ -211,6 +215,8 @@ export function quantityLabel(
   lang: Lang = "en",
   unit?: string,
 ): string {
+  if (observable === "analyzing-power") return lang === "it" ? "Potere di analisi" : "Analysing power"
+  if (observable === "ratio") return lang === "it" ? "Rapporto tra sezioni d'urto" : "Ratio of cross sections"
   if (quantity === "sfactor") return `${lang === "it" ? "Fattore S" : "S-factor"} (${unit ?? "MeV b"})`
   return observable.startsWith("differential")
     ? `dσ/dΩ (${unit ?? "b/sr"})`

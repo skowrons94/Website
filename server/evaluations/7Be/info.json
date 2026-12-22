@@ -4,15 +4,19 @@
   "reference": null,
   "status": "submitted",
   "paper": {
-    "authors": "J. Skowronski, R. J. deBoer, T. Szücs",
+    "authors": "J. Skowronski, R. J. deBoer, T. Szücs et al.",
     "journal": "submitted to Phys. Rev. C",
     "year": 2026
   },
   "analysis": "J. Skowronski",
   "notes": [
     {
-      "text": "The model shown here is an earlier version of the evaluation, not the fit in the manuscript under review: channel radii, data and parameters have changed since. Do not take its numbers as the results of the paper.",
-      "text_it": "Il modello mostrato qui è una versione precedente della valutazione, non il fit del manoscritto in revisione: da allora sono cambiati raggi di canale, dati e parametri. I suoi numeri non vanno presi come risultati dell'articolo."
+      "text": "This is the fit of the manuscript as resubmitted in December 2026. The manuscript gives χ² = 3731.86; the AZURE2 version used here gives 3739.74 for the same parameters, and the difference comes from three data sets folded with the beam energy spread.",
+      "text_it": "Questo è il fit del manoscritto nella versione inviata di nuovo a dicembre 2026. Il manoscritto riporta χ² = 3731.86; la versione di AZURE2 usata qui dà 3739.74 con gli stessi parametri, e la differenza viene da tre insiemi di dati convoluti con la dispersione in energia del fascio."
+    },
+    {
+      "text": "The model is for calculation, not for refitting: its normalization priors are centred on the fitted values, and some constraints of the original fit are not part of the file.",
+      "text_it": "Il modello serve per calcolare, non per rifare il fit: i prior delle normalizzazioni sono centrati sui valori fittati, e alcuni vincoli del fit originale non fanno parte del file."
     }
   ],
   "purpose": "Opens the branches of the pp chain that emit the ⁷Be and ⁸B solar neutrinos, and made most of the lithium after the Big Bang.",
@@ -30,25 +34,14 @@
     "⁶Li(p,p)⁶Li",
     "³He(α,α)³He"
   ],
+  "atlas": [
+    "3He-ag-7Be"
+  ],
+  "provenance": {
+    "chi2": 3739.736114,
+    "source": "rmatrix-evaluations ebc6cd9: 3He+a/Skowronski_PRC_submitted_2026"
+  },
   "datasets": {
-    "Mccray-A1410002": {
-      "label": "McCray 1963 (EXFOR A1410.002)",
-      "authors": "J. A. McCray",
-      "ref": "Phys. Rev. 130, 2034 (1963)",
-      "doi": null
-    },
-    "Mccray-A1410003": {
-      "label": "McCray 1963 (EXFOR A1410.003)",
-      "authors": "J. A. McCray",
-      "ref": "Phys. Rev. 130, 2034 (1963)",
-      "doi": null
-    },
-    "DiLeva-C1729001": {
-      "label": "Di Leva 2009 (EXFOR C1729.001)",
-      "authors": "A. Di Leva et al.",
-      "ref": "Phys. Rev. Lett. 102, 232502 (2009); erratum Phys. Rev. Lett. 103, 159903 (2009)",
-      "doi": "10.1103/PhysRevLett.102.232502"
-    },
     "Abramovich-A0244002": {
       "label": "Abramovich 1984 (EXFOR A0244.002)",
       "authors": "S. N. Abramovich, B. Ya. Guzhovskij, V. A. Zherebtsov and A. G. Zvenigorodskij",
@@ -59,37 +52,43 @@
       "label": "Elwyn 1979 (EXFOR F0012.002)",
       "authors": "A. J. Elwyn, R. E. Holland, C. N. Davids, L. Meyer-Schützmeister, F. P. Mooring and W. Ray Jr.",
       "ref": "Phys. Rev. C 20, 1984 (1979)",
-      "doi": null
+      "doi": "10.1103/PhysRevC.20.1984"
     },
     "Elwyn-F0012003": {
       "label": "Elwyn 1979 (EXFOR F0012.003)",
       "authors": "A. J. Elwyn, R. E. Holland, C. N. Davids, L. Meyer-Schützmeister, F. P. Mooring and W. Ray Jr.",
       "ref": "Phys. Rev. C 20, 1984 (1979)",
-      "doi": null
+      "doi": "10.1103/PhysRevC.20.1984"
     },
     "Elwyn-F0012005": {
       "label": "Elwyn 1979 (EXFOR F0012.005)",
       "authors": "A. J. Elwyn, R. E. Holland, C. N. Davids, L. Meyer-Schützmeister, F. P. Mooring and W. Ray Jr.",
       "ref": "Phys. Rev. C 20, 1984 (1979)",
-      "doi": null
+      "doi": "10.1103/PhysRevC.20.1984"
     },
     "Fasoli-D0135002": {
       "label": "Fasoli 1964 (EXFOR D0135.002)",
       "authors": "U. Fasoli, E. A. Silverstein, D. Toniolo and G. Zago",
       "ref": "Nuovo Cimento 34, 1832 (1964)",
-      "doi": null
-    },
-    "Harrison-C1003002": {
-      "label": "Harrison 1963 (EXFOR C1003.002)",
-      "authors": "W. D. Harrison and A. B. Whitehead",
-      "ref": "Phys. Rev. 132, 2607 (1963)",
-      "doi": null
+      "doi": "10.1007/BF02750584"
     },
     "Ivanovich-A1014010": {
       "label": "Ivanovich 1968 (EXFOR A1014.010)",
       "authors": "M. Ivanovich, P. G. Young and G. G. Ohlsen",
       "ref": "Nucl. Phys. A 110, 441 (1968)",
-      "doi": null
+      "doi": "10.1016/0375-9474(68)90552-6"
+    },
+    "Mccray-A1410002": {
+      "label": "McCray 1963 (EXFOR A1410.002)",
+      "authors": "J. A. McCray",
+      "ref": "Phys. Rev. 130, 2034 (1963)",
+      "doi": "10.1103/PhysRev.130.2034"
+    },
+    "Mccray-A1410003": {
+      "label": "McCray 1963 (EXFOR A1410.003)",
+      "authors": "J. A. McCray",
+      "ref": "Phys. Rev. 130, 2034 (1963)",
+      "doi": "10.1103/PhysRev.130.2034"
     },
     "Paneru": {
       "label": "Paneru 2024, SONIK",
@@ -107,43 +106,25 @@
       "label": "Spiger 1967 (EXFOR A1094.004)",
       "authors": "R. J. Spiger and T. A. Tombrello",
       "ref": "Phys. Rev. 163, 964 (1967)",
-      "doi": null
+      "doi": "10.1103/PhysRev.163.964"
     },
     "Spiger-A1094007": {
       "label": "Spiger 1967 (EXFOR A1094.007)",
       "authors": "R. J. Spiger and T. A. Tombrello",
       "ref": "Phys. Rev. 163, 964 (1967)",
-      "doi": null
+      "doi": "10.1103/PhysRev.163.964"
     },
     "Tumino-O1221002": {
       "label": "Tumino 2003 (EXFOR O1221.002)",
       "authors": "A. Tumino, C. Spitaleri, A. Di Pietro, P. Figuera et al.",
       "ref": "Phys. Rev. C 67, 065803 (2003)",
-      "doi": null
-    },
-    "Parker-A1088001": {
-      "label": "Parker 1963 (EXFOR A1088.001)",
-      "authors": "P. D. Parker and R. W. Kavanagh",
-      "ref": "Phys. Rev. 131, 2578 (1963)",
-      "doi": null
-    },
-    "Costantini-O1709001": {
-      "label": "Costantini 2008, LUNA (EXFOR O1709.001)",
-      "authors": "H. Costantini et al. (LUNA Collaboration)",
-      "ref": "Nucl. Phys. A 814, 144 (2008)",
-      "doi": "10.1016/j.nuclphysa.2008.09.014"
-    },
-    "Osborne-C0737001": {
-      "label": "Osborne 1984 (EXFOR C0737.001)",
-      "authors": "J. L. Osborne, C. A. Barnes, R. W. Kavanagh, R. M. Kremer et al.",
-      "ref": "Nucl. Phys. A 419, 115 (1984)",
-      "doi": "10.1016/0375-9474(84)90288-4"
+      "doi": "10.1103/PhysRevC.67.065803"
     },
     "Switkowski-F0032001": {
       "label": "Switkowski 1979 (EXFOR F0032.001)",
       "authors": "Z. E. Switkowski, J. C. P. Heggie, D. L. Kennedy, D. G. Sargood, F. C. Barker and R. H. Spear",
       "ref": "Nucl. Phys. A 331, 50 (1979)",
-      "doi": null
+      "doi": "10.1016/0375-9474(79)90300-2"
     },
     "Piatti-O2521001": {
       "label": "Piatti 2020, LUNA (EXFOR O2521.001)",
@@ -151,27 +132,77 @@
       "ref": "Phys. Rev. C 102, 052802(R) (2020)",
       "doi": "10.1103/PhysRevC.102.052802"
     },
-    "He-S0083001": {
-      "label": "He 2013 (EXFOR S0083.001)",
-      "authors": "J. J. He, S. Z. Chen, C. E. Rolfs, S. W. Xu et al.",
-      "ref": "Phys. Lett. B 725, 287 (2013)",
-      "doi": "10.1016/j.physletb.2013.07.044"
+    "Costantini-O1709002": {
+      "label": "Costantini 2008, LUNA (EXFOR O1709.002)",
+      "authors": "H. Costantini et al. (LUNA Collaboration)",
+      "ref": "Nucl. Phys. A 814, 144 (2008)",
+      "doi": "10.1016/j.nuclphysa.2008.09.014"
     },
-    "Szucs-D4400001": {
-      "label": "Szücs 2019, Atomki (EXFOR D4400.001)",
+    "Brown-C1610002": {
+      "label": "Brown 2007 (EXFOR C1610.002)",
+      "authors": "T. A. D. Brown, C. Bordeanu, K. A. Snover, D. W. Storm et al.",
+      "ref": "Phys. Rev. C 76, 055801 (2007)",
+      "doi": "10.1103/PhysRevC.76.055801"
+    },
+    "NaraSingh-O1268002": {
+      "label": "Nara Singh 2004 (EXFOR O1268.002)",
+      "authors": "B. S. Nara Singh, M. Hass, Y. Nir-El and G. Haquin",
+      "ref": "Phys. Rev. Lett. 93, 262503 (2004)",
+      "doi": "10.1103/PhysRevLett.93.262503"
+    },
+    "DiLeva-C1729002": {
+      "label": "Di Leva 2009 (EXFOR C1729.002)",
+      "authors": "A. Di Leva et al.",
+      "ref": "Phys. Rev. Lett. 102, 232502 (2009); erratum Phys. Rev. Lett. 103, 159903 (2009)",
+      "doi": "10.1103/PhysRevLett.102.232502"
+    },
+    "Bordeanu-D4289002": {
+      "label": "Bordeanu 2013 (EXFOR D4289.002)",
+      "authors": "C. Bordeanu, Gy. Gyürky, Z. Halász, T. Szücs et al.",
+      "ref": "Nucl. Phys. A 908, 1 (2013)",
+      "doi": "10.1016/j.nuclphysa.2013.03.012"
+    },
+    "Szucs-D4400003": {
+      "label": "Szücs 2019 (EXFOR D4400.003)",
       "authors": "T. Szücs, G. G. Kiss, Gy. Gyürky, Z. Halász, T. N. Szegedi and Zs. Fülöp",
-      "ref": "Phys. Rev. C 99, 055804 (2019); erratum Phys. Rev. C 105, 069901 (2022)",
+      "ref": "Phys. Rev. C 99, 055804 (2019); erratum Phys. Rev. C 105, 069901",
       "doi": "10.1103/PhysRevC.99.055804"
     },
-    "Toth-D4430001": {
-      "label": "Tóth 2023, Atomki (EXFOR D4430.001)",
-      "authors": "Á. Tóth, T. Szücs, T. N. Szegedi, Gy. Gyürky, Z. Halász, G. G. Kiss and Zs. Fülöp",
+    "Toth-D4430002": {
+      "label": "Tóth 2023 (EXFOR D4430.002)",
+      "authors": "Á. Tóth, T. Szücs, T. N. Szegedi, Gy. Gyürky et al.",
       "ref": "Phys. Rev. C 108, 025802 (2023)",
       "doi": "10.1103/PhysRevC.108.025802"
+    },
+    "Costantini-O1709004-Ratio": {
+      "label": "Costantini 2008, LUNA, γ₁/γ₀ (EXFOR O1709.004)",
+      "authors": "H. Costantini et al. (LUNA Collaboration)",
+      "ref": "Nucl. Phys. A 814, 144 (2008)",
+      "doi": "10.1016/j.nuclphysa.2008.09.014"
+    },
+    "Kontos-C2032-Ratio": {
+      "label": "Kontos 2013, γ₁/γ₀ (EXFOR C2032.003)",
+      "authors": "A. Kontos, E. Uberseder, R. deBoer, J. Görres et al.",
+      "ref": "Phys. Rev. C 87, 065804 (2013)",
+      "doi": "10.1103/PhysRevC.87.065804"
+    },
+    "Boykin-Ay-S9-afold": {
+      "label": "Boykin 1972, A_y",
+      "authors": "W. R. Boykin, S. D. Baker and D. M. Hardy",
+      "ref": "Nucl. Phys. A 195, 241 (1972)",
+      "doi": "10.1016/0375-9474(72)90732-4"
+    },
+    "Hardy-Ay": {
+      "label": "Hardy 1972, A_y",
+      "authors": "D. M. Hardy, R. J. Spiger, S. D. Baker, Y. S. Chen and T. A. Tombrello",
+      "ref": "Nucl. Phys. A 195, 250 (1972)",
+      "doi": "10.1016/0375-9474(72)90733-6"
+    },
+    "Harrison-C1003002": {
+      "label": "Harrison 1963 (EXFOR C1003.002)",
+      "authors": "W. D. Harrison and A. B. Whitehead",
+      "ref": "Phys. Rev. 132, 2607 (1963)",
+      "doi": "10.1103/PhysRev.132.2607"
     }
-  },
-  "split_total_capture": true,
-  "atlas": [
-    "3He-ag-7Be"
-  ]
+  }
 }

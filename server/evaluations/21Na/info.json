@@ -10,6 +10,12 @@
     "year": 2023
   },
   "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "The fit of the paper is Bayesian and has no single set of parameters. This model is the best fit to the same data with the same priors on the normalizations and the asymptotic normalization coefficients; below 0.36 MeV its S factors agree with the medians of the Bayesian fit to within 1%.",
+      "text_it": "Il fit dell'articolo è bayesiano e non ha un unico insieme di parametri. Questo modello è il miglior fit agli stessi dati, con gli stessi prior sulle normalizzazioni e sui coefficienti asintotici di normalizzazione; sotto 0.36 MeV i suoi fattori S concordano con le mediane del fit bayesiano entro l'1%."
+    }
+  ],
   "purpose": "The first and slowest step of the NeNa cycle.",
   "purpose_it": "Il primo e più lento passo del ciclo NeNa.",
   "channels": [
@@ -22,69 +28,73 @@
     "²⁰Ne(p,γ)²¹Na",
     "²⁰Ne(p,p)²⁰Ne"
   ],
+  "atlas": [
+    "20Ne-pg-21Na"
+  ],
+  "provenance": {
+    "chi2": 662.944237,
+    "source": "rmatrix-evaluations ebc6cd9: 20Ne+p/Masha_PRC2023"
+  },
   "datasets": {
-    "lyons_0": {
-      "label": "Lyons 2018",
-      "authors": "S. Lyons et al.",
-      "ref": "Phys. Rev. C 97, 065802 (2018)",
-      "doi": "10.1103/PhysRevC.97.065802"
-    },
-    "lyons_332": {
-      "label": "Lyons 2018",
-      "authors": "S. Lyons et al.",
-      "ref": "Phys. Rev. C 97, 065802 (2018)",
-      "doi": "10.1103/PhysRevC.97.065802"
-    },
-    "lyons_2425": {
-      "label": "Lyons 2018",
-      "authors": "S. Lyons et al.",
-      "ref": "Phys. Rev. C 97, 065802 (2018)",
-      "doi": "10.1103/PhysRevC.97.065802"
-    },
-    "luna_0": {
-      "label": "Masha 2023, LUNA",
-      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
-      "ref": "Phys. Rev. C 108, L052801 (2023)",
-      "doi": "10.1103/PhysRevC.108.L052801"
-    },
-    "luna_332": {
-      "label": "Masha 2023, LUNA",
-      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
-      "ref": "Phys. Rev. C 108, L052801 (2023)",
-      "doi": "10.1103/PhysRevC.108.L052801"
-    },
-    "luna_2425": {
-      "label": "Masha 2023, LUNA",
-      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
-      "ref": "Phys. Rev. C 108, L052801 (2023)",
-      "doi": "10.1103/PhysRevC.108.L052801"
-    },
     "Lambert_pp": {
       "label": "Lambert 1972",
       "authors": "M. Lambert, P. Midy, D. Drain, M. Amiel, H. Beaumevieille, A. Dauchy and C. Meynadier",
       "ref": "J. Phys. (Paris) 33, 155 (1972)",
       "doi": "10.1051/jphys:01972003302-3015500"
     },
-    "rolfs_0": {
+    "lyons_dc0": {
+      "label": "Lyons 2018",
+      "authors": "S. Lyons et al.",
+      "ref": "Phys. Rev. C 97, 065802 (2018)",
+      "doi": "10.1103/PhysRevC.97.065802"
+    },
+    "lyons_dc332": {
+      "label": "Lyons 2018",
+      "authors": "S. Lyons et al.",
+      "ref": "Phys. Rev. C 97, 065802 (2018)",
+      "doi": "10.1103/PhysRevC.97.065802"
+    },
+    "lyons_dc2425": {
+      "label": "Lyons 2018",
+      "authors": "S. Lyons et al.",
+      "ref": "Phys. Rev. C 97, 065802 (2018)",
+      "doi": "10.1103/PhysRevC.97.065802"
+    },
+    "luna_dc0": {
+      "label": "Masha 2023, LUNA",
+      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. C 108, L052801 (2023)",
+      "doi": "10.1103/PhysRevC.108.L052801"
+    },
+    "luna_dc332": {
+      "label": "Masha 2023, LUNA",
+      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. C 108, L052801 (2023)",
+      "doi": "10.1103/PhysRevC.108.L052801"
+    },
+    "luna_dc2425": {
+      "label": "Masha 2023, LUNA",
+      "authors": "E. Masha, L. Barbieri, J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. C 108, L052801 (2023)",
+      "doi": "10.1103/PhysRevC.108.L052801"
+    },
+    "rolfs_dc0": {
       "label": "Rolfs 1975",
       "authors": "C. Rolfs, W. S. Rodney, M. H. Shapiro and H. Winkler",
       "ref": "Nucl. Phys. A 241, 460 (1975)",
       "doi": "10.1016/0375-9474(75)90398-X"
     },
-    "rolfs_332": {
+    "rolfs_dc332": {
       "label": "Rolfs 1975",
       "authors": "C. Rolfs, W. S. Rodney, M. H. Shapiro and H. Winkler",
       "ref": "Nucl. Phys. A 241, 460 (1975)",
       "doi": "10.1016/0375-9474(75)90398-X"
     },
-    "rolfs_2425": {
+    "rolfs_dc2425": {
       "label": "Rolfs 1975",
       "authors": "C. Rolfs, W. S. Rodney, M. H. Shapiro and H. Winkler",
       "ref": "Nucl. Phys. A 241, 460 (1975)",
       "doi": "10.1016/0375-9474(75)90398-X"
     }
-  },
-  "atlas": [
-    "20Ne-pg-21Na"
-  ]
+  }
 }

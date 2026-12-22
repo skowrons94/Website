@@ -97,7 +97,7 @@ export function DataTable({ data, selected, onToggle }: Props) {
 
   const range = (segment: DataSegment) => {
     const e = (segment.energies ?? []).filter((v): v is number => v !== null && Number.isFinite(v))
-    if (e.length === 0) return `${formatEnergy(segment.energy_min)}–${formatEnergy(segment.energy_max)}`
+    if (e.length === 0) return segment.energy_min == null || segment.energy_max == null ? "—" : `${formatEnergy(segment.energy_min)}–${formatEnergy(segment.energy_max)}`
     return `${formatEnergy(Math.min(...e))}–${formatEnergy(Math.max(...e))}`
   }
 
@@ -153,6 +153,7 @@ export function DataTable({ data, selected, onToggle }: Props) {
             )}
             <p className="text-muted-foreground">
               {t.normSummary(totals.free, totals.constrained, totals.fixed)} {t.chi2Explain}
+              {(data ?? []).some((s) => s.active && s.correlated) && t.correlatedText}
             </p>
           </div>
         </div>
@@ -276,6 +277,7 @@ export function DataTable({ data, selected, onToggle }: Props) {
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">
                       {segment.chi2 === null ? "—" : decimal(segment.chi2.toFixed(2), lang)}
+                      {segment.correlated && segment.chi2 !== null && <span className="text-muted-foreground"> †</span>}
                     </td>
                   </tr>
                 ))}

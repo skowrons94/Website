@@ -9,10 +9,14 @@
 # checkout in <work-dir>/AZURE2 (its pyazr/ is shipped next to the module).
 #
 # The AZURE2 commit is the one deploy/Dockerfile.azure2 pins, so the site and
-# the server always run the same physics.  CMake is not used: the engine's
-# CMakeLists requires OpenMP and readline, neither of which exists here, and the
-# sources it compiles are listed below instead (as in src/CMakeLists.txt).
+# the server always run the same physics.  AZURE2's own CMakeLists build it, so
+# the sources, include directories and per-file flags are upstream's.  Two
+# things they look for do not exist here, and cmake/ next to this file stands
+# in for them: an OpenMP runtime (omp.h, one thread) and pybind11's CMake
+# package (which would build for the Python that runs the build).
 set -euo pipefail
+# A conda environment's compiler settings are for the host, not for em++.
+unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CMAKE_ARGS CMAKE_PREFIX_PATH
 
 WORK=$(mkdir -p "$1" && cd "$1" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -29,14 +33,14 @@ XBUILDENV_SHA256=7c1229a3d634e07a440fc916d56738ac4db61410dc6f50eb59a11e4a30f1b56
 JOBS=${JOBS:-$(nproc)}
 
 cd "$WORK"
-[ -d AZURE2 ] || git clone --quiet https://github.com/rdeboer1/AZURE2.git
+[ -d AZURE2 ] || git clone --quiet https://github.com/AZURE2DEV/AZURE2.git
 git -C AZURE2 checkout --quiet --force --detach "$REF"
 # The patches every build of the pinned commit gets, as the server's
 # (deploy/azure2-patches/README.md).  checkout --force first, so a work
 # directory never carries them over to another commit.
-PATCHES=()
-for p in "$REPO"/deploy/azure2-patches/*.patch; do [ -f "$p" ] && PATCHES+=("$p"); done
-for p in "${PATCHES[@]}"; do git -C AZURE2 apply "$p"; done
+for p in "$REPO"/deploy/azure2-patches/*.patch; do
+  if [ -f "$p" ]; then git -C AZURE2 apply "$p"; fi   # there may be none
+done
 if [ ! -d gsl ]; then
   git init --quiet gsl
   git -C gsl fetch --quiet --depth 1 https://github.com/ampl/gsl.git "$GSL_COMMIT"
@@ -56,48 +60,41 @@ if [ ! -d xbuildenv ]; then
 fi
 PYINC=$(ls -d "$WORK"/xbuildenv/pyodide-root/cpython/installs/python-*/include/python3.*)
 
-CFLAGS="-O2 -DNDEBUG -fPIC -fwasm-exceptions -sSUPPORT_LONGJMP"
+PYBIND11=$(python3 -c "import pybind11; print(pybind11.get_include())")
 
+CFLAGS="-O2 -DNDEBUG -fPIC -fwasm-exceptions -sSUPPORT_LONGJMP"
+MODULE=_azure2.cpython-313-wasm32-emscripten.so
+
+# (CMAKE_POLICY_VERSION_MINIMUM: GSL's CMakeLists predate what CMake 4 accepts.)
 if [ ! -f gsl-prefix/lib/libgsl.a ]; then
-  CFLAGS="$CFLAGS" emcmake cmake -S gsl -B gsl-build -DCMAKE_BUILD_TYPE=Release \
+  CFLAGS="$CFLAGS -w" emcmake cmake -S gsl -B gsl-build -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DGSL_DISABLE_TESTS=ON -DNO_AMPL_BINDINGS=ON -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$WORK/gsl-prefix" > /dev/null
   cmake --build gsl-build -j "$JOBS" > /dev/null
   cmake --install gsl-build > /dev/null
 fi
 
-A=$WORK/AZURE2
-FLAGS="$CFLAGS -std=c++17 -w -DUSE_ERYA -DUSE_MCMC -DNO_READLINE -DNO_STAT
-  -DMATH_NO_PLUGIN_MANAGER -DROOT_Math_VecTypes -DMATHCORE_STANDALONE
-  -I$HERE -I$WORK/gsl-prefix/include -I$A/include -I$A/api/include
-  -I$A/external/coul/include -I$A/external/minuit2/inc -I$A/external/erya/include
-  -I$A/external/erya/pugixml/src -I$A/numcmc/include
-  $(python3 -m pybind11 --includes | tr ' ' '\n' | grep pybind11) -I$PYINC"
-
-core=$(sed -n '/set(AZURE2_CORE_SOURCES/,/)/p' "$A/src/CMakeLists.txt" \
-  | sed 's/set(AZURE2_CORE_SOURCES//; s/)//' | tr -s ' \n' '\n' | grep '\.cpp$')
-minuit=$(sed -n '/set(MINUIT2_SOURCES/,/)/p' "$A/external/minuit2/src/CMakeLists.txt" \
-  | tr -s ' \n' '\n' | grep '\.cxx$')
-{
-  for f in $core gui_stub.cpp AZURECalcMCMC.cpp; do echo "$A/src/$f"; done
-  for f in $minuit; do echo "$A/external/minuit2/src/$f"; done
-  ls "$A"/external/minuit2/src/math/*.cxx "$A"/external/coul/src/*.cpp "$A"/numcmc/src/*.cpp \
-     "$A"/external/erya/src/*.cpp "$A"/external/erya/pugixml/src/pugixml.cpp
-  echo "$A/api/src/AZUREAPI.cpp"
-  echo "$A/api/src/pybind_api.cpp"
-} > sources.txt
-
-# The objects are cached by source path, not content: built from another
-# AZURE2 commit or other patches (in the same work directory) they would be
-# linked in as they are, so they go when either changes.
-STAMP="$REF $(cat "${PATCHES[@]}" /dev/null | sha256sum | cut -c1-16)"
-if [ "$(cat obj/.ref 2>/dev/null)" != "$STAMP" ]; then rm -rf obj; fi
-mkdir -p obj
-echo "$STAMP" > obj/.ref
-export FLAGS
-xargs -P "$JOBS" -I{} sh -c 'o=obj/$(echo "{}" | md5sum | cut -c1-10)_$(basename "{}").o; [ -f "$o" ] || em++ $FLAGS -c "{}" -o "$o"' < sources.txt
-
-em++ -O2 -sSIDE_MODULE=1 -sWASM_BIGINT -fwasm-exceptions -sSUPPORT_LONGJMP obj/*.o \
-  gsl-prefix/lib/libgsl.a gsl-prefix/lib/libgslcblas.a \
-  -o _azure2.cpython-313-wasm32-emscripten.so
-ls -l _azure2.cpython-313-wasm32-emscripten.so
+# The module is kept (the workflow caches the work directory's) and built again
+# when anything it is made from changes: the commit, the patches, these build
+# files, the GSL commit, Pyodide, pybind11 or the compiler.
+STAMP=$({ echo "$REF $GSL_COMMIT $PYODIDE $(python3 -c "import pybind11; print(pybind11.__version__)")"
+          em++ --version | sed -n 1p
+          cat "$REPO"/deploy/azure2-patches/* "$HERE/build.sh" "$HERE/omp.h" "$HERE"/cmake/*.cmake; } | sha256sum | cut -c1-16)
+if [ -f "module/$MODULE" ] && [ "$(cat module/.stamp 2>/dev/null)" = "$STAMP" ]; then
+  echo "$MODULE is up to date"
+else
+  # Release's own flags are -O3; -O2 keeps the download smaller.
+  rm -rf azure2-build module
+  PKG_CONFIG_PATH="$WORK/gsl-prefix/lib/pkgconfig" emcmake cmake -S AZURE2 -B azure2-build \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE= -DCMAKE_CXX_FLAGS_RELEASE= \
+    -DCMAKE_C_FLAGS="$CFLAGS -w" -DCMAKE_CXX_FLAGS="$CFLAGS -w" \
+    -DUSE_API=ON -DUSE_MCMC=ON -DBUILD_GUI=OFF -DBUILD_TESTING=OFF \
+    -DCMAKE_MODULE_PATH="$HERE/cmake" -Dpybind11_DIR="$HERE/cmake" \
+    -DPYBIND11_INCLUDE="$PYBIND11" -DPYODIDE_PYTHON_INCLUDE="$PYINC" \
+    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$WORK/module" > /dev/null
+  cmake --build azure2-build --target _azure2 -j "$JOBS" > /dev/null
+  echo "$STAMP" > module/.stamp
+fi
+cp "module/$MODULE" .
+ls -l "$MODULE"

@@ -298,8 +298,11 @@ function evaluationEntries(lang) {
       continue
     }
     const reactions = Array.isArray(info.reactions) ? info.reactions : []
-    const nucleus = /^(\d+)([A-Z][a-z]?)$/.exec(id)
-    const display = nucleus ? `${[...nucleus[1]].map((c) => SUP[c]).join("")}${nucleus[2]}` : id
+    const [code, ...variant] = id.split("-") // 13N-LUNA2023 (lib/evaluation-name.ts)
+    const nucleus = /^(\d+)([A-Z][a-z]?)$/.exec(code)
+    const display =
+      (nucleus ? `${[...nucleus[1]].map((c) => SUP[c]).join("")}${nucleus[2]}` : code) +
+      (variant.length ? ` (${variant.join(" ").replace(/([A-Za-z])(\d{4})\b/g, "$1 $2")})` : "")
     const summary = (lang === "it" && info.summary_it) || info.summary || ""
     const paper = info.paper ?? {}
     out.push({
@@ -312,7 +315,7 @@ function evaluationEntries(lang) {
       k: clean(
         [
           id,
-          ...(nucleus ? nuclideAliases(id) : []),
+          ...(nucleus ? nuclideAliases(code) : []),
           ...reactions.flatMap((r) => [r, ...channelAliases(r), r.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (s) => [...s].map((c) => Object.keys(SUP).find((k) => SUP[k] === c)).join(""))]),
           paper.title,
           paper.authors,

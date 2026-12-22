@@ -140,29 +140,30 @@ export function exercise2(): Exercise2 {
 
 /**
  * Exercise 3: ¹²C(p,γ)¹³N, the evaluation /evaluations/13N at its shipped
- * parameters and with the proton width of the 1/2⁺ level at E_x = 2.3682 MeV
- * changed from 34 keV to 40 keV (its free parameter 2), every other parameter
- * and normalisation as shipped. Obtained on 2026-10-13 from this site's API
+ * parameters and with the proton width of the 1/2⁺ level at E_x = 2.3681 MeV
+ * changed from 35.8 keV to 42 keV (its free parameter 2), every other parameter
+ * and normalisation as shipped. Obtained on 2026-12-22 with this site's engine
  * (AZURE2 at the commit in deploy/Dockerfile.azure2): POST
- * /api/sessions/<sid>/parameters {"updates": {"2": 40000}}, χ² summed over
+ * /api/sessions/<sid>/parameters {"updates": {"2": 42000}}, χ² summed over
  * the active segments of the data payload, S-factors from the extrapolation
  * (angle-integrated capture) and the fine curve of the capture data.
  * scripts/exercises/thirteen-n.py repeats it against a running API.
  */
 export const THIRTEEN_N = {
-  level: { Ex_MeV: 2.3682, ER_keV: 425, gammaP_keV: 34, changedTo_keV: 40 },
+  level: { Ex_MeV: 2.3681, ER_keV: 425, gammaP_keV: 35.8, changedTo_keV: 42 },
   chi2: {
-    all: { points: 683, before: 115756, after: 254953 },
-    lunaHpge: { points: 32, before: 561, after: 9658 },
+    all: { points: 683, before: 16153, after: 187870 },
+    lunaHpge: { points: 32, before: 437, after: 9297 },
   },
   /** keV b */
   sfactor: {
-    at24keV: { before: 1.359, after: 1.486 },
-    peak: { before: 268.4, after: 230.2 },
-    at600keV: { before: 1.44, after: 1.74 },
+    at24keV: { before: 1.487, after: 1.599 },
+    peak: { before: 255, after: 220 },
+    at300keV: { before: 7.19, after: 8.09 },
+    at600keV: { before: 1.45, after: 1.77 },
   },
-  /** keV, full width at half maximum of the S-factor peak (fine curve). */
-  fwhm: { before: 33.5, after: 39.4 },
+  /** keV, full width at half maximum of the S-factor peak (on a 0.25 keV grid). */
+  fwhm: { before: 34.6, after: 40.1 },
   /** The same edit for the level energy instead: E_x + 5 keV. */
-  energyShift: { by_keV: 5, chi2All: 304958 },
+  energyShift: { by_keV: 5, chi2All: 226074 },
 } as const

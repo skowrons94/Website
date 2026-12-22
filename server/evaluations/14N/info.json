@@ -27,6 +27,22 @@
     "¹³C(p,γ)¹⁴N",
     "¹³C(p,p)¹³C"
   ],
+  "notes": [
+    {
+      "text": "The curves for the individual γ transitions are not meant to be added up: some of the measured transitions are secondary γ rays, each collecting several cascades through the same level. The total capture is the “total” curve (“¹³C(p,γ)¹⁴N, total”, all final states).",
+      "text_it": "Le curve delle singole transizioni γ non vanno sommate: alcune transizioni misurate sono raggi γ secondari, ognuno dei quali raccoglie più cascate attraverso lo stesso livello. La cattura totale è la curva «total» («¹³C(p,γ)¹⁴N, total», tutti gli stati finali)."
+    },
+    {
+      "text": "The AZURE2 version used here adds to the total capture a part of the external capture that the version of the published fit left out. The total curve is therefore higher than in that fit, by up to 28% at the data, and lies above the LUNA total-capture data. The curves of the single transitions change by less than 0.1%. The 2023 LUNA fit, also on this site, describes those total-capture data.",
+      "text_it": "La versione di AZURE2 usata qui aggiunge alla cattura totale una parte della cattura esterna che la versione del fit pubblicato non includeva. La curva totale è quindi più alta che in quel fit, fino al 28% in corrispondenza dei dati, e sta sopra i dati di cattura totale di LUNA. Le curve delle singole transizioni cambiano di meno dello 0.1%. Il fit LUNA del 2023, anch'esso su questo sito, descrive quei dati di cattura totale."
+    }
+  ],
+  "atlas": [
+    "13C-pg-14N"
+  ],
+  "provenance": {
+    "chi2": 75883.635
+  },
   "datasets": {
     "c13_bgo": {
       "label": "Skowronski 2023, LUNA (BGO, total capture)",
@@ -142,14 +158,5 @@
       "ref": "Phys. Rev. 121, 584 (1961)",
       "doi": "10.1103/PhysRev.121.584"
     }
-  },
-  "notes": [
-    {
-      "text": "The curves for the individual γ transitions are not meant to be added up: some of the measured transitions are secondary γ rays, each collecting several cascades through the same level. The total capture is the “total” curve (“¹³C(p,γ)¹⁴N, total”, all final states).",
-      "text_it": "Le curve delle singole transizioni γ non vanno sommate: alcune transizioni misurate sono raggi γ secondari, ognuno dei quali raccoglie più cascate attraverso lo stesso livello. La cattura totale è la curva «total» («¹³C(p,γ)¹⁴N, total», tutti gli stati finali)."
-    }
-  ],
-  "atlas": [
-    "13C-pg-14N"
-  ]
+  }
 }

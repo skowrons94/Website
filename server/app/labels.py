@@ -10,7 +10,7 @@ Two entry points, one per source of pair data:
 
 * :func:`labels_from_file` reads the ``<levels>`` block directly, so a listing
   page can label every evaluation without launching AZURE2.
-* :func:`labels_from_pairs` uses a running instance's ``azure2.pairs``.
+* :func:`labels_from_pairs` uses a running session's pairs.
 
 Both funnel into the same naming rule, so the two paths cannot drift apart.
 """
@@ -117,7 +117,7 @@ def _build(records) -> List[ChannelLabel]:
 
 
 def labels_from_pairs(pairs) -> List[ChannelLabel]:
-    """Derive labels from a running instance's ``azure2.pairs``."""
+    """Derive labels from a running session's ``pairs``."""
     return _build([(p.number, p.is_photon, p.excitation, p.Z1, p.M1, p.Z2, p.M2)
                    for p in pairs])
 
@@ -129,16 +129,10 @@ def labels_from_file(azr_path: str) -> List[ChannelLabel]:
     Only pairs referenced by at least one level appear -- which is exactly the
     set AZURE2 itself builds, so this agrees with :func:`labels_from_pairs`.
     """
-    from pyazr import AzrModel
+    from app import project
 
-    model = AzrModel.from_file(azr_path)
-    seen = {}
-    for level in model.levels:
-        for ch in level.channels:
-            if ch.pair not in seen:
-                seen[ch.pair] = (ch.pair, ch.is_photon, ch.excitation,
-                                 ch.Z1, ch.M1, ch.Z2, ch.M2)
-    return _build(list(seen.values()))
+    return _build([(p.key, p.kind != 0, p.heavy_excitation, p.light[0], p.light_mass,
+                    p.heavy[0], p.heavy_mass) for p in project.read(azr_path).pairs])
 
 
 def compound_nucleus(records, entrance_key: Optional[int] = None) -> Optional[str]:
@@ -212,13 +206,14 @@ def _split(label: "ChannelLabel"):
     """``(light, heavy)`` constituents of a particle pair, as ``(Z, A)``.
 
     The lighter one is the projectile (or ejectile), except that an alpha
-    particle stays the projectile against anything lighter -- the usual
-    ``³He(α,γ)⁷Be`` and ``⁶Li(p,α)³He`` rather than ``⁴He(³He,γ)⁷Be``.
+    particle stays the projectile against a lighter nucleus -- the usual
+    ``³He(α,γ)⁷Be`` and ``⁶Li(p,α)³He`` rather than ``⁴He(³He,γ)⁷Be``, but
+    ``³H(d,n)⁴He``: against a single nucleon it is the residual.
     """
     one, two = (label.Z1, label.A1), (label.Z2, label.A2)
-    if two == (2, 4) and one[1] < 4:
+    if two == (2, 4) and 1 < one[1] < 4:
         return two, one
-    if one == (2, 4) and two[1] < 4:
+    if one == (2, 4) and 1 < two[1] < 4:
         return one, two
     return (one, two) if (one[1], one[0]) <= (two[1], two[0]) else (two, one)
 

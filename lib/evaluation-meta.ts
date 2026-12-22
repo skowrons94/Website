@@ -2,12 +2,13 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 
+import { azrNorm, azrObservable, azrRecords } from "./azr.mjs"
 import { browserEstimate, timingsOf, type TypicalTimings } from "./eval-timings"
 
 /**
  * What the evaluation pages know about an evaluation *at build time*, read
  * from the repository rather than from the AZURE2 API: the `info.json` beside
- * the model, the shape of its `<segmentsData>`, and the AZURE2 commit the
+ * the model, the data sets its .azr file names, and the AZURE2 commit the
  * engine is built from.
  *
  * This is what lets the page header (title, reactions, paper, how to cite) be
@@ -83,17 +84,6 @@ export interface EvaluationMeta {
   pinnedNorms: string[]
   /** Active datasets whose normalization is fixed in the .azr (not varied), with its value. */
   fixedNorms: { label: string; n: number }[]
-}
-
-const OBSERVABLE: Record<number, string> = {
-  0: "angle-integrated",
-  1: "differential",
-  2: "phase-shift",
-  3: "total-capture",
-  4: "differential-cm",
-  5: "angle-integrated-E1",
-  6: "angle-integrated-E2",
-  7: "analyzing-power",
 }
 
 function readJson(file: string): Record<string, unknown> {
@@ -172,7 +162,7 @@ function lastChange(id: string): string | null {
   }
 }
 
-/** Every evaluation directory that holds a .azr file, sorted by id. */
+/** Every evaluation directory that holds a .azr file, lightest nucleus first. */
 export function evaluationIds(): string[] {
   if (!fs.existsSync(ROOT)) return []
   return fs
@@ -180,7 +170,7 @@ export function evaluationIds(): string[] {
     .filter((d) => d.isDirectory())
     .filter((d) => fs.readdirSync(path.join(ROOT, d.name)).some((f) => f.endsWith(".azr")))
     .map((d) => d.name)
-    .sort()
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
 }
 
 export function evaluationMeta(id: string): EvaluationMeta {
@@ -240,30 +230,25 @@ export function evaluationMeta(id: string): EvaluationMeta {
   }
 
   if (azr) {
-    // <segmentsData>: one line per segment, "active entrance exit eMin eMax
-    // aMin aMax isDiff norm varyNorm normError(%) …  data/file.dat …" (see
-    // pyazr's datasets.py).
-    const source = fs.readFileSync(path.join(dir, azr), "utf8")
-    const block = /<segmentsData>([\s\S]*?)<\/segmentsData>/.exec(source)?.[1] ?? ""
+    const records = azrRecords(fs.readFileSync(path.join(dir, azr), "utf8"))
     const files = new Set<string>()
-    for (const line of block.split("\n")) {
-      const t = line.trim().split(/\s+/)
-      if (t.length < 8 || t[0] === "") continue
+    for (const r of records) {
+      if (r.kind !== "dataset") continue
       meta.segments++
-      if (Number(t[0]) !== 1) continue
+      if (r.fields.active === "no") continue
       meta.active++
-      const code = OBSERVABLE[Math.round(Number(t[7]))] ?? "other"
+      const code = azrObservable(r)
       meta.observables[code] = (meta.observables[code] ?? 0) + 1
-      const file = t.find((tok) => /[A-Za-z]/.test(tok) && /\.\w+$/.test(tok))
+      const file = r.fields.file ?? ""
       if (file) files.add(file)
       // Normalizations the fit cannot move: fixed (not varied), or varied
       // under a prior of 0.1% or less, which pins the dataset as the scale.
-      const [norm, vary, sigma] = [Number(t[8]), Number(t[9]), Number(t[10])]
-      const stem = file ? file.replace(/^.*\//, "").replace(/\.[^.]*$/, "") : ""
+      const norm = azrNorm(r.fields.norm, records)
+      const stem = path.basename(file).replace(/\.[^.]*$/, "")
       const label = meta.datasets[stem]?.label ?? stem
-      if (!label || !Number.isFinite(norm)) continue
-      if (vary === 0 && !meta.fixedNorms.some((f) => f.label === label && f.n === norm)) meta.fixedNorms.push({ label, n: norm })
-      else if (vary === 1 && sigma > 0 && sigma <= 0.1 && !meta.pinnedNorms.includes(label)) meta.pinnedNorms.push(label)
+      if (!label || !Number.isFinite(norm.value)) continue
+      if (!norm.varied && !meta.fixedNorms.some((f) => f.label === label && f.n === norm.value)) meta.fixedNorms.push({ label, n: norm.value })
+      else if (norm.varied && norm.percent > 0 && norm.percent <= 0.1 && !meta.pinnedNorms.includes(label)) meta.pinnedNorms.push(label)
     }
     meta.files = files.size
   }

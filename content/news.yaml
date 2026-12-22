@@ -22,6 +22,28 @@
 
 news:
   - date: 2026-12-22
+    link: /evaluations/7Be
+    text: >-
+      The ⁷Be evaluation is now the fit of the submitted manuscript, with the
+      analysing powers, the capture ratios and the correlated errors of the
+      data.
+    text_it: >-
+      La valutazione del ⁷Be è ora il fit del manoscritto inviato alla rivista,
+      con i poteri di analisi, i rapporti di cattura e gli errori correlati dei
+      dati.
+
+  - date: 2026-12-22
+    link: /evaluations
+    text: >-
+      More R-matrix evaluations: my published analyses of ¹²C(p,γ)¹³N,
+      ¹³C(p,γ)¹⁴N and ²⁰Ne(p,γ)²¹Na, and three Big Bang reactions rebuilt from
+      the tables of published papers. All run on a newer AZURE2.
+    text_it: >-
+      Altre valutazioni R-matrix: le mie analisi pubblicate di ¹²C(p,γ)¹³N,
+      ¹³C(p,γ)¹⁴N e ²⁰Ne(p,γ)²¹Na, e tre reazioni del Big Bang ricostruite dalle
+      tabelle di articoli pubblicati. Tutte girano su un AZURE2 più recente.
+
+  - date: 2026-12-22
     link: /software/webdaq
     text: >-
       WebDAQ 7.3: slow control with interlocks, coincidence spectra and

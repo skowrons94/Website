@@ -74,7 +74,7 @@ is ignored rather than overwriting newer values; `seq` is echoed back.
 ### What the server does on its own
 
 - **Background preparation.** As soon as a session opens it builds, in order,
-  the split data model, the smooth-curve model and the extrapolations' model
+  the smooth-curve model and the extrapolations' model
   (`AZURE2_AUTO_PREPARE`), each in its own worker and holding only that
   worker's lock. An edit needs the data worker (and, if built, the fine one),
   so it never waits for the extrapolations; a step does not start while an

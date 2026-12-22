@@ -22,7 +22,7 @@ import type { DataSegment, FineCurve, SchemePair } from "@/lib/api"
 import type { Lang } from "@/lib/i18n"
 import { decimal } from "@/lib/i18n-eval"
 import { rutherford, type CoulombPair } from "@/lib/rutherford"
-import { quantityLabel } from "@/lib/viz"
+import { observableLabel, quantityLabel } from "@/lib/viz"
 
 export type Quantity = "sfactor" | "cross_section" | "rutherford"
 export type XKind = "energy" | "angle"
@@ -38,12 +38,27 @@ export function isScattering(segment: Pick<DataSegment, "elastic" | "entrance_ke
 const finite = (values: (number | null | undefined)[] | null | undefined): number[] =>
   (values ?? []).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v))
 
+/** Measured at an angle: dσ/dΩ, or the analysing power. */
+export function hasAngle(observable: string): boolean {
+  return observable.startsWith("differential") || observable === "analyzing-power"
+}
+
+/** A number without a unit: an analysing power, or the ratio of two cross sections. */
+export function isDimensionless(observable: string): boolean {
+  return observable === "analyzing-power" || observable === "ratio"
+}
+
+/** Segments of one family share an axis and a unit. */
+export function axisFamily(observable: string): string {
+  return isDimensionless(observable) ? observable : observable.startsWith("differential") ? "d" : "i"
+}
+
 /**
- * An angular distribution: a differential segment whose points share one
- * energy and spread over angles.
+ * An angular distribution: a segment measured at an angle whose points share
+ * one energy and spread over angles.
  */
 export function isAngular(segment: DataSegment): boolean {
-  if (!segment.observable.startsWith("differential")) return false
+  if (!hasAngle(segment.observable)) return false
   const e = finite(segment.energies)
   const a = finite(segment.angles)
   if (e.length < 3 || a.length < 3) return false
@@ -64,6 +79,7 @@ export function hasRutherford(segment: DataSegment): boolean {
 
 /** The quantity actually drawn for a segment, given the one asked for. */
 export function quantityFor(segment: DataSegment, asked: Quantity): Quantity {
+  if (isDimensionless(segment.observable)) return "cross_section"
   if (asked === "rutherford") return hasRutherford(segment) ? "rutherford" : "cross_section"
   if (isAngular(segment)) return "cross_section"
   return isScattering(segment) ? "cross_section" : asked
@@ -92,7 +108,7 @@ const PREFIXES = [
  * tooltip and every readout.
  */
 export function pickUnit(quantity: Quantity, observable: string, values: number[]): DisplayUnit {
-  if (quantity === "rutherford") return { factor: 1, unit: "" }
+  if (quantity === "rutherford" || isDimensionless(observable)) return { factor: 1, unit: "" }
   const max = Math.max(0, ...values.filter((v) => Number.isFinite(v)).map(Math.abs))
   // keV b always, on every tab, so a number read on the plot and one read on
   // the extrapolations can be compared as they stand.
@@ -129,9 +145,9 @@ export function datasetName(segment: DataSegment): string {
  * at 90° alone — so they are not what to show.
  */
 export function dataAngles(segment: DataSegment): { min: number; max: number } | null {
-  if (!segment.observable.startsWith("differential")) return null
+  if (!hasAngle(segment.observable)) return null
   const values = finite(segment.angles)
-  if (values.length === 0) return { min: segment.angle_min, max: segment.angle_max }
+  if (values.length === 0) return { min: segment.angle_min ?? 0, max: segment.angle_max ?? 180 }
   return { min: Math.min(...values), max: Math.max(...values) }
 }
 
@@ -179,6 +195,7 @@ export function qualifier(segment: DataSegment, lang: Lang = "en"): string {
   const bits: string[] = []
   const reaction = reactionText(segment, lang)
   if (reaction) bits.push(reaction)
+  if (isDimensionless(segment.observable)) bits.push(observableLabel(segment.observable, lang))
   if (isAngular(segment)) bits.push(energyText(segment, lang))
   else {
     const angle = angleText(segment, lang)

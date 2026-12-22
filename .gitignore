@@ -16,17 +16,8 @@ server/access.log
 # recompute and are committed on purpose, so they are re-included below.
 server/evaluations/*/output/*
 !server/evaluations/*/output/intEC.dat
-!server/evaluations/*/output/intEC.extrap
-# ... with the signature AZURE2 checks them against before reusing them.
+# ... with the signature AZURE2 checks it against before reading it.
 !server/evaluations/*/output/intEC.dat.sig
-!server/evaluations/*/output/intEC.extrap.sig
-# ... and, for an evaluation whose integrals are frozen, their list and the
-# derived models' seeds (server/app/integrals.py).
-!server/evaluations/*/output/FROZEN
-!server/evaluations/*/output/*-intEC.dat
-!server/evaluations/*/output/*-intEC.extrap
-!server/evaluations/*/output/*-intEC.dat.sig
-!server/evaluations/*/output/*-intEC.extrap.sig
 server/evaluations/*/checks/
 server/evaluations/*/.azure_history
 
@@ -52,9 +43,7 @@ server/evaluations/*/.precomputed-*
 
 # The derived fine-grid model and its integrals (server/app/fine.py)
 server/evaluations/*/fine/
-# The split data model and the extrapolation model (server/app/engine.py)
-server/evaluations/*/datamodel/
-server/evaluations/*/extrap/
+# The extrapolations' models (server/app/engine.py)
 server/evaluations/*/extrapolations/
 server/evaluations/*/extrapolations-grid/
 # What a page draws before its session starts (server/app/initial.py)

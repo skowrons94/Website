@@ -1,0 +1,167 @@
+<config>
+true                                                                                                #Perform A-Matrix Calculation
+output/                                                                                             #Full Path to Output Directory
+checks/                                                                                             #Full Path to Checks Directory
+none                                                                                                #Compond Nucleus Check
+none                                                                                                #Boundary Condition Check
+none                                                                                                #Data Check
+none                                                                                                #Lo-Matrix and Penetrability Check
+none                                                                                                #Legendre Polynomial Check
+none                                                                                                #Coulomb Amplitudes Check
+none                                                                                                #Reaction Pathway Check
+none                                                                                                #Angular Distributions Check
+format=3
+</config>
+<levels>
+ 0.5   -1            0    1    1    1    1    2    1    1    0             1.51364000000855  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 0.5   -1            0    1    1    2    1    2    1    1    1                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 0.5   -1           50    1    1    1    1    2    2    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 0.5   -1           50    1    1    2    1    2    2    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 0.5    1       2.36967    0    1    1    1    0    3    1    0             35597.0528781601  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 0.5    1       2.36967    0    1    2    1    2    3    1    0           -0.4778899999753322    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 0.5    1           50    1    1    1    1    0    4    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 0.5    1           50    1    1    2    1    2    4    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 1.5   -1       3.50152    0    1    1    1    2    5    1    0             53407.38256998753  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 1.5   -1       3.50152    0    1    2    1    2    5    1    0           -0.4945600000001161    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 1.5   -1       3.50152    0    1    2    1    4    5    1    0          0.0015100000000006846    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 1.5   -1           50    1    1    1    1    2    6    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 1.5   -1           50    1    1    2    1    2    6    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 1.5   -1           50    1    1    2    1    4    6    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 1.5    1           50    1    1    1    1    4    7    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 1.5    1           50    1    1    2    1    2    7    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 1.5    1           50    1    1    2    1    4    7    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 2.5   -1           50    1    1    1    1    6    8    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 2.5   -1           50    1    1    2    1    4    8    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 2.5   -1           50    1    1    2    1    6    8    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 2.5    1       3.54603    0    1    1    1    4    9    1    0             48605.8154186638  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 2.5    1       3.54603    0    1    2    1    4    9    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 2.5    1       3.54603    0    1    2    1    6    9    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 2.5    1           50    1    1    1    1    4   10    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 2.5    1           50    1    1    2    1    4   10    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+ 2.5    1           50    1    1    2    1    6   10    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 3.5   -1           50    1    1    1    1    6   11    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 3.5   -1           50    1    1    2    1    6   11    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+ 3.5    1           50    1    1    1    1    8   12    1    0                   0  0.5    1    0    1            0 1.00728      12    1    6      1.94351      1.94351    0    0          0.0     0     3.4            0            0       0
+ 3.5    1           50    1    1    2    1    6   12    1    0                   0    1    1  0.5   -1            0       0 13.0057    0    7      1.94351            0    0    0          0.0    10       0            0            0       5
+
+</levels>
+<data>
+# <segmentsData> line 1
+dataset vogl
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/vogl.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           0.79029 fit
+
+# <segmentsData> line 2
+dataset rolfs
+    reaction       12C(p,g)13N
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/rolfs.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 5 MeV
+    angle_window   0 90 deg
+    norm           0.80827 fit
+
+# <segmentsData> line 3
+dataset baily
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/baily.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           0.97931 fit
+
+# <segmentsData> line 4
+dataset burtebaev
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/burtebaev.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           0.81361 fit
+    detector       det_burtebaev
+
+# <segmentsData> line 5
+dataset lamb
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/lamb.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1.10226 fit
+
+# <segmentsData> line 6
+dataset meyer
+    reaction       12C(p,p)12C
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/meyer.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 5 MeV
+    angle_window   0 180 deg
+    norm           1.01259 fit prior 1 5%
+
+# <segmentsData> line 7
+dataset fels
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/fels.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1.12004 fit prior 1 8.6%
+
+# <segmentsData> line 8
+dataset atomki
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    file           data/atomki.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           0.91345 fit prior 1 8%
+</data>
+<extrapolations>
+# <segmentsTest> line 1
+extrapolation x1
+    reaction       12C(p,g)13N
+    quantity       sigma
+    unit           b
+    energies       range 0.001 4 MeV lab step 0.01
+</extrapolations>
+<targets>
+# <targetInt> line 1
+detector det_burtebaev
+    attenuation    1 0.95 0.9
+</targets>
+<modelData>
+# Gaussian prior on the ground-state ANC used in the fit (model.py: stats.norm(1.63, 0.22), Artemov et al. 2022)
+datum anc_gs
+    quantity       anc
+    level          1
+    J              1/2-
+    pair           p+12C
+    l              1
+    s              1/2
+    value          1.63 fm^-1/2
+    error          0.22 fm^-1/2
+</modelData>

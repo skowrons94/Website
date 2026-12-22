@@ -32,6 +32,7 @@ from typing import Dict, List, Optional
 
 import re
 
+from app import project
 from app.labels import (ChannelLabel, compound_nucleus, entrance_key,
                         labels_from_file, reactions)
 
@@ -218,16 +219,13 @@ def load(directory: str) -> Optional[Evaluation]:
 
     try:
         labels = labels_from_file(azr_path)
-    except (ValueError, OSError):
-        # An unreadable <levels> block means the model cannot be served at all.
+        segments = project.read(azr_path).datasets
+    except (ValueError, OSError) as err:
+        # A file AZURE2 cannot read cannot be served at all.
+        log.error("%s: not served, AZURE2 cannot read it (%s)", azr_path, err)
         return None
 
     info = _read_info(directory)
-    try:
-        from pyazr.datasets import SegmentSet
-        segments = SegmentSet.from_file(azr_path)
-    except (ValueError, OSError):
-        segments = []
     entrance = entrance_key(segments, labels)
     derived_title = (compound_nucleus(labels, entrance)
                      or os.path.basename(directory))

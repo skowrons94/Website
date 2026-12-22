@@ -1,0 +1,129 @@
+{
+  "id": "14N-LUNA2023",
+  "title": "^{14}\\text{N}",
+  "reference": "10.1103/PhysRevLett.131.162701",
+  "status": "published",
+  "paper": {
+    "authors": "J. Skowronski et al. (LUNA Collaboration)",
+    "journal": "Phys. Rev. Lett. 131, 162701",
+    "year": 2023
+  },
+  "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "The fit of the LUNA letter. The later fit of 2025 adds the data taken at Felsenkeller.",
+      "text_it": "Il fit dell'articolo di LUNA. Il fit successivo del 2025 aggiunge i dati presi a Felsenkeller."
+    }
+  ],
+  "purpose": "The step of the CN cycle that destroys carbon-13 and makes nitrogen-14.",
+  "purpose_it": "Il passo del ciclo CN che distrugge il carbonio-13 e produce azoto-14.",
+  "reactions": [
+    "¹³C(p,γ)¹⁴N",
+    "¹³C(p,p)¹³C"
+  ],
+  "atlas": [
+    "13C-pg-14N"
+  ],
+  "provenance": {
+    "chi2": 5446.616613,
+    "source": "rmatrix-evaluations ebc6cd9: 13C+p/Skowronski_PRL2023"
+  },
+  "datasets": {
+    "king_0": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_2312": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_3948": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_4915": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_5105": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_5691": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "king_5830": {
+      "label": "King 1994",
+      "authors": "J. D. King, R. E. Azuma, J. B. Vise, J. Görres, C. Rolfs, H. P. Trautvetter and A. E. Vlieks",
+      "ref": "Nucl. Phys. A 567, 354 (1994)",
+      "doi": "10.1016/0375-9474(94)90154-6"
+    },
+    "hebbard": {
+      "label": "Hebbard 1960",
+      "authors": "D. F. Hebbard and J. L. Vogl",
+      "ref": "Nucl. Phys. 21, 652 (1960)",
+      "doi": "10.1016/0029-5582(60)90084-5"
+    },
+    "zeps_no_narrow": {
+      "label": "Zeps 1995",
+      "authors": "V. J. Zeps, E. G. Adelberger, A. García, C. A. Gossett, H. E. Swanson, W. Haeberli, P. A. Quin and J. Sromicki",
+      "ref": "Phys. Rev. C 51, 1494 (1995)",
+      "doi": "10.1103/PhysRevC.51.1494"
+    },
+    "c13_hpge_0": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_hpge_2312": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_hpge_3948": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_hpge_4915": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_hpge_5105": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_hpge_5691": {
+      "label": "Skowronski 2023, LUNA (HPGe)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    },
+    "c13_bgo": {
+      "label": "Skowronski 2023, LUNA (BGO, total capture)",
+      "authors": "J. Skowronski et al. (LUNA Collaboration)",
+      "ref": "Phys. Rev. Lett. 131, 162701 (2023)",
+      "doi": "10.1103/PhysRevLett.131.162701"
+    }
+  }
+}

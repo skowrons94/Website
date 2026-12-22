@@ -11,6 +11,7 @@ import { useLang } from "@/components/lang-context"
 import { useEvalDict } from "@/components/eval-dict"
 import { IN_BROWSER, evaluationDownloadUrl, listEvaluations, type Evaluation } from "@/lib/api"
 import { typicalTimings, type TypicalTimings } from "@/lib/eval-timings"
+import { evaluationNucleus, splitEvaluationId } from "@/lib/evaluation-name"
 import { localePath } from "@/lib/locale"
 import { decimal } from "@/lib/i18n-eval"
 
@@ -58,10 +59,6 @@ function Intro() {
     </div>
   )
 }
-
-/** `14N` → `¹⁴N`. */
-const nuclide = (id: string) =>
-  id.replace(/^(\d+)/, (m) => m.replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)]))
 
 /**
  * The list of evaluations, in the language of the page it is on.
@@ -154,11 +151,12 @@ export function EvaluationsIndex({ initial = [] }: { initial?: CardMeta[] }) {
       ) : (
         <ul className="grid min-w-0 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => {
-            const nucleus = card.known || !card.title ? nuclide(card.id) : texPlain(card.title)
+            const nucleus = card.known || !card.title ? evaluationNucleus(card.id) : texPlain(card.title)
             // The reaction is the heading (what a physicist looks for); the
             // compound nucleus, which names the evaluation, comes second.
             const [lead, ...others] = card.reactions
-            const name = lead ?? nucleus
+            const { variant } = splitEvaluationId(card.id)
+            const name = `${lead ?? nucleus}${variant ? ` (${variant})` : ""}`
             const cited = card.paper
               ? `${card.paper.authors}${card.paper.journal ? `, ${card.paper.journal}` : ""}${card.paper.year ? ` (${card.paper.year})` : ""}`
               : null
@@ -167,7 +165,9 @@ export function EvaluationsIndex({ initial = [] }: { initial?: CardMeta[] }) {
             const paper = cited
               ? card.preliminary
                 ? t.preliminaryCard(cited)
-                : cited
+                : card.status === "reconstruction"
+                  ? `${t.reconstructedFrom} ${cited}`
+                  : cited
               : card.doi
                 ? `doi:${card.doi}`
                 : card.status === "in-progress"
@@ -188,6 +188,7 @@ export function EvaluationsIndex({ initial = [] }: { initial?: CardMeta[] }) {
                     className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring group-hover:text-link"
                   >
                     {lead ? <Sci>{lead}</Sci> : card.known || !card.title ? <Sci>{nucleus}</Sci> : <Tex math={card.title} />}
+                    {variant && <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">{variant}</span>}
                   </Link>
                 </h2>
                 {others.length > 0 && (

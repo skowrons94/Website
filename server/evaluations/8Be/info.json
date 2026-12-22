@@ -9,6 +9,18 @@
   "reactions": [
     "⁴He(α,α)⁴He"
   ],
+  "notes": [
+    {
+      "text": "These datasets carry a fixed normalization factor of 2 (identical-particle convention between the data and the code).",
+      "text_it": "Queste serie di dati hanno un fattore di normalizzazione fisso pari a 2 (convenzione per particelle identiche tra i dati e il codice)."
+    }
+  ],
+  "atlas": [
+    "4He-aa-12C"
+  ],
+  "provenance": {
+    "chi2": 3165.1121
+  },
   "datasets": {
     "tombrello_aa_ang1": {
       "label": "Tombrello 1963",
@@ -40,14 +52,5 @@
       "ref": "Phys. Rev. 129, 2252 (1963)",
       "doi": "10.1103/PhysRev.129.2252"
     }
-  },
-  "notes": [
-    {
-      "text": "These datasets carry a fixed normalization factor of 2 (identical-particle convention between the data and the code).",
-      "text_it": "Queste serie di dati hanno un fattore di normalizzazione fisso pari a 2 (convenzione per particelle identiche tra i dati e il codice)."
-    }
-  ],
-  "atlas": [
-    "4He-aa-12C"
-  ]
+  }
 }

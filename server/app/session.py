@@ -77,8 +77,7 @@ ROLE_OF = {"data": "data", "fine": "fine", "extrap": "extrap", "grid": "grid"}
 class Session:
     """One open evaluation: an AZURE2 worker plus the parameters being edited.
 
-    The parameter vector holds only the model's *free* parameters --
-    ``ModelInfo.parameters`` describes all of them, fixed included -- so a
+    The parameter vector holds only the model's *free* parameters, so a
     parameter's slot here is its ``free_index``, never its ``index``.  Confusing
     the two silently edits the wrong parameter.
     """
@@ -114,7 +113,6 @@ class Session:
         self.params = list(info.params)
 
         # Metadata that never changes for the life of the model.
-        self.parameters = info.parameters
         self.pairs = info.pairs
         self.scheme = info.scheme
         self.datasets = info.datasets

@@ -2,7 +2,8 @@
 """
 Reaction rates from Jakub Skowronski's AZURE2 evaluations, for the rates
 explorer's "Use the LUNA rate" option: ¹²C(p,γ)¹³N (server/evaluations/13N)
-and ¹³C(p,γ)¹⁴N (server/evaluations/14N).
+and ¹³C(p,γ)¹⁴N (server/evaluations/14N-LUNA2023, the fit of the same paper,
+which describes the total capture LUNA measured).
 
     PYTHONPATH=<pyazr> python scripts/rates/evaluated_rates.py
 
@@ -16,7 +17,7 @@ What it does, per evaluation:
 1. The cross section at the evaluation's shipped parameters (the .azr file as
    it is, unchanged), calculated by AZURE2 in extrapolation mode on a grid of
    its own: a derived copy of the .azr in a temporary directory with only its
-   <segmentsTest> block replaced (the evaluation's own files, fits and
+   <extrapolations> replaced (the evaluation's own files, fits and
    external-capture integrals are not touched). The grid runs from 1 keV,
    below the Gamow window of T9 = 0.01 (E₀ ≈ 18 keV), to 4 MeV (lab), with
    steps of 1 keV or less up to 1.2 MeV, and is refined to a fraction of the
@@ -40,8 +41,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import re
-import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -68,24 +67,22 @@ SPECS = [
         "reaction": "C12_p_to_N13_reaclib",
         "label": "¹²C(p,γ)¹³N",
         "masses": (1.00727646688 + 0.000548579909, 12.0),  # atomic masses, u
-        # the evaluation's own angle-integrated ¹²C(p,γ) line: entrance 1, exit 2
-        "line": "1              1              2              {lo}          {hi}          {step}         0              0              0              0 0",
+        "observable": "angle-integrated",  # the evaluation's own ¹²C(p,γ₀)¹³N
         "paper": {"authors": "J. Skowronski et al. (LUNA Collaboration)",
                   "title": "Proton-capture rates on carbon isotopes and their impact on the astrophysical ¹²C/¹³C ratio",
                   "journal": "Phys. Rev. Lett. 131, 162701 (2023)", "doi": "10.1103/PhysRevLett.131.162701"},
         "fit": {"journal": "Phys. Rev. C 111, 035802 (2025)", "doi": "10.1103/PhysRevC.111.035802"},
     },
     {
-        "evaluation": "14N",
+        "evaluation": "14N-LUNA2023",
         "reaction": "C13_p_to_N14_reaclib",
         "label": "¹³C(p,γ)¹⁴N",
         "masses": (1.00727646688 + 0.000548579909, 13.00335483507),
-        # the evaluation's total-capture line: exit pair -1, observable 4
-        "line": "1              1              -1             {lo}          {hi}          {step}         0              0              0              4 0",
+        "observable": "total-capture",
         "paper": {"authors": "J. Skowronski et al. (LUNA Collaboration)",
                   "title": "Proton-capture rates on carbon isotopes and their impact on the astrophysical ¹²C/¹³C ratio",
                   "journal": "Phys. Rev. Lett. 131, 162701 (2023)", "doi": "10.1103/PhysRevLett.131.162701"},
-        "fit": {"journal": "Phys. Rev. C 111, 064611 (2025)", "doi": "10.1103/h1yt-5myk"},
+        "fit": {"journal": "Phys. Rev. Lett. 131, 162701 (2023)", "doi": "10.1103/PhysRevLett.131.162701"},
     },
 ]
 
@@ -100,78 +97,43 @@ def lab_grid(narrow_lab: list[tuple[float, float]]) -> list[tuple[float, float, 
     return pieces
 
 
-def narrow_levels(azr_text: str, sep: float, ratio_lab: float, limit_ev: float = 1000.0):
+def narrow_levels(described, entrance, ratio_lab: float, limit_ev: float = 1000.0):
     """Levels above the entrance threshold whose entrance width (eV) is below `limit_ev`, as
     (E_lab, Γ_lab) in MeV; the total width is taken as twice the larger of Γp and 1 eV."""
-    block = re.search(r"<levels>\n(.*?)</levels>", azr_text, flags=re.S).group(1)
     out = []
-    for line in block.splitlines():
-        f = line.split()
-        if len(f) < 22:
-            continue
-        if f[5] != "1":  # entrance channel rows only
-            continue
-        ex, width = float(f[2]), abs(float(f[11]))
-        er = ex - sep
-        if 0 < er < 3.5 and 0 < width < limit_ev:
-            out.append((er * ratio_lab, 2 * max(width, 1.0) * 1e-6 * ratio_lab))
+    for level in described.levels:
+        er = level.energy - entrance.separation_energy
+        for c in level.channels:
+            if c.pair == entrance.key and level.active and 0 < er < 3.5 and 0 < abs(c.width) < limit_ev:
+                out.append((er * ratio_lab, 2 * max(abs(c.width), 1.0) * 1e-6 * ratio_lab))
     return sorted(set(out))
 
 
 def calculate(spec: dict) -> dict:
-    import pyazr
+    sys.path.insert(0, str(ROOT / "server"))
+    from app import fine, project
+    from app.engine import Model
 
     src = EVALS / spec["evaluation"]
     azr = src / f"{spec['evaluation']}.azr"
-    text = azr.read_text()
     mp, mt = spec["masses"]
     ratio_lab = (mp + mt) / mt
-    first = re.search(r"<levels>\n(.*)", text).group(1).split()
-    sep = float(first[21])  # the entrance pair's separation energy, MeV
-    narrow = narrow_levels(text, sep, ratio_lab)
-    pieces = lab_grid(narrow)
-    lines = [spec["line"].format(lo=f"{lo:.9g}", hi=f"{hi:.9g}", step=f"{st:.9g}") for lo, hi, st in pieces if lo > 0]
-    derived = re.sub(r"<segmentsTest>\n.*?</segmentsTest>", "<segmentsTest>\n" + "\n".join(lines) + "\n</segmentsTest>",
-                     text, flags=re.S)
+    described = project.read(str(azr))
+    source = next(d for d in described.datasets
+                  if d.active and d.entrance_key != d.exit_key and d.observable == spec["observable"])
+    entrance = next(p for p in described.pairs if p.key == source.entrance_key)
+    narrow = narrow_levels(described, entrance, ratio_lab)
+    energies = fine.grid_points([piece for piece in lab_grid(narrow) if piece[0] > 0])
     with tempfile.TemporaryDirectory(prefix=f"rate-{spec['evaluation']}-") as tmp:
-        work = Path(tmp)
-        for item in src.iterdir():
-            if item.name in ("output", "checks", "fine", "precomputed.json", "initial.json"):
-                continue
-            (work / item.name).symlink_to(item)
-        (work / "output").mkdir()
-        (work / "checks").mkdir()
-        path = work / f"{spec['evaluation']}-rate.azr"
-        path.write_text(derived)
-        # built until AZURE2 reads its external-capture integrals back rather
-        # than writing them, as the API does (server/app/engine.py, _settled)
-        stored = work / "output" / "intEC.extrap"
-
-        def stamp():
-            return (stored.stat().st_mtime_ns, stored.stat().st_size) if stored.exists() else None
-
-        for attempt in range(2):
-            before = stamp()
-            model = pyazr.azure2(str(path), cwd=str(work), data_mode=False)
-            if stamp() == before or attempt == 1:
-                break
-            model.close()
+        path = fine._write_model(str(azr), tmp, "rate.azr", [
+            fine.record("rate", source, fine.listed(energies, "MeV", "lab"))])
+        model = Model(path, str(src), extrapolations=True)
         try:
-            params = np.asarray(model.params if hasattr(model, "params") else model.parameters, dtype=float)
-            s = model.sess
-            n = int(s.update_segments(params))
-            E, sig = [], []
-            for i in range(n):
-                E.append(np.asarray(s.calculated_energies(i), dtype=float))
-                sig.append(np.asarray(s.calculated_segments(i), dtype=float))
+            params = model.params
+            sigma, _, cm, _ = model.calculate(params)
         finally:
             model.close()
-    E = np.concatenate(E)
-    sig = np.concatenate(sig)
-    order = np.argsort(E)
-    E, sig = E[order], sig[order]
-    keep = np.concatenate([[True], np.diff(E) > 1e-12])
-    return {"E": E[keep], "sigma_b": sig[keep], "narrow_cm": [e / ratio_lab for e, _ in narrow],
+    return {"E": cm[0], "sigma_b": sigma[0], "narrow_cm": [e / ratio_lab for e, _ in narrow],
             "params": params.tolist(), "mu": mp * mt / (mp + mt)}
 
 
@@ -212,12 +174,6 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     for spec in SPECS:
         if len(sys.argv) > 1 and spec["evaluation"] not in sys.argv[1:]:
-            continue
-        if (EVALS / spec["evaluation"] / "output" / "FROZEN").is_file():
-            # Its integrals are frozen (server/app/integrals.py); this grid's
-            # would be calculated afresh, so its committed table is kept.
-            print(f"{spec['evaluation']}: frozen external-capture integrals, "
-                  f"keeping {spec['reaction']}.json")
             continue
         res = calculate(spec)
         E, sig, mu = res["E"], res["sigma_b"], res["mu"]

@@ -24,6 +24,7 @@ import {
   autoLog,
   axisLabel,
   numberText,
+  axisFamily,
   pickUnit,
   quantityFor,
   rawValues,
@@ -375,7 +376,7 @@ export function ExtrapPlot({
 
   const curveQuantity = (s: ExtrapSegment): Quantity =>
     quantity === "sfactor" && !scattering(s) && !isAngularCurve(s) ? "sfactor" : "cross_section"
-  const kind = (q: Quantity, observable: string, angle: boolean) => `${q}|${observable.startsWith("differential") ? "d" : "i"}|${angle ? "a" : "e"}`
+  const kind = (q: Quantity, observable: string, angle: boolean) => `${q}|${axisFamily(observable)}|${angle ? "a" : "e"}`
 
   // One display unit per kind of quantity, shared by curves and overlaid data.
   const units = useMemo(() => {

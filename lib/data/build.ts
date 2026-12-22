@@ -8,6 +8,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
+import { azrPaths } from "@/lib/azr.mjs"
 import { atomicMass, entranceChannel, initialParticles, parseParticle, qValue } from "@/lib/atlas-core.mjs"
 import { getAtlas, getReaction, type Reaction } from "@/lib/atlas"
 import {
@@ -334,9 +335,8 @@ export function evaluationLinks(): EvaluationLink[] {
     const azr = fs.readdirSync(dir).find((f) => f.endsWith(".azr"))
     if (azr) {
       const text = fs.readFileSync(path.join(dir, azr), "utf8")
-      const block = /<segmentsData>([\s\S]*?)<\/segmentsData>/.exec(text)?.[1] ?? ""
-      for (const m of block.matchAll(/(\S+)\.(?:dat|txt|csv)\b/g)) {
-        const stem = path.basename(m[1])
+      for (const { path: file } of azrPaths(text).filter((p) => p.kind === "data")) {
+        const stem = path.basename(file).replace(/\.[^.]*$/, "")
         for (const token of stem.split(/[-_]/)) {
           const x = EXFOR_TOKEN.exec(token)
           if (x) {

@@ -280,7 +280,7 @@ scripts/rates/scenarios.yaml    the astrophysical sites, every value with its so
 scripts/rates/pyna_export.py    pynucastro → network JSON, as importable functions
 scripts/rates/build.py          writes public/rates/<id>.json        (Python, pynucastro)
 scripts/rates/reference.py      pynucastro + scipy BDF answers       (Python, pynucastro)
-scripts/rates/evaluated_rates.py  ¹²C(p,γ), ¹³C(p,γ) from the 13N/14N evaluations (Python, pyazr)
+scripts/rates/evaluated_rates.py  ¹²C(p,γ), ¹³C(p,γ) from the 13N and 14N-LUNA2023 evaluations (Python, pyazr)
 scripts/rates/evaluated/        their N_A⟨σv⟩ tables, read by build.py
 scripts/rates/baseline.mjs      the precomputed first view           (Node, the browser's solver)
 scripts/rates/sensitivity.mjs   every rate ×2 in turn, per scenario   (written by baseline.mjs)
@@ -314,7 +314,7 @@ cool as the envelope expands (`history: {kind: cooling, tau_s, rho_exp}` in
 
 The "Use the LUNA/AZURE2 rates" switch on the CNO page runs ¹²C(p,γ)¹³N and
 ¹³C(p,γ)¹⁴N with rates computed from the site's own evaluations
-(`server/evaluations/13N`, `14N`): `evaluated_rates.py` asks AZURE2 (pyazr,
+(`server/evaluations/13N`, `14N-LUNA2023`): `evaluated_rates.py` asks AZURE2 (pyazr,
 `PYTHONPATH=<pyazr>`) for each evaluation's cross section at its shipped
 parameters on a grid of its own (a derived copy of the .azr with only its
 extrapolation segments replaced: 1 keV to 4 MeV, refined around narrow
@@ -509,18 +509,23 @@ directory is bind-mounted into the API container, so `make evaluations` serves
 it at once; its page, though, is generated when the site is built (an id the
 build has not seen is a 404), so run `make update` too.
 
+The `.azr` is an AZURE2 project in its *format 3* (named records for the data
+sets and extrapolations); `make add-evaluation` converts an older one.
+
 Only the inputs are committed. `output/` and `checks/` are regenerated, with one
-exception: `output/intEC.dat` and `output/intEC.extrap` hold the external-capture
-integrals, which take minutes to recompute, so those two are kept. `fine/` is
-written by the server (the model on a fine grid for the plots,
-`server/app/fine.py`) and is not committed.
+exception: `output/intEC.dat` holds the external-capture integrals of the data,
+which take minutes to calculate, so it is kept with its signature
+(`intEC.dat.sig`: AZURE2 reads the file back only if the energies and inputs of
+the calculation are the ones it was written for). `fine/` and
+`extrapolations*/` are written by the server (the model on the grids the plots
+draw, `server/app/fine.py`) and are not committed.
 
 #### The model curves on the plot
 
 The Plot & data tab draws the model as a smooth curve, not as a line joining
 its values at the data points: one curve per distinct calculation (same
-channels, observable and angle; ⁷Be's 120 datasets need 106), calculated on
-its own grid in AZURE2's extrapolation mode (`server/app/fine.py`):
+channels, observable and angle, so several data sets share one), calculated on
+its own grid as an AZURE2 extrapolation (`server/app/fine.py`):
 
 - from a third of the lowest measured energy (for a charged-particle reaction
   further, down to the Gamow peak at T₉ = 0.01; never below 10 keV c.m., nor
@@ -530,12 +535,11 @@ its own grid in AZURE2's extrapolation mode (`server/app/fine.py`):
   range, and around every resonance of the level scheme (E_R = E_x − entrance
   threshold, Γ the sum of its partial widths, at the shipped parameters) nested
   pieces at ±5Γ, ±1.5Γ and ±Γ/2 wherever they are finer than the grid already
-  there, so a narrow resonance is neither missed nor cut. AZURE2's grids are
-  uniform, so this is written as pieces and joined.
+  there, so a narrow resonance is neither missed nor cut.
 
 The page draws it solid over the shown data's range and dashed beyond
 ("Extend beyond data", on by default, which also widens the energy axis). A
-dataset AZURE2 folds with the target or the detector (`<targetInt>`), where the
+dataset AZURE2 folds with the target, the beam or the detector, where the
 curve does not reproduce the data-mode values, keeps its own line through its
 points; one whose energy shift moves it next to a narrow resonance gets the
 curve shifted. At the shipped parameters the curves come from
@@ -545,67 +549,30 @@ as soon as a session opens the server builds the derived models in the
 background, one worker each, so an edit never waits for the extrapolations' model
 and the first one answers with the new curve in about two seconds.
 
-#### Total capture and `split_total_capture`
+#### Correlated errors
 
-AZURE2 calculates a total capture over several capture pairs (a data segment
-with exit `-1`) as the first pair plus one *component segment* per further
-pair. Up to `7e533b7` (the previous pin) it mishandled the components'
-external-capture integrals whenever `output/intEC.*` already existed: if the
-file held only the regular segments' integrals the components read zeros; if
-it held both, the count check failed and the components read the wrong
-numbers (`EData::CountECAmplitudes` counted regular segments only, while
-`InitializeComponentSegments` reused the file whatever that check decided).
-17F's total capture came out ~15x low, 7Be's ³He(α,γ) ~20% low. The pinned
-revision (`bc3bd57`, fix `886cdf7`) counts the components, and reuses a stored
-file only if the signature beside it (`intEC.*.sig`, committed with the
-integrals) matches the energies and inputs of the calculation.
-`deploy/azure2-patches/` makes that signature the same for every build of a
-model in one process.
+A data set may come with a covariance matrix (`covariance` in the `.azr`; ten
+experiments of ⁷Be have one). Its χ² then runs over the whole matrix, which may
+span several data sets, and each is given its share, as AZURE2 reports it
+(`server/app/covariance.py`). The page marks those data sets.
 
-An evaluation can opt in to the workaround the site used until then, with
-`"split_total_capture": true` in its `info.json`: the server then calculates
-the data through a copy of the model in which each total capture is one
-angle-integrated segment per capture pair (appended, with fixed
-normalisations, so no key or free parameter moves) and sums them back
-(`server/app/fine.py` `split_data_model`, `server/app/engine.py`); the
-extrapolations and the fine-grid curves likewise. Those integrals live in
-`datamodel/` and `extrapolations/` (not committed). At the pinned revision the
-two calculations agree (17F's total 7.40 keV b at the first Hester point
-either way, `server/tests/test_fine.py`). The flag is set for 17F, 7Be and
-23Na, and is part of the results-cache key, so toggling it recalculates.
+#### Total capture, and ¹⁴N
 
-#### Frozen integrals
+AZURE2 calculates a total capture over several capture pairs (exit `[total]`)
+as the sum of its parts, external capture included. AZURE2 revisions up to
+2025 could leave part of it out, and a fit made with one of them is a fit to
+another total: ¹⁴N's published fit (2025) is such a case, and its page says by
+how much its total capture moved. Until December 2026 the site kept that fit's
+own integrals (`output/FROZEN`) and a second calculation of total captures
+(`split_total_capture`); neither exists any more.
 
-An evaluation can keep the external-capture integrals its published fit was
-calculated with: `output/FROZEN` lists them with their SHA-256, and a file
-`output/<dir>-intEC.*` seeds the derived model the server builds in `<dir>/`
-(14N: its own `intEC.dat` and `intEC.extrap`, and `fine-intEC.extrap` for the
-plots' extended grid). The server, the precompute and the in-browser engine
-refuse to calculate with other files, and put them back and stop if AZURE2
-rewrites one (`server/app/integrals.py`); `app.check` and
-`scripts/add-evaluation.py` guard them too, and `evaluated_rates.py` keeps such
-an evaluation's committed table. Do not regenerate them. Each `.sig` is the one
-the pinned AZURE2 (with `deploy/azure2-patches`) computes for the model: a new
-pin may need new `.sig` files for the same integrals, and a change to a derived
-model's grid (`server/app/fine.py`) a new seed. `server/tests/test_integrals.py`
-checks the curves against the published values; it needs pyazr, so it runs in
-the Pages workflow, not in the pull-request checks.
+#### Which AZURE2
 
-**Regenerating frozen integrals (maintainers).**
-
-1. Build the pinned AZURE2 with the patches, as `deploy/Dockerfile.azure2` does.
-2. Copy the evaluation to a scratch directory without `output/FROZEN` and run
-   `python browser/precompute.py <scratch> <scratch-out>` on it: AZURE2
-   writes every model's integrals and their `.sig`.
-3. Keep the `.sig` files it wrote, next to the frozen integrals. Where only
-   the `.sig` changed (a new pin), the integrals stay as they are. A derived
-   model with a new grid needs a new seed, built the way the committed one
-   was: the regular segments' amplitudes as AZURE2 writes them (the file it
-   writes for a copy of the derived model whose total-capture lines name the
-   first capture pair instead of `-1`), followed by `(0,0)` for every
-   component amplitude, as many as the new file has beyond that.
-4. Update the hashes in `output/FROZEN` (`sha256sum`, keeping its comment),
-   and run `test_integrals.py` and the precompute with the pinned engine.
+`deploy/Dockerfile.azure2` pins the revision (`AZURE2_REF`), and the browser
+build reads the same line. `provenance.chi2` in each `info.json` is the χ² the
+model gave when it was imported, and `server/tests/test_engine.py` compares it
+with what the engine gives for the committed files, so a new pin that changes
+an evaluation fails there.
 
 ### The data explorer's data
 
@@ -617,7 +584,7 @@ the points, and a summary per nucleus. Both sources are pinned
 (`scripts/data/sources.json`). The index and the atlas nuclei's ENSDF files
 are committed; the per-reaction files (~460 MB) are built by `make data`
 (and by the Pages workflow), so the site builds without them. Exports for a
-selection: AZURE2 data files with a stub `<segmentsData>`, CSV, JSON, BibTeX
+selection: AZURE2 data files with a stub `<segmentsData>` (AZURE2 converts it), CSV, JSON, BibTeX
 (`python scripts/data/dx.py export ...`). Tests: `npm run test:data`.
 Everything else — scope, rules, schemas, the AZURE2 column layout, licences —
 is in `scripts/data/README.md`.
@@ -696,7 +663,7 @@ client bundle. It is deliberately set to the empty string in `docker-compose.yml
 which makes every API call same-origin and relative. The image therefore contains
 no hostname and works under any domain.
 
-**Each open evaluation owns an AZURE2 process.** Since pyazr 2.8 the engine is a
+**Each open evaluation owns an AZURE2 process.** The engine is a
 pybind11 extension module rather than a subprocess spoken to over a socket, so
 it runs *inside* a Python interpreter — and a model names its files relative to
 the process' working directory, which a process has only one of. Each session

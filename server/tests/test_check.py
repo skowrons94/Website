@@ -6,12 +6,13 @@ Run from ``server/``::
 
     PYTHONPATH=<pyazr> python3 -m pytest tests/test_check.py
 
-Only the add-evaluation test that fills in the reactions needs pyazr (it is
+Only the add-evaluation tests need pyazr (they are
 skipped without it); the rest is plain Python.  When ``node`` is installed,
 the site's checker (scripts/evaluations-check.mjs) is run on the same broken
 copies, so the two checkers cannot drift apart.
 """
 
+import contextlib
 import io
 import json
 import os
@@ -75,7 +76,7 @@ class Shipped(unittest.TestCase):
     def test_schema_is_valid_json_with_the_status_values(self):
         schema = check.load_schema()
         self.assertEqual(schema["properties"]["status"]["enum"],
-                         ["published", "submitted", "in-progress", "unpublished"])
+                         ["published", "submitted", "in-progress", "unpublished", "reconstruction"])
 
 
 class Validator(unittest.TestCase):
@@ -120,10 +121,10 @@ class Validator(unittest.TestCase):
         msgs = self.messages(info)
         self.assertTrue(any("did you mean `purpose_it`" in m for m in msgs), msgs)
 
-    def test_split_flag_must_be_boolean(self):
-        info = dict(self.base(), split_total_capture="yes")
-        [m] = self.messages(info)
-        self.assertIn("true or false", m)
+    def test_split_flag_is_gone(self):
+        # AZURE2 sums a total capture itself since format 3.
+        [m] = self.messages(dict(self.base(), split_total_capture=True))
+        self.assertIn("split_total_capture", m)
 
     def test_reaction_must_parse(self):
         info = dict(self.base(), reactions=["4He + 4He"])
@@ -269,6 +270,7 @@ class BrokenCopies(unittest.TestCase):
         self.assertTrue(any("app.warm" in p.message for p in problems))
 
 
+@unittest.skipUnless(HAVE_PYAZR, "pyazr not importable")
 class AddEvaluation(unittest.TestCase):
     """scripts/add-evaluation.py on an .azr saved with absolute paths."""
 
@@ -282,19 +284,16 @@ class AddEvaluation(unittest.TestCase):
         self.root = os.path.join(self.tmp, "evaluations")
         os.makedirs(self.root)
         # An AZURE2 working directory elsewhere, as the GUI leaves it.
-        work = os.path.join(self.tmp, "azure", "8Be")
+        work = os.path.join(self.tmp, "azure", "5He")
         os.makedirs(os.path.join(work, "output"))
         self.work = work
         self.measurements = os.path.join(work, "measurements")
-        shutil.copytree(os.path.join(ROOT, "8Be", "data"), self.measurements)
-        for name in ("intEC.dat", "intEC.extrap"):
-            shutil.copy(os.path.join(ROOT, "8Be", "output", name), os.path.join(work, "output"))
-        with open(os.path.join(ROOT, "8Be", "8Be.azr"), encoding="utf-8") as f:
+        shutil.copytree(os.path.join(ROOT, "5He", "data"), self.measurements)
+        with open(os.path.join(ROOT, "5He", "5He.azr"), encoding="utf-8") as f:
             self.original = f.read()
         text = self.original.replace(" data/", f" {self.measurements}/")
         text = text.replace("\noutput/ ", f"\n{work}/output/ ", 1).replace("\nchecks/ ", f"\n{work}/checks/ ", 1)
-        text = text.replace('"output/param.sav"', f'"{work}/output/param.sav"')
-        self.azr = os.path.join(work, "8Be.azr")
+        self.azr = os.path.join(work, "5He.azr")
         with open(self.azr, "w", encoding="utf-8") as f:
             f.write(text)
 
@@ -306,7 +305,7 @@ class AddEvaluation(unittest.TestCase):
         old = sys.stdout
         sys.stdout = out
         try:
-            status = self.add.main(["8Be-test", self.azr, "--root", self.root, "--no-check", *args])
+            status = self.add.main(["5He-test", self.azr, "--root", self.root, "--no-check", *args])
         finally:
             sys.stdout = old
         return status, out.getvalue()
@@ -314,15 +313,15 @@ class AddEvaluation(unittest.TestCase):
     def test_paths_are_made_relative_and_files_copied(self):
         status, out = self.run_add()
         self.assertEqual(status, 0)
-        dest = os.path.join(self.root, "8Be-test")
-        with open(os.path.join(dest, "8Be-test.azr"), encoding="utf-8") as f:
+        dest = os.path.join(self.root, "5He-test")
+        with open(os.path.join(dest, "5He-test.azr"), encoding="utf-8") as f:
             self.assertEqual(f.read(), self.original)
         self.assertEqual(sorted(os.listdir(os.path.join(dest, "data"))),
-                         sorted(os.listdir(os.path.join(ROOT, "8Be", "data"))))
+                         sorted(os.listdir(os.path.join(ROOT, "5He", "data"))))
         self.assertTrue(os.path.isfile(os.path.join(dest, "output", "intEC.dat")))
         with open(os.path.join(dest, "info.json"), encoding="utf-8") as f:
             info = json.load(f)
-        self.assertEqual(sorted(info["datasets"]), [f"tombrello_aa_ang{i}" for i in range(1, 6)])
+        self.assertEqual(sorted(info["datasets"]), ["Arnold1954", "Brown1987", "Conner1952", "Jarmie1984", "Kobzev1966"])
         self.assertIn("TODO", info["purpose"])
         # Each dataset's publication is left for them to fill in, never guessed.
         for entry in info["datasets"].values():
@@ -333,26 +332,26 @@ class AddEvaluation(unittest.TestCase):
         self.assertNotIn("Skowronski", info["analysis"])
         self.assertIn("What is left", out)
         # Every copy is listed, source -> destination.
-        self.assertIn(f"{os.path.realpath(self.measurements)}/tombrello_aa_ang1.dat -> data/tombrello_aa_ang1.dat", out)
-        self.assertIn("-> output/intEC.dat", out)
+        self.assertIn(f"{os.path.realpath(self.measurements)}/Jarmie1984.dat -> data/Jarmie1984.dat", out)
+        # Calculated once: χ² of the model as it was imported.
+        self.assertAlmostEqual(info["provenance"]["chi2"], 171.832373, places=4)
         # Only the TODOs (and the missing timings) stand between it and the site.
-        problems = check.check_root(self.root, ["8Be-test"], atlas_dir=ATLAS)
+        problems = check.check_root(self.root, ["5He-test"], atlas_dir=ATLAS)
         self.assertTrue(errors(problems))
         self.assertTrue(all("still says" in m for m in errors(problems)), errors(problems))
 
-    @unittest.skipUnless(HAVE_PYAZR, "pyazr not importable")
     def test_reactions_are_read_from_the_model(self):
         self.run_add()
-        with open(os.path.join(self.root, "8Be-test", "info.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["reactions"], ["⁴He(α,α)⁴He"])
+        with open(os.path.join(self.root, "5He-test", "info.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["reactions"], ["³H(d,n)⁴He"])
 
     def test_data_found_through_data_dir_when_moved(self):
         moved = os.path.join(self.tmp, "elsewhere")
         shutil.move(self.measurements, moved)
         with self.assertRaises(self.add.Failure) as caught:
             self.run_add()
-        self.assertIn("tombrello_aa_ang1.dat", str(caught.exception))
-        self.assertFalse(os.path.exists(os.path.join(self.root, "8Be-test")))
+        self.assertIn("Jarmie1984.dat", str(caught.exception))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "5He-test")))
         status, _ = self.run_add("--data", moved)
         self.assertEqual(status, 0)
 
@@ -378,34 +377,34 @@ class AddEvaluation(unittest.TestCase):
         with self.assertRaises(self.add.Failure) as caught:
             self.run_add(*args)
         self.assertIn("outside", str(caught.exception))
-        self.assertFalse(os.path.exists(os.path.join(self.root, "8Be-test")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "5He-test")))
         return str(caught.exception)
 
     def test_absolute_path_outside_the_tree_is_refused(self):
         secret = self.secret()
-        self.write_azr(f"{self.measurements}/tombrello_aa_ang1.dat", secret)
+        self.write_azr(f"{self.measurements}/Jarmie1984.dat", secret)
         self.assertIn(secret, self.assert_refused())
 
     def test_relative_path_climbing_out_is_refused(self):
         self.secret()
-        self.write_azr(f"{self.measurements}/tombrello_aa_ang1.dat", "../../home/.ssh/id_rsa.dat")
+        self.write_azr(f"{self.measurements}/Jarmie1984.dat", "../../home/.ssh/id_rsa.dat")
         self.assert_refused()
 
     def test_symlink_pointing_out_is_refused(self):
         secret = self.secret()
-        link = os.path.join(self.measurements, "tombrello_aa_ang1.dat")
+        link = os.path.join(self.measurements, "Jarmie1984.dat")
         os.remove(link)
         os.symlink(secret, link)
         self.assertIn(os.path.realpath(secret), self.assert_refused())
 
     def test_symlink_inside_the_tree_is_fine(self):
         target = os.path.join(self.work, "real.dat")
-        link = os.path.join(self.measurements, "tombrello_aa_ang1.dat")
+        link = os.path.join(self.measurements, "Jarmie1984.dat")
         shutil.move(link, target)
         os.symlink(target, link)
         status, out = self.run_add()
         self.assertEqual(status, 0)
-        self.assertIn(f"{os.path.realpath(target)} -> data/tombrello_aa_ang1.dat", out)
+        self.assertIn(f"{os.path.realpath(target)} -> data/Jarmie1984.dat", out)
 
     def test_data_directory_named_on_the_command_line_is_allowed(self):
         moved = os.path.join(self.tmp, "shared-data")
@@ -415,27 +414,90 @@ class AddEvaluation(unittest.TestCase):
         status, _ = self.run_add("--data", moved)
         self.assertEqual(status, 0)
 
-    def test_output_directory_outside_is_not_copied(self):
+    def test_output_directory_outside_is_not_used(self):
         outside = os.path.join(self.tmp, "other-run", "output")
-        shutil.move(os.path.join(self.work, "output"), outside)
+        os.makedirs(outside)
         self.write_azr(f"\n{self.work}/output/ ", f"\n{outside}/ ")
-        status, out = self.run_add()
-        self.assertEqual(status, 0)
-        self.assertIn("not copying", out)
-        self.assertFalse(os.path.exists(os.path.join(self.root, "8Be-test", "output", "intEC.dat")))
+        self.run_add()
+        self.assertEqual(os.listdir(outside), [])
+        with open(os.path.join(self.root, "5He-test", "5He-test.azr"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), self.original)
+
+    def test_older_format_is_converted(self):
+        """An .azr of an older AZURE2, as its GUI saved it."""
+        work = os.path.join(self.tmp, "azure", "old")
+        shutil.copytree(os.path.join(ROOT, "8Be", "data"), os.path.join(work, "data"))
+        old = os.path.join(work, "8Be.azr")
+        shutil.copy(os.path.join(HERE, "data", "8Be-format2.azr"), old)
+        out, sys.stdout = sys.stdout, io.StringIO()
+        try:
+            self.add.main(["8Be-old", old, "--root", self.root, "--no-check"])
+        finally:
+            sys.stdout = out
+        with open(os.path.join(self.root, "8Be-old", "8Be-old.azr"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertTrue(check.is_format3(text))
+        with open(os.path.join(self.root, "8Be-old", "info.json"), encoding="utf-8") as f:
+            self.assertAlmostEqual(json.load(f)["provenance"]["chi2"], 3165.1121, places=2)
+
+    def test_parameter_file_is_written_into_the_model(self):
+        import pyazr
+        session = pyazr.Session(self.azr, cwd=self.work, use_coulomb_table=False)
+        try:
+            x = session.parameters.x0 * 1.02
+            expected = float(session.evaluate(x).objective)
+            session.save_fit(os.path.join(self.tmp, "fit.azr"), x, norms="nominal")
+        finally:
+            session.close()
+        self.run_add("--params", os.path.join(self.tmp, "fit.sav"))
+        with open(os.path.join(self.root, "5He-test", "info.json"), encoding="utf-8") as f:
+            chi2 = json.load(f)["provenance"]["chi2"]
+        self.assertGreater(abs(chi2 - 171.832), 1)
+        self.assertAlmostEqual(chi2 / expected, 1, places=6)
+
+    def test_run_option_is_kept_in_the_model(self):
+        self.run_add("--set", "use_park=true")
+        with open(os.path.join(self.root, "5He-test", "5He-test.azr"), encoding="utf-8") as f:
+            self.assertIn("use_park=1", f.read().split("</config>")[0])
+        with self.assertRaises(self.add.Failure):
+            self.run_add("--force", "--set", "use_park=maybe")
+
+    def test_covariance_goes_with_its_data(self):
+        """A covariance file is copied to data/cov/, naming the data files
+        where they are now."""
+        with open(os.path.join(self.measurements, "cov.txt"), "w") as f:
+            f.write("format=1\nfile measurements/Jarmie1984.dat\nmatrix\n")
+        text = ("format=3\n<data>\ndataset one\n    file measurements/Jarmie1984.dat\n"
+                "    covariance measurements/cov.txt\n</data>\n")
+        dest = os.path.join(self.tmp, "dest")
+        with contextlib.redirect_stdout(io.StringIO()):
+            new, copied = self.add.rewrite(text, self.work, [], dest)
+        self.assertEqual(sorted(copied), ["data/Jarmie1984.dat", "data/cov/cov.txt"])
+        self.assertIn("covariance data/cov/cov.txt", new)
+        with open(os.path.join(dest, "data", "cov", "cov.txt")) as f:
+            self.assertIn("file data/Jarmie1984.dat\n", f.read())
+
+    def test_failed_replacement_leaves_the_old_one(self):
+        self.run_add()
+        before = sorted(os.listdir(os.path.join(self.root, "5He-test")))
+        self.write_azr("format=3", "format=3\nno_such_option=1")
+        with self.assertRaises(Exception):
+            self.run_add("--force")
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, "5He-test"))), before)
+        self.assertEqual(os.listdir(self.root), ["5He-test"])
 
     def test_file_not_named_by_the_azr_is_not_copied(self):
         with open(os.path.join(self.measurements, "notes.dat"), "w") as f:
             f.write("not data\n")
         self.run_add()
-        self.assertNotIn("notes.dat", os.listdir(os.path.join(self.root, "8Be-test", "data")))
+        self.assertNotIn("notes.dat", os.listdir(os.path.join(self.root, "5He-test", "data")))
 
     def test_existing_id_is_refused_unless_forced(self):
         self.run_add()
         with self.assertRaises(self.add.Failure) as caught:
             self.run_add()
         self.assertIn("already exists", str(caught.exception))
-        info = os.path.join(self.root, "8Be-test", "info.json")
+        info = os.path.join(self.root, "5He-test", "info.json")
         with open(info, "w", encoding="utf-8") as f:
             f.write('{"kept": true}')
         self.run_add("--force")
@@ -444,7 +506,7 @@ class AddEvaluation(unittest.TestCase):
 
     def test_bad_id_is_refused(self):
         with self.assertRaises(self.add.Failure):
-            self.add.main(["8 Be", self.azr, "--root", self.root, "--no-check"])
+            self.add.main(["5 He", self.azr, "--root", self.root, "--no-check"])
 
     def test_atlas_id(self):
         self.assertEqual(self.add.atlas_id("¹²C(p,γ)¹³N"), "12C-pg-13N")

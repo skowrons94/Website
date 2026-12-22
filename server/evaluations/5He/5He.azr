@@ -1,0 +1,69 @@
+<config>
+true                                                                                                #Perform A-Matrix Calculation
+output/                                                                                             #Full Path to Output Directory
+checks/                                                                                             #Full Path to Checks Directory
+none                                                                                                #Compond Nucleus Check
+none                                                                                                #Boundary Condition Check
+none                                                                                                #Data Check
+none                                                                                                #Lo-Matrix and Penetrability Check
+none                                                                                                #Legendre Polynomial Check
+none                                                                                                #Coulomb Amplitudes Check
+none                                                                                                #Reaction Pathway Check
+none                                                                                                #Angular Distributions Check
+format=3
+</config>
+<levels>
+ 1.5    1 16.79044485466391    1    1    1    3    0    1    1    0        119952.83089718054    1    1  0.5    1        0.0 2.01410177785 3.01604927767   1   1 16.70267246704565 16.70267246704565   0   0   0.0     0     5.56          0          0    0   0   0
+ 1.5    1 16.79044485466391    1    1    2    1    4    1    1    0        85089.65100799971  0.5    1    0    1        0.0 1.00866491588 4.00260325415   0   2 16.70267246704565 -0.886624003561591   0   0   0.0     0    3.633          0          0    0   0   0
+
+</levels>
+<data>
+dataset Jarmie1984
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    file           data/Jarmie1984.dat
+    columns        E_lab[MeV] _ value error
+    norm           1.00020004 fixed
+
+dataset Brown1987
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    file           data/Brown1987.dat
+    columns        E_lab[MeV] _ value error
+    norm           1.021867975 fixed
+
+dataset Kobzev1966
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    file           data/Kobzev1966.dat
+    columns        E_lab[MeV] _ value error
+    norm           1.02501025 fixed
+
+dataset Arnold1954
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    file           data/Arnold1954.dat
+    columns        E_lab[MeV] _ value error
+    norm           0.985901607 fixed
+
+dataset Conner1952
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    file           data/Conner1952.dat
+    columns        E_lab[MeV] _ value error
+    norm           1.006441224 fixed
+</data>
+<extrapolations>
+extrapolation S
+    reaction       3H(d,n)4He
+    quantity       sfactor
+    unit           MeV*b
+    energies       list 0.005 0.01 0.02 0.04 0.06 0.08 0.1 0.14 0.2 MeV cm
+</extrapolations>
+<targets>
+</targets>

@@ -10,6 +10,7 @@ none                                                                            
 none                                                                                                #Coulomb Amplitudes Check
 none                                                                                                #Reaction Pathway Check
 none                                                                                                #Angular Distributions Check
+format=3
 </config>
 <levels>
  0.5   -1       6.9206    1    1    1    1    2    1    1    0                 3.1  0.5    1    0    1            0 1.00728 21.9914    1   10      8.79411      8.79411    0    0          0.0     0     5.3            0            0       0
@@ -179,29 +180,156 @@ none                                                                            
  2.5    1           15    1    1    8    1    4   13    1    0                   0    1    1  0.5    1        8.664       0 22.9898    0   11      8.79411            0    0    0          0.0    10       0            0            0       1
 
 </levels>
-<segmentsData>
-1              1              2              0.4            0.5            0              180            0              1              1              12             0              0              0               data/tunl2017_0.dat 0
-1              1              3              0.4            0.5            0              180            0              1              1              13             0              0              0               data/tunl2017_440.dat 0
-1              1              4              0.4            0.5            0              180            0              1              1              13             0              0              0               data/tunl2017_2391.dat 0
-1              1              5              0.4            0.5            0              180            0              1              1              13             0              0              0               data/tunl2017_2982.dat 0
-1              1              6              0.4            0.5            0              180            0              1              1              13             0              0              0               data/tunl2017_6308.dat 0
-1              1              7              0.4            0.5            0              180            0              1              1              13             0              0              0               data/tunl2017_6921.dat 0
-1              1              -1             0.2            0.6            0              180            3              1              1              10             0              0              0               data/williams2020.dat 0
-1              1              -1             0.1            0.4            0              180            3              1              1              5              0              0              0               data/ferraro2018.dat 0
-1              1              -1             0.5            1.8            0              180            3              1              1              10             0              0              0               data/rolfs1975.dat 0
-</segmentsData>
-<segmentsTest>
-1              1              2              0.001          3              0.01           0              0              0              0 0
-1              1              3              0.001          3              0.01           0              0              0              0 0
-1              1              4              0.001          3              0.01           0              0              0              0 0
-1              1              5              0.001          3              0.01           0              0              0              0 0
-1              1              6              0.001          3              0.01           0              0              0              0 0
-1              1              7              0.001          3              0.01           0              0              0              0 0
-1              1              8              0.001          3              0.01           0              0              0              0 0
-1              1              -1             0.001          0.1            0.01           0              0              0              4 0
-</segmentsTest>
-<targetInt>
-</targetInt>
+<data>
+# <segmentsData> line 1
+dataset tunl2017_0
+    reaction       22Ne(p,g)23Na
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_0.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 12%
+
+# <segmentsData> line 2
+dataset tunl2017_440
+    reaction       22Ne(p,g)23Na[0.4402]
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_440.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 13%
+
+# <segmentsData> line 3
+dataset tunl2017_2391
+    reaction       22Ne(p,g)23Na[2.3909]
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_2391.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 13%
+
+# <segmentsData> line 4
+dataset tunl2017_2982
+    reaction       22Ne(p,g)23Na[2.982]
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_2982.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 13%
+
+# <segmentsData> line 5
+dataset tunl2017_6308
+    reaction       22Ne(p,g)23Na[6.3056]
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_6308.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 13%
+
+# <segmentsData> line 6
+dataset tunl2017_6921
+    reaction       22Ne(p,g)23Na[6.9206]
+    quantity       sigma
+    unit           b
+    file           data/tunl2017_6921.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.4 0.5 MeV
+    norm           1 fit prior 1 13%
+
+# <segmentsData> line 7
+dataset williams2020
+    reaction       22Ne(p,g)23Na[total]
+    quantity       sigma
+    unit           b
+    file           data/williams2020.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.2 0.6 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 8
+dataset ferraro2018
+    reaction       22Ne(p,g)23Na[total]
+    quantity       sigma
+    unit           b
+    file           data/ferraro2018.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.1 0.4 MeV
+    norm           1 fit prior 1 5%
+
+# <segmentsData> line 9
+dataset rolfs1975
+    reaction       22Ne(p,g)23Na[total]
+    quantity       sigma
+    unit           b
+    file           data/rolfs1975.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0.5 1.8 MeV
+    norm           1 fit prior 1 10%
+</data>
+<extrapolations>
+# <segmentsTest> line 1
+extrapolation x1
+    reaction       22Ne(p,g)23Na
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 2
+extrapolation x2
+    reaction       22Ne(p,g)23Na[0.4402]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 3
+extrapolation x3
+    reaction       22Ne(p,g)23Na[2.3909]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 4
+extrapolation x4
+    reaction       22Ne(p,g)23Na[2.982]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 5
+extrapolation x5
+    reaction       22Ne(p,g)23Na[6.3056]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 6
+extrapolation x6
+    reaction       22Ne(p,g)23Na[6.9206]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 7
+extrapolation x7
+    reaction       22Ne(p,g)23Na[8.664]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 8
+extrapolation x8
+    reaction       22Ne(p,g)23Na[total]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 0.1 MeV lab step 0.01
+</extrapolations>
+<targets>
+</targets>
 <parameterSettings>
 # Fitting parameter settings (only non-fixed parameters shown)
 # Format: name value lower_limit upper_limit error fit_error nuisance category minuit_index
@@ -219,39 +347,22 @@ Level 7 Channel 64 Width (eV) 499.16 0 0 49.916 0 0 level 10
 Level 8 Channel 76 Width (eV) 1.96 0 0 0.196 0 0 level 11
 Level 9 Channel 91 Width (eV) 2.59 0 0 0.259 0 0 level 12
 Level 12 Channel 132 Width (eV) 4.69 0 0 0.469 0 0 level 13
-segment_1_norm 1 0 0 12 0 1 norm 14
-segment_2_norm 1 0 0 13 0 1 norm 15
-segment_3_norm 1 0 0 13 0 1 norm 16
-segment_4_norm 1 0 0 13 0 1 norm 17
-segment_5_norm 1 0 0 13 0 1 norm 18
-segment_6_norm 1 0 0 13 0 1 norm 19
-segment_7_norm 1 0 0 10 0 1 norm 20
-segment_8_norm 1 0 0 5 0 1 norm 21
-segment_9_norm 1 0 0 10 0 1 norm 22
-segment_1_energy_shift 0 0 0 0 0 0 shift 23
-segment_2_energy_shift 0 0 0 0 0 0 shift 24
-segment_3_energy_shift 0 0 0 0 0 0 shift 25
-segment_4_energy_shift 0 0 0 0 0 0 shift 26
-segment_5_energy_shift 0 0 0 0 0 0 shift 27
-segment_6_energy_shift 0 0 0 0 0 0 shift 28
-segment_7_energy_shift 0 0 0 0 0 0 shift 29
-segment_8_energy_shift 0 0 0 0 0 0 shift 30
-segment_9_energy_shift 0 0 0 0 0 0 shift 31
+tunl2017_0.norm 1 0 0 12 0 1 norm 14
+tunl2017_440.norm 1 0 0 13 0 1 norm 15
+tunl2017_2391.norm 1 0 0 13 0 1 norm 16
+tunl2017_2982.norm 1 0 0 13 0 1 norm 17
+tunl2017_6308.norm 1 0 0 13 0 1 norm 18
+tunl2017_6921.norm 1 0 0 13 0 1 norm 19
+williams2020.norm 1 0 0 10 0 1 norm 20
+ferraro2018.norm 1 0 0 5 0 1 norm 21
+rolfs1975.norm 1 0 0 10 0 1 norm 22
+tunl2017_0.shift.offset 0 0 0 0 0 0 shift 23
+tunl2017_440.shift.offset 0 0 0 0 0 0 shift 24
+tunl2017_2391.shift.offset 0 0 0 0 0 0 shift 25
+tunl2017_2982.shift.offset 0 0 0 0 0 0 shift 26
+tunl2017_6308.shift.offset 0 0 0 0 0 0 shift 27
+tunl2017_6921.shift.offset 0 0 0 0 0 0 shift 28
+williams2020.shift.offset 0 0 0 0 0 0 shift 29
+ferraro2018.shift.offset 0 0 0 0 0 0 shift 30
+rolfs1975.shift.offset 0 0 0 0 0 0 shift 31
 </parameterSettings>
-<lastRun>
-9993
-""
-""
-0 0
-0 ""
--1. -1. -1.
-</lastRun>
-<mcmc>
-nwalkers 50
-nsteps 10000
-chainspread 5
-nthreads 4
-usereducedwidths 0
-<parameters>
-</parameters>
-</mcmc>

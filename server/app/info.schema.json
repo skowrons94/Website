@@ -18,8 +18,8 @@
       "description": "LaTeX title, e.g. ^{13}\\text{N}. Derived from the model when absent."
     },
     "status": {
-      "enum": ["published", "submitted", "in-progress", "unpublished"],
-      "description": "published: in a journal (give `reference`); submitted: sent to a journal; in-progress: still being fitted; unpublished: finished, not (yet) in a paper."
+      "enum": ["published", "submitted", "in-progress", "unpublished", "reconstruction"],
+      "description": "published: in a journal (give `reference`); submitted: sent to a journal; in-progress: still being fitted; unpublished: finished, not (yet) in a paper; reconstruction: rebuilt from what another paper prints (give that paper in `paper` and `reference`)."
     },
     "reference": {
       "type": ["string", "null"],
@@ -105,14 +105,20 @@
       },
       "description": "Caveats shown on the evaluation page, in English and Italian: [{\"text\": \"…\", \"text_it\": \"…\"}]."
     },
+    "provenance": {
+      "type": "object",
+      "description": "Where the model came from, written by `make add-evaluation`: the project it was made from, its parameter file and the χ² it gives (the checks and tests compare it).",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string" },
+        "commit": { "type": "string" },
+        "chi2": { "type": "number" }
+      }
+    },
     "atlas": {
       "type": "array",
       "items": { "type": "string", "pattern": "^[0-9A-Za-z]+-[0-9A-Za-z+]+-[0-9A-Za-z]+$" },
       "description": "Reaction-atlas pages that link to this evaluation, by file name: [\"12C-pg-13N\"]. [] for none."
-    },
-    "split_total_capture": {
-      "type": "boolean",
-      "description": "true: draw a total-capture segment as its separate transitions."
     },
     "version": { "type": "string" }
   }

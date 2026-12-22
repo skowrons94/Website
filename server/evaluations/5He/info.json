@@ -1,0 +1,63 @@
+{
+  "id": "5He",
+  "title": "^{5}\\text{He}",
+  "reference": "10.1103/PhysRevC.99.014619",
+  "status": "reconstruction",
+  "paper": {
+    "authors": "R. S. de Souza, S. R. Boston, A. Coc and C. Iliadis",
+    "title": "Thermonuclear fusion rates for tritium + deuterium using Bayesian methods",
+    "journal": "Phys. Rev. C 99, 014619",
+    "year": 2019
+  },
+  "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "A reconstruction, not the authors' own file: I rebuilt the model from the tables printed in R. S. de Souza et al., Phys. Rev. C 99, 014619 (2019), doi 10.1103/PhysRevC.99.014619, and took the data from EXFOR. Nothing was fitted. The parameters are the medians of its Bayesian fit, one by one. The rates of the paper are reproduced to within 0.2%. The errors of the data include the extra scatter found in the paper, so a χ² per point near 1 is not a test of the model.",
+      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in R. S. de Souza et al., Phys. Rev. C 99, 014619 (2019), doi 10.1103/PhysRevC.99.014619 e ho preso i dati da EXFOR. Nulla è stato fittato. I parametri sono le mediane del suo fit bayesiano, prese una per una. I tassi dell'articolo sono riprodotti entro lo 0.2%. Gli errori dei dati includono la dispersione aggiuntiva trovata nell'articolo, quindi un χ² per punto vicino a 1 non è una verifica del modello."
+    }
+  ],
+  "purpose": "Turned tritium into helium after the Big Bang; on Earth it is the reaction planned for fusion power.",
+  "purpose_it": "Dopo il Big Bang trasformò il trizio in elio; sulla Terra è la reazione prevista per l'energia da fusione.",
+  "reactions": [
+    "³H(d,n)⁴He"
+  ],
+  "atlas": [
+    "3H-dn-4He"
+  ],
+  "provenance": {
+    "chi2": 171.832373,
+    "source": "rmatrix-evaluations ebc6cd9: 3H+d/deSouza_PRC2019_rebuilt"
+  },
+  "datasets": {
+    "Jarmie1984": {
+      "label": "Jarmie 1984",
+      "authors": "N. Jarmie, R. E. Brown and R. A. Hardekopf",
+      "ref": "Phys. Rev. C 29, 2031 (1984); erratum Phys. Rev. C 33, 385 (1986)",
+      "doi": "10.1103/PhysRevC.29.2031"
+    },
+    "Brown1987": {
+      "label": "Brown 1987",
+      "authors": "R. E. Brown, N. Jarmie and G. M. Hale",
+      "ref": "Phys. Rev. C 35, 1999 (1987)",
+      "doi": "10.1103/PhysRevC.35.1999"
+    },
+    "Kobzev1966": {
+      "label": "Kobzev 1966",
+      "authors": "A. P. Kobzev, V. I. Salatskii and S. A. Telezhnikov",
+      "ref": "Sov. J. Nucl. Phys. 3, 774 (1966)",
+      "doi": null
+    },
+    "Arnold1954": {
+      "label": "Arnold 1954",
+      "authors": "W. R. Arnold, J. A. Phillips, G. A. Sawyer, E. J. Stovall and J. L. Tuck",
+      "ref": "Phys. Rev. 93, 483 (1954)",
+      "doi": "10.1103/PhysRev.93.483"
+    },
+    "Conner1952": {
+      "label": "Conner 1952",
+      "authors": "J. P. Conner, T. W. Bonner and J. R. Smith",
+      "ref": "Phys. Rev. 88, 468 (1952)",
+      "doi": "10.1103/PhysRev.88.468"
+    }
+  }
+}

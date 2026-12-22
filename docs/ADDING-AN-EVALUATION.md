@@ -24,31 +24,45 @@ runs by itself on push). The checklist at the end has every step.
 
 ```sh
 make add-evaluation ID=12C AZR=~/azure/12C/12C.azr
+make add-evaluation ID=12C AZR=~/azure/12C/12C.azr PARAMS=~/azure/12C/param.sav   # the fit's parameter file
 make add-evaluation ID=12C AZR=~/azure/12C/12C.azr DATA=~/azure/data   # data files elsewhere
 npm run eval:new -- 12C ~/azure/12C/12C.azr --data ~/azure/data         # the same, through npm
 ```
 
+It needs pyazr, AZURE2's Python package, at the revision
+`deploy/Dockerfile.azure2` pins. It looks in `../AZURE2` (set `AZURE2_SRC=` to
+your AZURE2 checkout) or for a pip-installed one.
+
 It takes the `.azr` file exactly as AZURE2 saved it and:
+
+- converts it to AZURE2's *format 3* when it is older;
 
 - copies it to `server/evaluations/<ID>/<ID>.azr`, with every path made
   **relative** (`data/kettner_0.dat`, `output/`, `checks/`). The AZURE2 GUI
   writes full paths like `/home/you/azure/12C/data/kettner_0.dat`, which only
   work on your machine; on the server the model would not open;
-- copies every data file the model reads into `data/`. It finds them where the
+- copies every file the model reads into `data/` (covariance files into
+  `data/cov/`). It finds them where the
   `.azr` says, or next to the `.azr` (and in its `data/`), or in `DATA=`, and
   prints each copy as `source -> data/name`;
-- copies `output/intEC.dat` and `output/intEC.extrap` from your run, if there
-  are any (AZURE2's external-capture integrals: slow to recompute);
+- writes the parameters of `PARAMS` (the fit's `param.sav` or `.par`) into the
+  `.azr`: the site keeps one file per model. Without it, the values in the
+  `.azr` are the fit;
+- calculates the model once and prints its **χ²: compare it with your fit's**.
+  This also leaves the external-capture integrals in `output/intEC.dat`, which
+  are slow to calculate and are committed;
 - writes `info.json`, filled in as far as it can (below), with `TODO` where
   only you know the answer;
 - checks the result and prints what is left to do.
 
-Nothing outside the new directory is touched. If something goes wrong,
-delete the directory and run it again.
+A run option the fit was made with is recorded in the project itself:
+`npm run eval:new -- 12C 12C.azr --set use_park=true` (or `transform=false`).
+
+Nothing outside the new directory is touched, and the directory appears only
+when it is complete.
 
 **Only the model's own files are copied.** A file is copied only if the
-`.azr` names it (a data segment's file, or the integrals in its output
-directory) *and* it lies, after following symlinks, inside the `.azr`'s own
+`.azr` names it *and* it lies, after following symlinks, inside the `.azr`'s own
 directory (subdirectories included) or a `DATA=` directory you named. A path
 that leads anywhere else (`/etc/passwd`, `../../.ssh/id_rsa`, a symlink
 pointing out) stops the command with the path it refused, so a `.azr` from a
@@ -61,11 +75,6 @@ Use the compound nucleus (`12C`, `24Mg`): it is shown as ¹²C. Letters, digits,
 `12C-2025`. An id that already exists is refused; `FORCE=1` replaces its
 model and data but keeps its `info.json`.
 
-To fill in `reactions` by itself the command reads the model with pyazr,
-AZURE2's Python package. It looks in `../AZURE2` (set `AZURE2_SRC=` to your
-AZURE2 checkout) or a pip-installed pyazr. Without it, it says so, and you
-write `reactions` yourself.
-
 ## 2. Fill in `info.json`
 
 An annotated example (the `//` comments are only here; JSON has none):
@@ -73,7 +82,7 @@ An annotated example (the `//` comments are only here; JSON has none):
 ```jsonc
 {
   "$schema": "../../app/info.schema.json",   // lets an editor (VS Code) check the file as you type
-  "status": "published",                     // published | submitted | in-progress | unpublished
+  "status": "published",                     // published | submitted | in-progress | unpublished | reconstruction
   "reference": "10.1103/PhysRevC.111.035802",// the paper's DOI, bare (not https://doi.org/..., not doi:...); null if none
   "paper": {                                 // optional; shown with the DOI
     "authors": "J. Skowronski et al.",       //   as cited
@@ -111,7 +120,7 @@ Required: `status`, `analysis`, `purpose`, `purpose_it`, `reactions`,
 
 | field | what it is |
 |---|---|
-| `status` | `published` (in a journal: give `reference`), `submitted` (sent to a journal), `in-progress` (still being fitted), `unpublished` (finished, no paper yet). Without a paper the page says "Not yet published", or "Work in progress" for `in-progress`. |
+| `status` | `published` (in a journal: give `reference`), `submitted` (sent to a journal), `in-progress` (still being fitted), `unpublished` (finished, no paper yet), `reconstruction` (someone else's fit, rebuilt from what the paper prints: give that paper as `paper` and `reference`). Without a paper the page says "Not yet published", or "Work in progress" for `in-progress`. |
 | `reference` | the paper's DOI, e.g. `10.1103/PhysRevC.111.035802`, or `null` |
 | `paper` | `authors` (required), `title`, `journal`, `year` |
 | `preliminary` | `true` when the model file is a preliminary version that does not yet reproduce the published best fit of `paper`. The page then says so and points to the paper for the published results. Remove it when the converged model replaces the file |
@@ -125,41 +134,21 @@ Required: `status`, `analysis`, `purpose`, `purpose_it`, `reactions`,
 | `citation` | optional: the full "how to cite" text, if the default is not right |
 | `title` | optional: a LaTeX title, e.g. `^{12}\\text{C}`; derived from the model if absent |
 | `channels` | optional: LaTeX names of the particle pairs, in pair order; derived if absent |
-| `split_total_capture` | optional, for a model with total-capture data over several capture pairs: the split calculation the site used before AZURE2 `bc3bd57` (see README, "Total capture") |
+| `provenance` | written by the command: `chi2`, the χ² at import (a test compares it with what the engine gives), and `source`, where the project came from |
 
 The full definition is `server/app/info.schema.json`.
 
 `analysis` starts as a `TODO`, like `purpose`: the command cannot know who
 made the fit, and the check refuses the evaluation until you write it.
 
-### Total capture over several capture pairs: `split_total_capture`
+### Compare it with the published fit
 
-**When it matters.** Only for a model with *two or more capture pairs* (γ
-exit channels, e.g. to the ground state and to an excited state) *and* a data
-segment of **total capture** over them (in AZURE2, exit pair `-1`). AZURE2
-calculates such a segment as the first pair plus one component segment per
-further pair, and up to revision `7e533b7` it reused the external-capture
-integrals (`output/intEC.*`) wrongly for those components: the total came out
-too low (¹⁷F's about 15 times, ⁷Be's ³He(α,γ) about 20%) whenever stored
-integrals existed, which is from the second run on. The pinned revision
-(`bc3bd57`) calculates it right, but a fit made with an older AZURE2 may have
-been made against another total. The details are in the README ("Total
-capture and `split_total_capture`") and in `summed` in `server/app/fine.py`.
-With a single capture pair, or no total-capture data, none of this applies.
-
-**What the flag does.** With `"split_total_capture": true` the server
-calculates each total capture as one segment per capture pair and sums them,
-the workaround the site used before the fix. At the pinned revision it gives
-the same numbers as AZURE2's own total; ¹⁷F, ⁷Be and ²³Na keep it. A new
-evaluation does not need it. The `.azr` and its parameters are not changed
-either way.
-
-**Check the total against the published fit:** open the evaluation locally
-(`make dev-server`, `make dev-site`, `/evaluations/<id>`) and compare the χ²/N
-of the total-capture data sets in the data table, and how their curve sits,
-with the paper. If they differ, the published fit was made with other
-integrals: ship those (README, "Frozen integrals"), so the page shows the fit
-as published.
+Open the evaluation locally (`make dev-server`, `make dev-site`,
+`/evaluations/<id>`) and compare the χ²/N of the data sets in the data table,
+and how the curves sit, with the paper. Look first at **total capture** over
+several capture pairs: older AZURE2 revisions could leave out part of its
+external capture, so a fit made with one gives another total here. If they
+differ, say so in `notes` (¹⁴N does).
 
 ## 3. Check it
 

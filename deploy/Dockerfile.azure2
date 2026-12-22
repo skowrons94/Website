@@ -1,15 +1,20 @@
 # The AZURE2 evaluation API: the R-matrix engine, pyazr, and the Flask server
 # that owns one AZURE2 worker process per open session.
 #
-# Since pyazr 2.8 the engine is a pybind11 extension module (`_azure2`) rather
-# than a subprocess spoken to over a socket, so the two halves must come from
-# one build: CMake compiles the module into the repository's `pyazr/` directory
-# and `pip install .` then packages the two together.  Installing pyazr from
-# anywhere else would pair Python against an engine it was not built with.
+# The engine is a pybind11 extension module (`_azure2`) inside the package pyazr,
+# so the two halves must come from one build: AZURE2's pyproject.toml
+# (scikit-build-core) runs CMake and packages the module with the Python code.
+# Installing pyazr from anywhere else would pair Python against an engine it was
+# not built with.
 #
-# ROOT is not a dependency.  Minuit2, coul and erya are vendored in the AZURE2
-# tree, so the only outside libraries are GSL and an OpenMP runtime -- which is
-# what keeps this image minutes rather than an hour to build.
+# ROOT is not a dependency.  Minuit2 and the Coulomb functions are part of the
+# AZURE2 tree and the stopping tables are compiled into the module, so the only
+# outside libraries are GSL and an OpenMP runtime -- which is what keeps this
+# image minutes rather than an hour to build.
+#
+# No Coulomb table (an 88 MB file AZURE2 can read instead of calculating the
+# Coulomb functions) is built or shipped: the exact routines are used, here and
+# in the browser.
 
 # --- build ------------------------------------------------------------------
 
@@ -21,14 +26,9 @@ FROM ubuntu:22.04@sha256:5ec03bb3441e8b0bf3b4f9cd4629a1ae763010dc3035bb8da3ae6cf
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
 
-# readline is the CLI's line editor and nothing the Python module calls, but
-# AZURE2Core links it unconditionally: CMakeLists.txt sets NO_READLINE at line
-# 458, after `add_subdirectory(src)` at line 435, so src/ never sees it and
-# -DUSE_READLINE=OFF changes nothing.  Install it rather than depend on a switch
-# that does not work; drop this once the ordering is fixed upstream.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake git pkg-config ca-certificates \
-        libgsl-dev libreadline-dev libncurses-dev \
+        libgsl-dev \
         python3 python3-dev python3-pip python3-venv \
  && rm -rf /var/lib/apt/lists/*
 
@@ -37,8 +37,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 # Every Python package at an exact version and hash (deploy/requirements-azure2.in
-# says what is in it and how to refresh it): the server's, setuptools and
-# pybind11 for the build below, and pyazr's own dependencies.
+# says what is in it and how to refresh it): the server's, scikit-build-core and
+# pybind11 for the build below, and pyazr's own dependency.
 COPY deploy/requirements-azure2.txt /tmp/requirements-azure2.txt
 RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements-azure2.txt
 
@@ -47,37 +47,37 @@ RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements-azure2.txt
 # newer AZURE2, bump this and re-run the evaluations before deploying; bump
 # REVISION in server/app/cache.py too, so results cached by the old engine are
 # recalculated.
-ARG AZURE2_REF=bc3bd57b87d83693d4ede332ec040af04dcde7f2
-RUN git clone https://github.com/rdeboer1/AZURE2.git /src/AZURE2 \
+ARG AZURE2_REF=5b3478bc6f2511cc82658b163c0369734f8f4f57
+RUN git clone https://github.com/AZURE2DEV/AZURE2.git /src/AZURE2 \
  && git -C /src/AZURE2 checkout --detach ${AZURE2_REF}
 # The patches every build of the pinned commit gets -- this one, CI's and the
-# WebAssembly one (deploy/azure2-patches/README.md).  None changes what is
-# calculated.  `git apply` fails if one does not fit: a new pin needs them
-# reviewed.
+# WebAssembly one (deploy/azure2-patches/README.md); there may be none.  None
+# changes what is calculated.  `git apply` fails if one does not fit: a new pin
+# needs them reviewed.
 COPY deploy/azure2-patches/ /tmp/azure2-patches/
-RUN for p in /tmp/azure2-patches/*.patch; do git -C /src/AZURE2 apply "$p" || exit 1; done
+RUN for p in /tmp/azure2-patches/*.patch; do \
+        [ ! -f "$p" ] || git -C /src/AZURE2 apply "$p" || exit 1; \
+    done
 
-# BUILD_GUI=OFF drops Qt entirely; USE_API=ON is what produces the _azure2
-# module, which CMake writes into /src/AZURE2/pyazr/ for the install below.
+# Compile the engine and install pyazr with it.  --no-build-isolation: build
+# with the pinned scikit-build-core and pybind11 above, not the latest from
+# PyPI; --no-deps: its dependency is already installed, hashed.  AZURE2's
+# pyproject.toml builds the module and the AZURE2 program, whose four files add
+# little; the site does not use the program.
+#
 # BUILD_JOBS caps the compile: Minuit2 and the engine together will exhaust a
 # 2 GB VPS at one job per core.  Leave it empty for all cores, set it to 1 or 2
-# on a small box (see the README).
+# on a small box (see the README).  Without link-time optimization (pybind11's
+# default for the module), which would hold the whole module in memory at the
+# end; it is only the Python binding's code, not the engine's.
 ARG BUILD_JOBS=
-RUN cmake -S /src/AZURE2 -B /src/build \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DUSE_API=ON -DBUILD_GUI=OFF -DUSE_QWT=OFF \
-        -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)" \
- && cmake --build /src/build --target _azure2 -j "${BUILD_JOBS:-$(nproc)}"
+RUN CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS:-$(nproc)}" \
+    CMAKE_ARGS="-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF" \
+    pip install --no-cache-dir --no-deps --no-build-isolation /src/AZURE2
 
-# Fail loudly here rather than at the first request: without the module, pyazr
-# installs happily and every session dies on import.
-RUN test -n "$(ls /src/AZURE2/pyazr/_azure2*.so 2>/dev/null)" \
-    || (echo "the _azure2 module was not built; check the pybind11 discovery above" && false)
-
-# --no-build-isolation: build with the pinned setuptools above, not the latest
-# from PyPI; --no-deps: its dependencies are already installed, hashed.
-RUN pip install --no-cache-dir --no-deps --no-build-isolation /src/AZURE2 \
- && python -c "import pyazr, pyazr._azure2; print('pyazr', pyazr.__version__)"
+# Fail loudly here rather than at the first request.  From /, so that it is the
+# installed package that answers.
+RUN cd / && python -c "import pyazr, pyazr._azure2; print('pyazr', pyazr.__version__)"
 
 # --- runtime ----------------------------------------------------------------
 
@@ -90,7 +90,7 @@ ENV TZ=Etc/UTC
 # minor version as the venv was built against, which is what the base image
 # pinned to 22.04 guarantees.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3 libgsl27 libgomp1 libreadline8 curl ca-certificates \
+        python3 libgsl27 libgomp1 curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /opt/venv /opt/venv

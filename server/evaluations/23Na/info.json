@@ -25,6 +25,12 @@
   "reactions": [
     "²²Ne(p,γ)²³Na"
   ],
+  "atlas": [
+    "22Ne-pg-23Na"
+  ],
+  "provenance": {
+    "chi2": 41.2685
+  },
   "datasets": {
     "tunl2017_0": {
       "label": "Kelly 2017, TUNL",
@@ -80,9 +86,5 @@
       "ref": "Nucl. Phys. A 241, 460 (1975)",
       "doi": "10.1016/0375-9474(75)90398-X"
     }
-  },
-  "split_total_capture": true,
-  "atlas": [
-    "22Ne-pg-23Na"
-  ]
+  }
 }

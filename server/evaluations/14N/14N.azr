@@ -10,6 +10,7 @@ file                                                                            
 file                                                                                                #Coulomb Amplitudes Check
 file                                                                                                #Reaction Pathway Check
 file                                                                                                #Angular Distributions Check
+format=3
 </config>
 <levels>
    0   -1       4.9151    1    1    1    0    0    1    1    0                5.74  0.5    1  0.5   -1            0 1.00728 13.0034    1    6      7.55056      7.55056    0    0          0.0     0     4.3            0            0       0
@@ -259,48 +260,340 @@ file                                                                            
    3    1           20    1    1    8    6    2   29    1    0                   0    1    1    3   -1      5.83425       0 14.0031    0    7      7.55056            0    0    0          0.0    10       0            0            0       5
 
 </levels>
-<segmentsData>
-1              1              1              0              5              90             90             1              1              1              5              0              0              0               data/hebbard_90.dat 0
-1              1              1              0              5              120            120            1              1              1              5              0              0              0               data/hebbard_120.dat 0
-1              1              -1             0              0.4            0              180            3              1              1              7.9            0              0              0               data/c13_bgo.dat 0
-1              1              2              0              5              0              180            0              1              1              11.4           0              0              0               data/king_0.dat 0
-1              1              3              0              5              0              180            0              1              1              11.4           0              0              0               data/king_2312.dat 0
-1              1              4              0              5              0              180            0              1              1              11.4           0              0              0               data/king_3948.dat 0
-1              1              5              0              5              0              180            0              1              1              11.4           0              0              0               data/king_4915.dat 0
-1              1              6              0              5              0              180            0              1              1              11.4           0              0              0               data/king_5105.dat 0
-1              1              7              0              5              0              180            0              1              1              11.4           0              0              0               data/king_5691.dat 0
-1              1              2              0              5              0              180            0              1              1              10             0              0              0               data/genard.dat 0
-1              1              2              0              5              0              180            0              1              1              0              0              0              0               data/vogl.dat 0
-1              1              2              0              5              0              180            0              1              1              0              0              0              0               data/hester.dat 0
-1              1              2              0.7            10             90             90             1              0.038724       1              0              0              0              0               data/zeps_no_narrow.dat 0
-1              1              2              0              5              0              180            0              1              1              10             0              0              0               data/fels_0.dat 0
-1              1              3              0              5              0              180            0              1              1              10             0              0              0               data/fels_2312.dat 0
-1              1              4              0              5              0              180            0              1              1              10             0              0              0               data/fels_3948.dat 0
-1              1              5              0              5              0              180            0              1              1              10             0              0              0               data/fels_4915.dat 0
-1              1              6              0              5              0              180            0              1              1              10             0              0              0               data/fels_5105.dat 0
-1              1              7              0              5              0              180            0              1              1              10             0              0              0               data/fels_5691.dat 0
-</segmentsData>
-<segmentsTest>
-1              1              2              0.001          3              0.01           0              0              0              0 0
-1              1              3              0.001          3              0.01           0              0              0              0 0
-1              1              4              0.001          3              0.01           0              0              0              0 0
-1              1              5              0.001          3              0.01           0              0              0              0 0
-1              1              6              0.001          3              0.01           0              0              0              0 0
-1              1              7              0.001          3              0.01           0              0              0              0 0
-1              1              -1             0.001          3              0.01           0              0              0              4 0
-1              1              1              0.2            2              0.01           90             90             0              1 0
-1              1              1              0.2            2              0.01           120            120            0              1 0
-0              1              2              0.01           1              0.01           0              0              0              3              4 0
-0              1              5              0.01           1              0.01           0              0              0              3              4 0
-0              1              3              0.01           1              0.01           0              0              0              3              4 0
-0              1              4              0.01           1              0.01           0              0              0              3              4 0
-0              1              6              0.01           1              0.01           0              0              0              3              4 0
-0              1              7              0.01           1              0.01           0              0              0              3              4 0
-0              1              2              0.44           0.46           0.0001         0              0              0              0 0
-</segmentsTest>
-<targetInt>
-1              "13"           10             0              0              0              0               "" 0               1              3 1 1 0.88               0               "" 0 
-</targetInt>
+<data>
+# <segmentsData> line 1
+dataset hebbard_90
+    reaction       13C(p,p)13C
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/hebbard_90.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 5 MeV
+    angle_window   90 90 deg
+    norm           1 fit prior 1 5%
+
+# <segmentsData> line 2
+dataset hebbard_120
+    reaction       13C(p,p)13C
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/hebbard_120.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0 5 MeV
+    angle_window   120 120 deg
+    norm           1 fit prior 1 5%
+
+# <segmentsData> line 3
+dataset c13_bgo
+    reaction       13C(p,g)14N[total]
+    quantity       sigma
+    unit           b
+    file           data/c13_bgo.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 0.4 MeV
+    norm           1 fit prior 1 7.9%
+
+# <segmentsData> line 4
+dataset king_0
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    file           data/king_0.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 5
+dataset king_2312
+    reaction       13C(p,g)14N[2.3128]
+    quantity       sigma
+    unit           b
+    file           data/king_2312.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 6
+dataset king_3948
+    reaction       13C(p,g)14N[3.9481]
+    quantity       sigma
+    unit           b
+    file           data/king_3948.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 7
+dataset king_4915
+    reaction       13C(p,g)14N[4.9151]
+    quantity       sigma
+    unit           b
+    file           data/king_4915.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 8
+dataset king_5105
+    reaction       13C(p,g)14N[5.10589]
+    quantity       sigma
+    unit           b
+    file           data/king_5105.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 9
+dataset king_5691
+    reaction       13C(p,g)14N[5.69144]
+    quantity       sigma
+    unit           b
+    file           data/king_5691.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 11.4%
+
+# <segmentsData> line 10
+dataset genard
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    file           data/genard.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 11
+dataset vogl
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    file           data/vogl.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit
+
+# <segmentsData> line 12
+dataset hester
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    file           data/hester.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit
+
+# <segmentsData> line 13
+dataset zeps_no_narrow
+    reaction       13C(p,g)14N
+    quantity       dsigma_domega
+    unit           b/sr
+    file           data/zeps_no_narrow.dat
+    columns        E_lab[MeV] theta_lab[deg] value error
+    energy_window  0.7 10 MeV
+    angle_window   90 90 deg
+    norm           0.038724 fit
+    detector       det_zeps_no_narrow
+
+# <segmentsData> line 14
+dataset fels_0
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    file           data/fels_0.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 15
+dataset fels_2312
+    reaction       13C(p,g)14N[2.3128]
+    quantity       sigma
+    unit           b
+    file           data/fels_2312.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 16
+dataset fels_3948
+    reaction       13C(p,g)14N[3.9481]
+    quantity       sigma
+    unit           b
+    file           data/fels_3948.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 17
+dataset fels_4915
+    reaction       13C(p,g)14N[4.9151]
+    quantity       sigma
+    unit           b
+    file           data/fels_4915.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 18
+dataset fels_5105
+    reaction       13C(p,g)14N[5.10589]
+    quantity       sigma
+    unit           b
+    file           data/fels_5105.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+
+# <segmentsData> line 19
+dataset fels_5691
+    reaction       13C(p,g)14N[5.69144]
+    quantity       sigma
+    unit           b
+    file           data/fels_5691.dat
+    columns        E_lab[MeV] _ value error
+    energy_window  0 5 MeV
+    norm           1 fit prior 1 10%
+</data>
+<extrapolations>
+# <segmentsTest> line 1
+extrapolation x1
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 2
+extrapolation x2
+    reaction       13C(p,g)14N[2.3128]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 3
+extrapolation x3
+    reaction       13C(p,g)14N[3.9481]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 4
+extrapolation x4
+    reaction       13C(p,g)14N[4.9151]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 5
+extrapolation x5
+    reaction       13C(p,g)14N[5.10589]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 6
+extrapolation x6
+    reaction       13C(p,g)14N[5.69144]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 7
+extrapolation x7
+    reaction       13C(p,g)14N[total]
+    quantity       sigma
+    unit           b
+    energies       range 0.001 3 MeV lab step 0.01
+
+# <segmentsTest> line 8
+extrapolation x8
+    reaction       13C(p,p)13C
+    quantity       dsigma_domega
+    unit           b/sr
+    energies       range 0.2 2 MeV lab step 0.01
+    angles         list 90 deg lab
+
+# <segmentsTest> line 9
+extrapolation x9
+    reaction       13C(p,p)13C
+    quantity       dsigma_domega
+    unit           b/sr
+    energies       range 0.2 2 MeV lab step 0.01
+    angles         list 120 deg lab
+
+# <segmentsTest> line 10
+extrapolation x10
+    reaction       13C(p,g)14N
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 11
+extrapolation x11
+    reaction       13C(p,g)14N[4.9151]
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 12
+extrapolation x12
+    reaction       13C(p,g)14N[2.3128]
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 13
+extrapolation x13
+    reaction       13C(p,g)14N[3.9481]
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 14
+extrapolation x14
+    reaction       13C(p,g)14N[5.10589]
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 15
+extrapolation x15
+    reaction       13C(p,g)14N[5.69144]
+    quantity       legendre
+    unit           1
+    expansion      a_over_a0
+    orders         0 4
+    energies       range 0.01 1 MeV lab step 0.01
+    active         no
+
+# <segmentsTest> line 16
+extrapolation x16
+    reaction       13C(p,g)14N
+    quantity       sigma
+    unit           b
+    energies       range 0.44 0.46 MeV lab step 0.0001
+    active         no
+</extrapolations>
+<targets>
+# <targetInt> line 1
+detector det_zeps_no_narrow
+    attenuation    1 1 0.88
+</targets>
 <parameterSettings>
 # Fitting parameter settings (only non-fixed parameters shown)
 # Format: name value lower_limit upper_limit error fit_error nuisance category minuit_index
@@ -331,59 +624,42 @@ Level 12 Channel 72 Width (eV) 0.98 0 0 0.098 0 0 level 23
 Level 12 Channel 73 Width (eV) -1.39 0 0 -0.139 0 0 level 24
 Level 15 Channel 99 Width (eV) 0.49 0 0 0.049 0 0 level 25
 Level 15 Channel 100 Width (eV) 0.4 0 0 0.04 0 0 level 26
-segment_1_norm 1 0 0 5 0 1 norm 27
-segment_2_norm 1 0 0 5 0 1 norm 28
-segment_3_norm 1 0 0 7.9 0 1 norm 29
-segment_4_norm 1 0 0 11.4 0 1 norm 30
-segment_5_norm 1 0 0 11.4 0 1 norm 31
-segment_6_norm 1 0 0 11.4 0 1 norm 32
-segment_7_norm 1 0 0 11.4 0 1 norm 33
-segment_8_norm 1 0 0 11.4 0 1 norm 34
-segment_9_norm 1 0 0 11.4 0 1 norm 35
-segment_10_norm 1 0 0 10 0 1 norm 36
-segment_11_norm 1 0 0 0 0 1 norm 37
-segment_12_norm 1 0 0 0 0 1 norm 38
-segment_13_norm 0.038724 0 0 0 0 1 norm 39
-segment_14_norm 1 0 0 10 0 1 norm 40
-segment_15_norm 1 0 0 10 0 1 norm 41
-segment_16_norm 1 0 0 10 0 1 norm 42
-segment_17_norm 1 0 0 10 0 1 norm 43
-segment_18_norm 1 0 0 10 0 1 norm 44
-segment_19_norm 1 0 0 10 0 1 norm 45
-segment_1_energy_shift 0 0 0 0 0 0 shift 46
-segment_2_energy_shift 0 0 0 0 0 0 shift 47
-segment_3_energy_shift 0 0 0 0 0 0 shift 48
-segment_4_energy_shift 0 0 0 0 0 0 shift 49
-segment_5_energy_shift 0 0 0 0 0 0 shift 50
-segment_6_energy_shift 0 0 0 0 0 0 shift 51
-segment_7_energy_shift 0 0 0 0 0 0 shift 52
-segment_8_energy_shift 0 0 0 0 0 0 shift 53
-segment_9_energy_shift 0 0 0 0 0 0 shift 54
-segment_10_energy_shift 0 0 0 0 0 0 shift 55
-segment_11_energy_shift 0 0 0 0 0 0 shift 56
-segment_12_energy_shift 0 0 0 0 0 0 shift 57
-segment_13_energy_shift 0 0 0 0 0 0 shift 58
-segment_14_energy_shift 0 0 0 0 0 0 shift 59
-segment_15_energy_shift 0 0 0 0 0 0 shift 60
-segment_16_energy_shift 0 0 0 0 0 0 shift 61
-segment_17_energy_shift 0 0 0 0 0 0 shift 62
-segment_18_energy_shift 0 0 0 0 0 0 shift 63
-segment_19_energy_shift 0 0 0 0 0 0 shift 64
+hebbard_90.norm 1 0 0 5 0 1 norm 27
+hebbard_120.norm 1 0 0 5 0 1 norm 28
+c13_bgo.norm 1 0 0 7.9 0 1 norm 29
+king_0.norm 1 0 0 11.4 0 1 norm 30
+king_2312.norm 1 0 0 11.4 0 1 norm 31
+king_3948.norm 1 0 0 11.4 0 1 norm 32
+king_4915.norm 1 0 0 11.4 0 1 norm 33
+king_5105.norm 1 0 0 11.4 0 1 norm 34
+king_5691.norm 1 0 0 11.4 0 1 norm 35
+genard.norm 1 0 0 10 0 1 norm 36
+vogl.norm 1 0 0 0 0 1 norm 37
+hester.norm 1 0 0 0 0 1 norm 38
+zeps_no_narrow.norm 0.038724 0 0 0 0 1 norm 39
+fels_0.norm 1 0 0 10 0 1 norm 40
+fels_2312.norm 1 0 0 10 0 1 norm 41
+fels_3948.norm 1 0 0 10 0 1 norm 42
+fels_4915.norm 1 0 0 10 0 1 norm 43
+fels_5105.norm 1 0 0 10 0 1 norm 44
+fels_5691.norm 1 0 0 10 0 1 norm 45
+hebbard_90.shift.offset 0 0 0 0 0 0 shift 46
+hebbard_120.shift.offset 0 0 0 0 0 0 shift 47
+c13_bgo.shift.offset 0 0 0 0 0 0 shift 48
+king_0.shift.offset 0 0 0 0 0 0 shift 49
+king_2312.shift.offset 0 0 0 0 0 0 shift 50
+king_3948.shift.offset 0 0 0 0 0 0 shift 51
+king_4915.shift.offset 0 0 0 0 0 0 shift 52
+king_5105.shift.offset 0 0 0 0 0 0 shift 53
+king_5691.shift.offset 0 0 0 0 0 0 shift 54
+genard.shift.offset 0 0 0 0 0 0 shift 55
+vogl.shift.offset 0 0 0 0 0 0 shift 56
+hester.shift.offset 0 0 0 0 0 0 shift 57
+zeps_no_narrow.shift.offset 0 0 0 0 0 0 shift 58
+fels_0.shift.offset 0 0 0 0 0 0 shift 59
+fels_2312.shift.offset 0 0 0 0 0 0 shift 60
+fels_3948.shift.offset 0 0 0 0 0 0 shift 61
+fels_4915.shift.offset 0 0 0 0 0 0 shift 62
+fels_5105.shift.offset 0 0 0 0 0 0 shift 63
+fels_5691.shift.offset 0 0 0 0 0 0 shift 64
 </parameterSettings>
-<lastRun>
-9993
-""
-""
-0 0
-0 ""
--1. -1. -1.
-</lastRun>
-<mcmc>
-nwalkers 50
-nsteps 10000
-chainspread 5
-nthreads 4
-usereducedwidths 0
-<parameters>
-</parameters>
-</mcmc>

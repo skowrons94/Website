@@ -148,10 +148,11 @@ export interface DataSegment {
   reaction?: string | null
   observable: string
   data_file: string
-  energy_min: number
-  energy_max: number
-  angle_min: number
-  angle_max: number
+  /** The fitted window; null where the model leaves it open. */
+  energy_min: number | null
+  energy_max: number | null
+  angle_min: number | null
+  angle_max: number | null
   norm: number
   vary_norm: boolean
   norm_error: number
@@ -168,6 +169,8 @@ export interface DataSegment {
   sfactor_errors: number[] | null
   calculated: number[] | null
   calculated_sfactor: number[] | null
+  /** Shares a covariance matrix with other points: χ² is this data set's share of the correlated one. */
+  correlated?: boolean
 }
 
 /**

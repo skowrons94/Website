@@ -98,20 +98,21 @@ jobs:
       - name: Native AZURE2 (pyazr)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgsl-dev libreadline-dev libncurses-dev
+          sudo apt-get install -y -qq libgsl-dev
           # Hash-pinned (.github/requirements-build.in says how to refresh it).
           pip install --quiet --require-hashes -r .github/requirements-build.txt
-          git clone --quiet https://github.com/rdeboer1/AZURE2.git /tmp/AZURE2
+          git clone --quiet https://github.com/AZURE2DEV/AZURE2.git /tmp/AZURE2
           git -C /tmp/AZURE2 checkout --quiet --detach ${{ steps.azure2.outputs.ref }}
-          for p in "$GITHUB_WORKSPACE"/deploy/azure2-patches/*.patch; do git -C /tmp/AZURE2 apply "$p"; done
-          cmake -S /tmp/AZURE2 -B /tmp/AZURE2-build -DCMAKE_BUILD_TYPE=Release \
-            -DUSE_API=ON -DBUILD_GUI=OFF -DUSE_QWT=OFF \
-            -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" > /dev/null
-          cmake --build /tmp/AZURE2-build --target _azure2 -j "$(nproc)" > /dev/null
-          # No build isolation: the build backend (setuptools) and pybind11 are
-          # the hash-pinned ones installed above, not the latest from PyPI.
-          # No deps: numpy, mpmath and scipy are pinned in that file already.
-          pip install --quiet --no-deps --no-build-isolation /tmp/AZURE2
+          for p in "$GITHUB_WORKSPACE"/deploy/azure2-patches/*.patch; do   # there may be none
+            if [ -f "$p" ]; then git -C /tmp/AZURE2 apply "$p"; fi
+          done
+          # AZURE2's own build (scikit-build-core runs CMake), as in
+          # deploy/Dockerfile.azure2. No build isolation: the build backend
+          # and pybind11 are the hash-pinned ones installed above, not the
+          # latest from PyPI. No deps: numpy is pinned in that file already.
+          CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" \
+          CMAKE_ARGS="-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF" \
+            pip install --quiet --no-deps --no-build-isolation /tmp/AZURE2
           python -c "import pyazr, pyazr._azure2; print('pyazr', pyazr.__version__)"
 
       - name: Check the evaluations, and the server's tests
@@ -132,10 +133,10 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
-            build/wasm/obj
+            build/wasm/module
             build/wasm/gsl-prefix
             build/wasm/xbuildenv
-          key: azure2-wasm-${{ steps.azure2.outputs.ref }}-${{ env.EMSCRIPTEN }}-${{ env.PYODIDE }}-${{ hashFiles('browser/azure2/*', 'deploy/azure2-patches/*.patch') }}
+          key: azure2-wasm-${{ steps.azure2.outputs.ref }}-${{ env.EMSCRIPTEN }}-${{ env.PYODIDE }}-${{ hashFiles('browser/azure2/**', 'deploy/azure2-patches/*', '.github/requirements-build.txt') }}
 
       - name: Emscripten
         run: |
@@ -167,7 +168,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
-            build/wasm/obj
+            build/wasm/module
             build/wasm/gsl-prefix
             build/wasm/xbuildenv
           key: ${{ steps.wasm-cache.outputs.cache-primary-key }}

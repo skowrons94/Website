@@ -1,3 +1,3 @@
 # External-capture integral signature for output/intEC.dat
 # (FNV-1a 64 of the energies, pairs and options the integrals depend on; see EData::ECSignature)
-AZURE2-EC-SIGNATURE 1 50a8c4b26e3ac181
+AZURE2-EC-SIGNATURE 1 a200aa2bb23e7dc0

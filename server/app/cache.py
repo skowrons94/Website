@@ -51,9 +51,12 @@ CACHE_FILE = "precomputed.json"
 # 5: AZURE2 pinned at bc3bd57 (from 7e533b7): a total capture over several
 #    capture pairs is calculated right without the split, a data file's last
 #    line is read without a trailing newline, and the external-capture
-#    integrals carry a signature.  Bump this with every new pin
+#    integrals carry a signature.
+# 6: AZURE2 pinned at 5b3478b (pyazr 3): the evaluations are format-3 projects,
+#    every curve is one record on its own list of energies, and analysing
+#    powers and ratios have curves too.  Bump this with every new pin
 #    (deploy/Dockerfile.azure2): the fingerprint does not cover the engine.
-REVISION = "5"
+REVISION = "6"
 
 # Parameters closer than this (relative) are the same vector.
 TOLERANCE = 1e-9
@@ -108,20 +111,15 @@ _FINGERPRINTS = {}
 
 
 def fingerprint(directory):
-    """A hash of the model: its .azr file(s) and everything under data/
-    (and whether it splits its total capture).  Recomputed only when one of
-    those files changes."""
-    from app.fine import split_enabled
-    split = split_enabled(directory)
+    """A hash of the model: its .azr file(s) and everything under data/.
+    Recomputed only when one of those files changes."""
     paths = _model_files(directory)
-    stamp = (split, _stamp(paths))
+    stamp = _stamp(paths)
     hit = _FINGERPRINTS.get(directory)
     if hit is not None and hit[0] == stamp:
         return hit[1]
     h = hashlib.sha256()
     h.update(f"revision {REVISION}".encode())
-    # Toggling the split total-capture calculation changes every result.
-    h.update(f"split {split}".encode())
     for path in paths:
         h.update(os.path.relpath(path, directory).encode())
         with open(path, "rb") as f:

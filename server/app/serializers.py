@@ -5,8 +5,8 @@ apart from pyazr so the package stays free of presentation concerns.
 
 The central convention, which the interactive plot depends on: a parameter the
 user can edit is identified by its **free index** -- its slot in the parameter
-vector ``azure2.params`` -- and never by its position in ``azure2.parameters``,
-which includes fixed parameters and is a different, longer list.  Anything the
+vector -- and never by its position in the model's full list of parameters,
+which includes the fixed ones and is longer.  Anything the
 user cannot edit carries ``free_index: null``.
 """
 
@@ -341,24 +341,43 @@ def chi2_per_point(observed, errors, calculated, norm) -> Optional[float]:
     return None if total is None else total / count
 
 
-def norm_penalty(segment, norm) -> Optional[float]:
+def norm_penalty(segment) -> Optional[float]:
     """AZURE2's normalization prior, ``((n - n0) / (n0 * err/100))^2``.
 
     Only defined for a varied normalization with a stated systematic error
     (percent, as stored in the file); ``None`` otherwise.
     """
-    nominal = segment.norm or 1.0
-    error = segment.norm_error or 0.0
-    if not segment.vary_norm or error <= 0:
+    if not segment.vary_norm or segment.norm_error <= 0:
         return None
-    return ((norm - nominal) / (nominal * error / 100.0)) ** 2
+    nominal = segment.norm_nominal
+    return ((segment.norm - nominal) / (nominal * segment.norm_error / 100.0)) ** 2
+
+
+def _correlated(session, observed, errors, mu) -> Dict[int, float]:
+    """Data-set index -> its share of a correlated χ² (:mod:`app.covariance`)."""
+    from app import covariance
+
+    residuals = {}
+    for segment in session.datasets:
+        i = segment.index
+        if segment.covariance and mu[i] is not None and observed[i] is not None:
+            with np.errstate(divide="ignore", invalid="ignore"):
+                residuals[i] = ((np.asarray(mu[i], dtype=float) / (segment.norm or 1.0)
+                                 - np.asarray(observed[i], dtype=float))
+                                / np.asarray(errors[i], dtype=float))
+    return covariance.shares(session.evaluation, residuals) if residuals else {}
+
+
+def _limit(value) -> Optional[float]:
+    """A window's edge, null where the file leaves it open."""
+    return value if math.isfinite(value) else None
 
 
 def data_to_dict(session, labels, mu, mu_sfactor) -> List[Dict]:
     """Every data segment: the measurement, and the model evaluated on it.
 
-    Segment ``i`` of ``azure2.datasets`` corresponds to index ``i`` of the
-    calculated arrays, which is the ordering AZURE2 itself uses.
+    The calculated arrays hold the active segments in file order, which is
+    the ordering AZURE2 itself uses (:func:`_aligned`).
     """
     measured = session.measured
     evaluation = session.evaluation
@@ -373,6 +392,7 @@ def data_to_dict(session, labels, mu, mu_sfactor) -> List[Dict]:
     m_sfactor_err = _aligned(datasets, measured.sfactor_err)
     mu = _aligned(datasets, mu)
     mu_sfactor = _aligned(datasets, mu_sfactor)
+    correlated = _correlated(session, m_cross, m_cross_err, mu)
 
     for i, segment in enumerate(datasets):
         norm = segment.norm or 1.0
@@ -380,6 +400,8 @@ def data_to_dict(session, labels, mu, mu_sfactor) -> List[Dict]:
         errors = _raw(m_cross_err[i])
         calculated = _raw(mu[i])
         chi2, counted = chi2_sum(observed, errors, calculated, norm)
+        if i in correlated:
+            chi2 = correlated[i]
         entrance = by_key.get(segment.entrance_key)
         exit_ = by_key.get(segment.exit_key)
         stem = os.path.splitext(os.path.basename(segment.data_file or ""))[0]
@@ -411,18 +433,21 @@ def data_to_dict(session, labels, mu, mu_sfactor) -> List[Dict]:
                          else None),
             "observable": segment.observable,
             "data_file": segment.data_file,
-            "energy_min": segment.energy_min,
-            "energy_max": segment.energy_max,
-            "angle_min": segment.angle_min,
-            "angle_max": segment.angle_max,
+            "energy_min": _limit(segment.energy_min),
+            "energy_max": _limit(segment.energy_max),
+            "angle_min": _limit(segment.angle_min),
+            "angle_max": _limit(segment.angle_max),
             "norm": norm,
             "vary_norm": segment.vary_norm,
             "norm_error": segment.norm_error,
-            "norm_penalty": norm_penalty(segment, norm),
+            "norm_penalty": norm_penalty(segment),
             "n_points": len(observed) if observed else 0,
             "chi2": None if chi2 is None else chi2 / counted,
             "chi2_sum": chi2,
             "chi2_points": counted,
+            # Its points share a covariance matrix with others: χ² is this
+            # data set's share of the experiment's (app.covariance).
+            "correlated": i in correlated,
             "energies": _floats(m_energies[i]),
             "angles": _floats(m_angles[i]),
             "cross_sections": _floats(m_cross[i]),
@@ -586,8 +611,8 @@ def extrapolations_to_dict(session, labels, energies, angles, mu,
                            mu_sfactor, digits=DIGITS) -> List[Dict]:
     """Every extrapolation segment and the curve calculated on its grid.
 
-    AZURE2 reports extrapolation segments in ``<segmentsTest>`` order, so the
-    parsed metadata and the calculated arrays line up by index.
+    AZURE2 reports the active extrapolations in file order, so the parsed
+    metadata and the calculated arrays line up (:func:`_aligned`).
 
     An energy × angle grid (``grid`` is set; ``app.fine.is_grid``) comes
     with empty arrays: it is fetched on request from
@@ -607,23 +632,23 @@ def extrapolations_to_dict(session, labels, energies, angles, mu,
     for i, segment in enumerate(tests):
         entrance = by_key.get(segment.entrance_key)
         exit_ = by_key.get(segment.exit_key)
-        # The file gives the grid in the laboratory frame of the entrance
+        # The file gives most grids in the laboratory frame of the entrance
         # pair; every energy the page shows is centre-of-mass, so the limits
         # are converted (AZURE2's own calculated energies already are).
         lab_to_cm = _lab_to_cm(pairs.get(segment.entrance_key))
-        line = [int(segment.active), segment.entrance_key, segment.exit_key,
-                segment.energy_min, segment.energy_max, segment.energy_step,
-                segment.angle_min, segment.angle_max, segment.angle_step,
-                _OBSERVABLE_CODE.get(segment.observable, -1)]
+        grid_e, grid_a = segment.energies, segment.angles
+        if grid_e.frame == "cm":
+            lab_to_cm, to_lab = 1.0, 1 / lab_to_cm
+        else:
+            to_lab = 1.0
+        a_lo, a_hi, a_step = (grid_a.lo, grid_a.hi, grid_a.step) if grid_a else (0.0, 0.0, 0.0)
         grid = None
-        if segment.active and fine.is_grid(line):
+        if segment.active and fine.is_grid(segment):
             grid = {
-                "n_energies": fine._points(segment.energy_min, segment.energy_max,
-                                           segment.energy_step),
-                "n_angles": fine._points(segment.angle_min, segment.angle_max,
-                                         segment.angle_step),
+                "n_energies": grid_e.n,
+                "n_angles": grid_a.n,
                 "views": ["angles", "map"],
-                "angles": fine.grid_angles(segment.angle_min, segment.angle_max),
+                "angles": fine.grid_angles(a_lo, a_hi),
             }
         entry = {
             "index": i,
@@ -642,14 +667,14 @@ def extrapolations_to_dict(session, labels, energies, angles, mu,
                          else None),
             "observable": segment.observable,
             "energy_frame": "cm",
-            "energy_min": segment.energy_min * lab_to_cm,
-            "energy_max": segment.energy_max * lab_to_cm,
-            "energy_step": segment.energy_step * lab_to_cm,
-            "energy_min_lab": segment.energy_min,
-            "energy_max_lab": segment.energy_max,
-            "angle_min": segment.angle_min,
-            "angle_max": segment.angle_max,
-            "angle_step": segment.angle_step,
+            "energy_min": grid_e.lo * lab_to_cm,
+            "energy_max": grid_e.hi * lab_to_cm,
+            "energy_step": grid_e.step * lab_to_cm,
+            "energy_min_lab": grid_e.lo * to_lab,
+            "energy_max_lab": grid_e.hi * to_lab,
+            "angle_min": a_lo,
+            "angle_max": a_hi,
+            "angle_step": a_step,
             "is_angle_integrated": segment.is_angle_integrated,
             "grid": grid,
             "energies": _floats(energies[i], digits),
@@ -668,14 +693,6 @@ def extrapolations_to_dict(session, labels, energies, angles, mu,
         segments.append(entry)
 
     return segments
-
-
-# <segmentsTest> observable codes (pyazr's names back to the file's numbers).
-_OBSERVABLE_CODE = {
-    "angle-integrated": 0, "differential": 1, "phase-shift": 2,
-    "angular-distribution": 3, "total-capture": 4, "differential-cm": 5,
-    "analyzing-power": 7,
-}
 
 
 def grid_to_dict(session, index, grid_result, view, digits=DIGITS) -> Dict:

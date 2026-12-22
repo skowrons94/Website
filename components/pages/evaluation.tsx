@@ -3,7 +3,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 
-import { EvaluationHeader, PaperLine, nuclideOf as nuclide } from "@/components/evaluation-header"
+import { EvaluationHeader, PaperLine } from "@/components/evaluation-header"
+import { evaluationName as nuclide, splitEvaluationId } from "@/lib/evaluation-name"
 import EvaluationWorkspace from "@/components/evaluation-workspace"
 import { ReportLinks } from "@/components/report-links"
 import { Sci } from "@/components/sci"
@@ -73,7 +74,7 @@ export function EvaluationPage({ id, lang }: { id: string; lang: Lang }) {
         nodes={[evaluationDatasetLd(meta, ev.pageTitle(nuclide(id)), ev.pageDescription(nuclide(id)), lang)]}
       />
       <EvaluationHeader meta={meta} lang={lang} azure2Ref={azure2Ref()} licence={licence} />
-      <EvaluationIntro reaction={headline} compound={id} lang={lang} scattering={scatteringOnly} meta={meta} />
+      <EvaluationIntro reaction={headline} compound={splitEvaluationId(id).nucleus} lang={lang} scattering={scatteringOnly} meta={meta} />
       <ModelNotes meta={meta} lang={lang} scattering={scatteringOnly} />
       <EvaluationWorkspace
         id={id}

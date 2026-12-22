@@ -1,0 +1,75 @@
+{
+  "id": "5Li",
+  "title": "^{5}\\text{Li}",
+  "reference": "10.1016/j.adt.2004.08.001",
+  "status": "reconstruction",
+  "paper": {
+    "authors": "P. Descouvemont, A. Adahchour, C. Angulo, A. Coc and E. Vangioni-Flam",
+    "title": "Compilation and R-matrix analysis of Big Bang nuclear reaction rates",
+    "journal": "At. Data Nucl. Data Tables 88, 203",
+    "year": 2004
+  },
+  "analysis": "J. Skowronski",
+  "notes": [
+    {
+      "text": "A reconstruction, not the authors' own file: I rebuilt the model from the tables printed in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001, and took the data from EXFOR. Nothing was fitted. The S factors printed in the paper are reproduced to within 0.7%, but not its χ²: most of the total here comes from the absolute data of Geist et al., for which EXFOR gives statistical errors only.",
+      "text_it": "Una ricostruzione, non il file degli autori: ho ricostruito il modello dalle tabelle stampate in P. Descouvemont et al., At. Data Nucl. Data Tables 88, 203 (2004), doi 10.1016/j.adt.2004.08.001 e ho preso i dati da EXFOR. Nulla è stato fittato. I fattori S stampati nell'articolo sono riprodotti entro lo 0.7%, ma non il suo χ²: qui la maggior parte del totale viene dai dati assoluti di Geist et al., per i quali EXFOR dà solo gli errori statistici."
+    }
+  ],
+  "purpose": "Converted part of the ³He made in the Big Bang into ⁴He.",
+  "purpose_it": "Convertì in ⁴He parte del ³He prodotto nel Big Bang.",
+  "reactions": [
+    "³He(d,p)⁴He"
+  ],
+  "atlas": [
+    "3He-dp-4He"
+  ],
+  "provenance": {
+    "chi2": 872.8405,
+    "source": "rmatrix-evaluations ebc6cd9: 3He+d/Descouvemont_ADNDT2004_rebuilt"
+  },
+  "datasets": {
+    "Krauss1987_Bochum": {
+      "label": "Krauss 1987 (Bochum)",
+      "authors": "A. Krauss, H. W. Becker, H. P. Trautvetter, C. Rolfs and K. Brand",
+      "ref": "Nucl. Phys. A 465, 150 (1987)",
+      "doi": "10.1016/0375-9474(87)90302-2"
+    },
+    "Krauss1987_Muenster": {
+      "label": "Krauss 1987 (Münster)",
+      "authors": "A. Krauss, H. W. Becker, H. P. Trautvetter, C. Rolfs and K. Brand",
+      "ref": "Nucl. Phys. A 465, 150 (1987)",
+      "doi": "10.1016/0375-9474(87)90302-2"
+    },
+    "Aliotta2001_dbeam": {
+      "label": "Aliotta 2001 (d beam)",
+      "authors": "M. Aliotta, F. Raiola, G. Gyürky, A. Formicola et al.",
+      "ref": "Nucl. Phys. A 690, 790 (2001)",
+      "doi": "10.1016/S0375-9474(01)00366-9"
+    },
+    "Aliotta2001_3Hebeam": {
+      "label": "Aliotta 2001 (³He beam)",
+      "authors": "M. Aliotta, F. Raiola, G. Gyürky, A. Formicola et al.",
+      "ref": "Nucl. Phys. A 690, 790 (2001)",
+      "doi": "10.1016/S0375-9474(01)00366-9"
+    },
+    "Costantini2000": {
+      "label": "Costantini 2000, LUNA",
+      "authors": "H. Costantini, A. Formicola, M. Junker, R. Bonetti et al.",
+      "ref": "Phys. Lett. B 482, 43 (2000)",
+      "doi": "10.1016/s0370-2693(00)00513-x"
+    },
+    "Geist1999_dbeam": {
+      "label": "Geist 1999 (d beam)",
+      "authors": "W. H. Geist, C. R. Brune, H. J. Karwowski, E. J. Ludwig, K. D. Veal and G. M. Hale",
+      "ref": "Phys. Rev. C 60, 054003 (1999)",
+      "doi": "10.1103/PhysRevC.60.054003"
+    },
+    "Geist1999_abs": {
+      "label": "Geist 1999 (absolute)",
+      "authors": "W. H. Geist, C. R. Brune, H. J. Karwowski, E. J. Ludwig, K. D. Veal and G. M. Hale",
+      "ref": "Phys. Rev. C 60, 054003 (1999)",
+      "doi": "10.1103/PhysRevC.60.054003"
+    }
+  }
+}

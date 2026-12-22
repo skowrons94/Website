@@ -26,7 +26,7 @@ class FakeEngine:
 
     def __init__(self, azr_path, cwd, omp_threads=None, timeout=None, **_):
         self.info = ModelInfo(
-            params=[1.0, 2.0, 3.0], parameters=None, pairs=[],
+            params=[1.0, 2.0, 3.0], pairs=[],
             scheme=SimpleNamespace(levels=[]), datasets=[], extrapolations=[],
             energies=[], angles=[], cross=[], cross_err=[], sfactor=[], sfactor_err=[])
         self._alive = True

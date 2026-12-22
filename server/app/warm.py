@@ -64,13 +64,9 @@ def _edit_index(session):
 
 def has_grid(azr_path):
     """Does the evaluation have an energy × angle extrapolation grid?"""
-    from app import fine
-    try:
-        with open(azr_path) as f:
-            tests = fine._active_tests(f.read()) or []
-    except OSError:
-        return False
-    return any(fine.is_grid(t) for t in tests)
+    from app import fine, project
+    return any(t.active and fine.is_grid(t)
+               for t in project.read(azr_path).extrapolations)
 
 
 def fill(evaluation, out):
