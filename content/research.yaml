@@ -231,7 +231,7 @@ threads:
 #   - ¹⁹F + p at LUNA 400 kV: first beam / data taking / publication (dates?)
 #   - a target precision for a rate (which reaction, which uncertainty, by when?)
 #   - the R-matrix evaluation database: first public release (date, which nuclei?)
-#   - GENESIS: your concrete role and deliverables in the project (2026–2031)
+#   - GENESIS: your concrete role and deliverables in the project (Sep 2026 – May 2027)
 #   - a segmented γ detector or polarization measurement underground: proposal or
 #     test date
 #   - FAIR data: first LUNA data set released openly (which campaign, when?)
@@ -282,7 +282,7 @@ outlook:
         is why I love it. Yet most evaluations live in one person's files. The
         field needs a shared, versioned database of evaluations that anyone can
         rerun, refit and extend when new data arrive. This is the aim of GENESIS
-        (US Department of Energy, 2026–2031), a project on quantum-enhanced R-matrix evaluation of
+        (US Department of Energy, 2026–2027), a project on quantum-enhanced R-matrix evaluation of
         nuclear cross sections in which I take part, and of my work as a member
         of the IAEA INDEN network for light elements (INDEN-LE). AZURE2 and the evaluations on this site, which anyone
         can open, change and rerun in the browser, are a working prototype; the
@@ -295,7 +295,7 @@ outlook:
         maggior parte delle valutazioni vive nei file di una sola persona. Al
         settore serve un database condiviso e versionato di valutazioni, che
         chiunque possa rieseguire, aggiornare ed estendere quando arrivano
-        nuovi dati. È la direzione di GENESIS (Dipartimento dell'Energia degli Stati Uniti, 2026–2031), sulla
+        nuovi dati. È la direzione di GENESIS (Dipartimento dell'Energia degli Stati Uniti, 2026–2027), sulla
         valutazione delle sezioni d'urto nucleari nella teoria R-matrix con
         metodi quantistici, a cui partecipo, e del mio lavoro come membro della
         rete INDEN dell'IAEA per gli elementi leggeri (INDEN-LE). AZURE2 e le valutazioni di questo sito, che

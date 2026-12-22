@@ -154,5 +154,7 @@ links:
 cv:
   label: Curriculum Vitae (PDF)
   label_it: Curriculum vitae (PDF)
-  # A PDF in public/, e.g. /cv.pdf. Empty: no download button on /cv.
-  file: ""
+  # Made from the pages /cv and /publications by `make cv-pdf`: run it after a
+  # change to either and commit the files. Empty: no download button on /cv.
+  file: /cv.pdf
+  file_it: /cv-it.pdf

@@ -125,8 +125,8 @@ research:
       - Caratterizzazione del rivelatore al silicio GALTRACE mediante reti neurali
 
 projects:
-  - period: May 2026 – May 2031
-    period_it: mag. 2026–mag. 2031
+  - period: Sep 2026 – May 2027
+    period_it: set. 2026–mag. 2027
     title: GENESIS
     detail: >-
       Quantum-Enhanced Evaluation of Nuclear Reaction Cross Sections in R-Matrix

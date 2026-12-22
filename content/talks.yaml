@@ -3,6 +3,14 @@
 # stay in the language they were given in.
 
 invited:
+  - date: 22 Jan 2027
+    date_it: 22 gen. 2027
+    event: IReNA Online Seminar
+    event_it: Seminario online IReNA
+    place: Online
+    title: >-
+      Three roads to the Gamow window: what hydrogen burning teaches us about
+      stellar reaction rates
   - date: Sep 2026
     date_it: set. 2026
     event: Nuclear Physics in Astrophysics XII (NPA XII)

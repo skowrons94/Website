@@ -201,7 +201,6 @@ software:
     name: LUNA Skills
     tagline: Agent skills for experimental nuclear astrophysics
     tagline_it: Skill per agenti dedicate all'astrofisica nucleare sperimentale
-    license: MIT
     summary:
       - >-
         A set of skills for Claude Code and other agents that use the Agent
@@ -211,8 +210,7 @@ software:
         reference material; each analysis skill ships an offline self-test that
         must print PASS.
       - >-
-        These are the skills I use in my own analyses. The repository is not public
-        at the moment; write to me if you would like to try them.
+        These are the skills I use in my own analyses. The repository is private.
     summary_it:
       - >-
         Un insieme di skill per Claude Code e per gli altri agenti che usano il
@@ -222,8 +220,7 @@ software:
         serve, script e materiale di riferimento; le skill di analisi includono
         una demo offline che deve stampare PASS.
       - >-
-        Sono le skill che uso nelle mie analisi. Il repository al momento non è
-        pubblico: se vuoi provarle, scrivimi.
+        Sono le skill che uso nelle mie analisi. Il repository è privato.
     uses:
       - Yields, peak shapes, detection efficiency and summing corrections, and target profiles
       - Geant4 simulations of underground γ-ray set-ups and of AGATA

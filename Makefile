@@ -15,7 +15,7 @@ COMPOSE ?= docker compose
 .DEFAULT_GOAL := help
 .PHONY: help env deploy update restart down logs logs-web logs-azure2 check \
         evaluations warm add-evaluation check-evaluations dev-server dev-site \
-        data data-committed data-warning test-data demo
+        data data-committed data-warning test-data demo cv-pdf
 
 help:                       ## show this list
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -156,6 +156,9 @@ dev-server:                 ## run the AZURE2 API locally on :5001
 
 dev-site:                   ## run the site locally on :3000, against that API
 	API_BASE=http://localhost:5001 npm run dev
+
+cv-pdf:                     ## make public/cv.pdf and cv-it.pdf from /cv and /publications (needs Chrome, pypdf)
+	python3 scripts/cv-pdf.py
 
 # The WebDAQ demo into public/webdaq-demo/ (webdaq-demo/README.md). `next dev`
 # does not serve its directory indexes: look at it with
