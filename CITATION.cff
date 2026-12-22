@@ -23,8 +23,8 @@ authors:
     orcid: "https://orcid.org/0000-0001-7292-6353"
     affiliation: "Università degli Studi di Padova"
     email: jakub.skowronski@unipd.it
-version: 1.0.0
-date-released: "2026-10-13"
+version: 1.1.0
+date-released: "2026-12-22"
 repository-code: "https://github.com/skowrons94/Website"
 license: MIT
 keywords:
