@@ -15,7 +15,7 @@ export interface SurfaceCall {
   method: string
   /** Path template, `${…}` kept as written. */
   template: string
-  via: 'axios' | 'grafana' | 'fetch'
+  via: 'axios' | 'live' | 'grafana' | 'fetch'
 }
 
 function walk(dir: string): string[] {
@@ -58,11 +58,12 @@ export function extractSurface(srcDir: string): SurfaceCall[] {
     const visit = (n: ts.Node) => {
       if (ts.isCallExpression(n)) {
         const e = n.expression
-        if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'api') {
+        // `live.get(path)` (lib/live.ts) is a GET sent as an item of POST /live.
+        if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && (e.expression.text === 'api' || e.expression.text === 'live')) {
           const m = e.name.text
-          if (['get', 'post', 'put', 'delete'].includes(m) && n.arguments[0]) {
+          if ((e.expression.text === 'live' ? ['get'] : ['get', 'post', 'put', 'patch', 'delete']).includes(m) && n.arguments[0]) {
             const t = templateText(n.arguments[0], sf)
-            if (t !== null) out.push({ file: rel, method: m.toUpperCase(), template: t, via: 'axios' })
+            if (t !== null) out.push({ file: rel, method: m.toUpperCase(), template: t, via: e.expression.text === 'live' ? 'live' : 'axios' })
           }
         }
         if (ts.isIdentifier(e) && e.text === 'grafanaFetch' && n.arguments[0]) {
@@ -70,7 +71,10 @@ export function extractSurface(srcDir: string): SurfaceCall[] {
           if (t !== null) out.push({ file: rel, method: methodOption(n.arguments[1]) ?? 'GET', template: '/grafana' + t, via: 'grafana' })
         }
         if (ts.isIdentifier(e) && e.text === 'fetch' && n.arguments[0]) {
-          const t = templateText(n.arguments[0], sf)
+          // fetch('/api/…') and fetch(serverAddress('/api/…')) are the same address.
+          let a: ts.Node = n.arguments[0]
+          if (ts.isCallExpression(a) && ts.isIdentifier(a.expression) && a.expression.text === 'serverAddress' && a.arguments[0]) a = a.arguments[0]
+          const t = templateText(a, sf)
           if (t !== null && t.startsWith('/api/')) out.push({ file: rel, method: methodOption(n.arguments[1]) ?? 'GET', template: t, via: 'fetch' })
         }
       }
@@ -117,31 +121,47 @@ export interface FlaskRoute { method: string; pattern: string; loc: string }
  */
 export function flaskRoutes(serverApp: string): FlaskRoute[] {
   const init = fs.readFileSync(path.join(serverApp, '__init__.py'), 'utf8')
-  const alias = new Map<string, string>()
-  for (const m of init.matchAll(/from\s+app\.routes\s+import\s+([^\n]+)/g)) {
-    for (const part of m[1].split(',')) {
+  // Since WebDAQ 7.0 the boards, the runs, the readers and the logbook keep their
+  // routes in their own packages (app/boards/routes.py…), next to app/routes/.
+  const files = new Map<string, string>()   // name used in register_blueprint → file under server/app
+  for (const m of init.matchAll(/from\s+app\.([\w.]+)\s+import\s+([^\n#]+)/g)) {
+    for (const part of m[2].split(',')) {
       const [mod, as] = part.trim().split(/\s+as\s+/)
-      if (mod) alias.set(as ?? mod, mod)
+      const file = `${m[1].split('.').join('/')}/${mod}.py`
+      if (mod && fs.existsSync(path.join(serverApp, file))) files.set(as ?? mod, file)
     }
   }
+  // A module may put its routes on another module's blueprint (`from ..runs.routes import bp`,
+  // boards/routes.py's `experiment`): every module of a registered blueprint's package that
+  // declares routes on any `…route(` decorator counts once.
   const registered = new Set([...init.matchAll(/app\.register_blueprint\((\w+)\.bp\)/g)]
-    .map(m => alias.get(m[1]) ?? m[1]).filter(m => m !== 'ui'))
+    .map(m => files.get(m[1])).filter((f): f is string => !!f && f !== 'routes/ui.py'))
+  for (const f of walkPy(serverApp)) {
+    if (registered.has(f) || f === 'routes/ui.py') continue
+    const text = fs.readFileSync(path.join(serverApp, f), 'utf8')
+    if (/^from\s+\.+[\w.]*routes\s+import\s+.*\b(?:bp|experiment)\b/m.test(text)) registered.add(f)
+  }
   const out: FlaskRoute[] = []
-  for (const f of fs.readdirSync(path.join(serverApp, 'routes')).sort()) {
-    const mod = f.replace(/\.py$/, '')
-    if (!f.endsWith('.py') || !registered.has(mod)) continue
-    const lines = fs.readFileSync(path.join(serverApp, 'routes', f), 'utf8').split('\n')
+  for (const f of [...registered].sort()) {
+    const lines = fs.readFileSync(path.join(serverApp, f), 'utf8').split('\n')
     lines.forEach((l, i) => {
       // @bp.route('/p', methods=[...]) and Flask's shortcuts @bp.get('/p'), @bp.post('/p'), ...
-      const short = /@bp\.(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/.exec(l)
-      if (short) { out.push({ method: short[1].toUpperCase(), pattern: short[2], loc: `routes/${f}:${i + 1}` }); return }
-      const m = /@bp\.route\(\s*['"]([^'"]+)['"](?:\s*,\s*methods\s*=\s*\[([^\]]+)\])?/.exec(l)
+      const short = /@(?:bp|experiment)\.(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/.exec(l)
+      if (short) { out.push({ method: short[1].toUpperCase(), pattern: short[2], loc: `${f}:${i + 1}` }); return }
+      const m = /@(?:bp|experiment)\.route\(\s*['"]([^'"]+)['"](?:\s*,\s*methods\s*=\s*\[([^\]]+)\])?/.exec(l)
       if (!m) return
       const methods = (m[2] ?? "'GET'").replace(/['"\s]/g, '').split(',')
-      for (const method of methods) out.push({ method: method.toUpperCase(), pattern: m[1], loc: `routes/${f}:${i + 1}` })
+      for (const method of methods) out.push({ method: method.toUpperCase(), pattern: m[1], loc: `${f}:${i + 1}` })
     })
   }
   return out
+}
+
+function walkPy(dir: string, base = dir): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+    const p = path.join(dir, e.name)
+    return e.isDirectory() ? walkPy(p, base) : e.name.endsWith('.py') ? [path.relative(base, p).split(path.sep).join('/')] : []
+  })
 }
 
 /**

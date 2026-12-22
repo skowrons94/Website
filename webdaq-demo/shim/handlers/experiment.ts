@@ -3,11 +3,11 @@ import type { BoardDiagnostics, BoardInfoResponse, SyncSettings } from '@webdaq/
 import { ok, fail, type Router } from '../router'
 import type { Daq } from '../../sim/state/daq'
 import { regValue, START_MODE_NAMES } from '../../sim/state/registers'
-import { applyParameters, LEGACY_COLUMNS, runIdentifier, runParameters, urn } from './session'
+import { applyParameters, core, LEGACY_COLUMNS, runIdentifier, runParameters, urn } from './session'
 
 const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' ? b as Record<string, any> : {})
 
-/** One row of GET /experiment/get_run_metadata (WebDAQ 6.0 shape). */
+/** One row of GET /experiment/get_run_metadata (runs/routes.py _listed). */
 export function runRow(r: Daq['runs'][number], d?: Daq) {
   return {
     run_number: r.run_number, identifier: d ? urn(runIdentifier(d, r)) : (r.identifier ? urn(r.identifier) : null),
@@ -16,11 +16,13 @@ export function runRow(r: Daq['runs'][number], d?: Daq) {
     has_data: true, notes: r.notes,
     target_name: r.target_name, terminal_voltage: r.terminal_voltage, probe_voltage: r.probe_voltage,
     run_type: r.run_type, parameters: d ? runParameters(d, r) : (r.parameters ?? {}),
-    accumulated_charge: r.accumulated_charge, user_id: r.user_id, username: r.user_id === 1 ? 'demo' : null, flag: r.flag,
+    accumulated_charge: r.accumulated_charge, user_id: r.user_id, username: r.user_id === 1 ? 'demo' : null, stopped_by: r.stopped_by ?? null, flag: r.flag,
     // Every run of the demo is simulated (services/demo.record_is_simulated).
     simulated: true,
   }
 }
+
+const IDLE = (what: string) => `A run is going: ${what} can be changed once it has stopped.`
 
 export default function experiment(r: Router, d: Daq) {
   // ── auth.py: any name and password work in the demo ──
@@ -32,13 +34,13 @@ export default function experiment(r: Router, d: Daq) {
   r.get('/protected', () => ok({ logged_in_as: 1 }))
 
   // ── run control ──
-  r.post('/experiment/start_run', () => d.startRun())
+  r.post('/experiment/start_run', req => d.startRun(body(req.body).overwrite === true))
   r.post('/experiment/stop_run', () => d.stopRun())
 
   r.post('/experiment/add_note', req => {
     const b = body(req.body)
     const run = d.runs.find(x => x.run_number === Number(b.run_number))
-    if (!run) return fail(404, { message: 'Run not found' })
+    if (!run) return fail(404, { message: 'Run not found', code: 'run_not_found' })
     run.notes = b.note
     d.touchRun(run)
     return ok({ message: 'Note added successfully' })
@@ -69,21 +71,38 @@ export default function experiment(r: Router, d: Daq) {
     const values: Record<string, unknown> = { ...parameters }
     for (const key of LEGACY_COLUMNS) {
       if (!(key in x) || key in values) continue
-      values[key] = x[key]
+      if (core(d).runSetup.fields.some(f => f.key === key)) values[key] = x[key]
+      else if (![null, '', 0, '0'].includes(x[key])) {
+        return fail(400, { message: `${key} is not a run parameter of this experiment. Add it under Settings → Run parameters, or leave it out.` })
+      }
     }
     const run = d.runs.find(y => y.run_number === n)
-    if (!run) return fail(404, { message: 'Run not found' })
-    const refusal = applyParameters(d, run, values)
-    if (refusal) return fail(400, { message: refusal })
+    if (!run) return fail(404, { message: 'Run not found', code: 'run_not_found' })
+    // One mistyped parameter does not cost the run its other labels: it is named, the rest is saved.
+    const refused: Record<string, string> = {}
+    for (const [key, v] of Object.entries(values)) {
+      const why = applyParameters(d, run, { [key]: v })
+      if (why) refused[key] = why
+    }
+    const bad = Object.keys(refused)
+    if (bad.length && !Object.keys(labels).length && bad.length === Object.keys(values).length) return fail(400, { message: refused[bad[0]], refused })
     Object.assign(run, labels)
     d.touchRun(run)
+    if (bad.length) {
+      const said = bad.map(k => {
+        const label = core(d).runSetup.fields.find(f => f.key === k)?.label ?? k
+        const why = refused[k].replace(/\.$/, '')
+        return `${label} (${(why.startsWith(`${label} `) ? why.slice(label.length + 1) : why).replace(/^is /, 'must be ')})`
+      }).join('; ')
+      return ok({ message: `Saved, except ${said}.`, refused })
+    }
     return ok({ message: 'Run metadata added successfully' })
   })
   r.get('/experiment/get_run_metadata/<run_number>', (req, p) => {
     const run = d.runs.find(x => String(x.run_number) === p.run_number)
     if (!run) {
       if (['1', 'true', 'yes'].includes(String(req.query.missing_ok ?? '').toLowerCase())) return ok(null)
-      return fail(404, { message: 'Run not found' })
+      return fail(404, { message: 'Run not found', code: 'run_not_found' })
     }
     return ok({ ...runRow(run, d), board_info: run.board_info, software_versions: run.software_versions, sync_mode: run.sync_mode })
   })
@@ -94,7 +113,7 @@ export default function experiment(r: Router, d: Daq) {
     if (!b.run_number || !b.flag) return fail(400, { message: 'Missing run_number or flag' })
     if (!['good', 'unknown', 'bad'].includes(b.flag)) return fail(400, { message: 'Invalid flag value. Must be good, unknown, or bad' })
     const run = d.runs.find(x => x.run_number === Number(b.run_number))
-    if (!run) return fail(404, { message: 'Run not found' })
+    if (!run) return fail(404, { message: 'Run not found', code: 'run_not_found' })
     run.flag = b.flag
     d.touchRun(run)
     return ok({ message: 'Flag updated successfully', flag: b.flag })
@@ -103,7 +122,7 @@ export default function experiment(r: Router, d: Daq) {
     const b = body(req.body)
     if (!b.run_number) return fail(400, { message: 'Missing run_number' })
     const run = d.runs.find(x => x.run_number === Number(b.run_number))
-    if (!run) return fail(404, { message: 'Run not found' })
+    if (!run) return fail(404, { message: 'Run not found', code: 'run_not_found' })
     let notes = String(b.notes ?? '')
     const current = run.notes ?? ''
     let merged = false
@@ -120,10 +139,10 @@ export default function experiment(r: Router, d: Daq) {
   })
 
   // ── boards ──
-  r.post('/experiment/add_board', req => d.addBoard(req.body))
+  r.post('/experiment/add_board', req => (d.running ? fail(409, { message: IDLE('the boards'), code: 'run_going' }) : d.addBoard(req.body)))
   r.post('/experiment/remove_board', req => {
     const id = String(body(req.body).id)
-    if (d.running && d.runBoards?.includes(id)) return fail(404, { message: 'Failed to remove board' })
+    if (d.running) return fail(409, { message: IDLE('the boards'), code: 'run_going' })
     return d.removeBoard(id) ? ok(d.boardsJson()) : fail(404, { message: 'Failed to remove board' })
   })
   r.get('/experiment/get_board_configuration', () => ok(d.boardsJson()))
@@ -178,18 +197,31 @@ export default function experiment(r: Router, d: Daq) {
   })
 
   // ── acquisition flags ──
-  r.post('/experiment/set_save_data', req => { d.save = Boolean(body(req.body).value); return ok(d.save) })
-  r.post('/experiment/set_limit_data_size', req => { d.limitSize = Boolean(body(req.body).value); return ok(d.limitSize) })
-  r.post('/experiment/set_data_size_limit', req => { d.fileSizeLimit = Number(body(req.body).value) || 0; return ok(d.fileSizeLimit) })
+  // runs/state.needs_idle: what the next run does cannot change while one goes (a value sent again as it is, too).
+  const needsIdle = (what: string, act: (b: Record<string, any>) => ReturnType<typeof ok>) => (req: { body: unknown }) =>
+    (d.running ? fail(409, { message: IDLE(what), code: 'run_going' }) : act(body(req.body)))
+  r.post('/experiment/set_save_data', needsIdle('data saving', b => {
+    if (typeof b.value !== 'boolean') return fail(400, { message: 'value must be true or false.' })
+    d.save = b.value
+    return ok(d.save)
+  }))
+  r.post('/experiment/set_limit_data_size', needsIdle('the file size limit', b => { d.limitSize = Boolean(b.value); return ok(d.limitSize) }))
+  r.post('/experiment/set_data_size_limit', needsIdle('the file size limit', b => {
+    const v = Number(b.value)
+    if (!Number.isInteger(v) || v < 0 || v > 1e9) return fail(400, { message: 'The size limit must be a whole number from 0 to 1000000000' })
+    d.fileSizeLimit = v
+    return ok(v)
+  }))
   r.get('/experiment/get_save_data', () => ok(d.save))
   r.get('/experiment/get_limit_data_size', () => ok(d.limitSize))
   r.get('/experiment/get_data_size_limit', () => ok(d.fileSizeLimit))
   r.get('/experiment/get_run_number', () => ok(d.runNumber))
-  r.post('/experiment/set_run_number', req => {
-    const v = Math.trunc(Number(body(req.body).value))
-    if (!d.running && Number.isFinite(v)) d.runNumber = Math.max(1, Math.min(31, v))
+  r.post('/experiment/set_run_number', needsIdle('the run number', b => {
+    const v = Number(b.value)
+    if (!Number.isInteger(v) || v < 0) return fail(400, { message: 'The run number must be a whole number from 0 to 2147483647' })
+    d.runNumber = Math.max(1, Math.min(31, v))
     return ok(d.runNumber)
-  })
+  }))
   r.get('/experiment/check_run_directory', () => ok(d.checkRunDirectory()))
   r.get('/experiment/get_run_status', () => ok(d.running))
   r.get('/experiment/get_start_time', () => ok(d.startTime))
@@ -219,7 +251,16 @@ export default function experiment(r: Router, d: Daq) {
     return ok(out)
   })
 
-  r.post('/experiment/reset', () => ok(d.resetAcquisition() ? 0 : -1))
+  r.post('/experiment/reset', req => {
+    if (d.running && body(req.body).force !== true) return fail(409, { message: 'A run is going: stop it first. After a Stop that failed, use Force reset.', code: 'running' })
+    return ok(d.resetAcquisition() ? 0 : -1)
+  })
+  r.post('/experiment/reset_board', needsIdle('the boards', b => {
+    const id = String(b.id ?? '')
+    return d.board(id) ? ok({ message: `Board ${id} reset` }) : fail(404, { message: `No board '${id}'` })
+  }))
+  // The demo's board settings are never rebuilt from damaged files: nothing to confirm.
+  r.post('/experiment/confirm_boards', needsIdle('the boards', () => ok({ confirmed: 0 })))
 
   r.get('/experiment/get_board_status', () => {
     const out: Record<string, { failed: boolean; failures: number; last_value: number }> = {}

@@ -12,13 +12,8 @@
  *   DPP-PSD  Dual Trace [11], Analog Probe [13:12] (Input / CFD / Input + CFD, trace 2 the
  *            baseline or the CFD), Digital Virtual Probe 1 [25:23], 2 [28:26], Enable
  *            Digital Probe [31].
- * Digital probes are 0/1 signals; they are returned on the scale of trace 1 (low at its
- * baseline, high a quarter of its span above, probe 2 a little lower), so that they
- * overlay it the way the Tuner draws them. What a probe needs that the simulation does
+ * Digital probes are 0/1 signals, as WebDAQ's page expects them. What a probe needs that the simulation does
  * not have (coincidences, validation, a full memory) stays low.
- *
- * WebDAQ's server at the pin answers trace 2 and the digital probes with an empty
- * histogram; the demo is ahead of it here, for the Tuner's design work.
  *
  * Loaded lazily (with the trace routes): it registers itself with the engine.
  */
@@ -70,18 +65,8 @@ function window(N: number, a: number, b: number): Uint8Array {
   return out
 }
 
-/** 0/1 on the scale of trace 1, so the probe overlays it. */
-function onScale(bits: Uint8Array, ref: Int16Array, pre: number, frac: number): Int16Array {
-  const n = Math.max(1, Math.min(16, pre, ref.length))
-  let lo = 0, min = Infinity, max = -Infinity
-  for (let i = 0; i < n; i++) lo += ref[i]
-  lo /= n
-  for (let i = 0; i < ref.length; i++) { if (ref[i] < min) min = ref[i]; if (ref[i] > max) max = ref[i] }
-  const hi = lo + Math.max(100, frac * (max - min))
-  const out = new Int16Array(bits.length)
-  for (let i = 0; i < bits.length; i++) out[i] = Math.round(bits[i] ? hi : lo)
-  return out
-}
+/** 0 or 1 per sample, as the server gives a digital probe (the page draws it in a lane of its own). */
+const asProbe = (bits: Uint8Array) => Int16Array.from(bits, b => (b ? 1 : 0))
 
 export function captureTraces(x: TraceContext): TraceCapture {
   const { board: b, P, rng: r } = x
@@ -180,7 +165,7 @@ function pha(x: TraceContext, N: number, Ts: number, pre: number, v: Float64Arra
   const d2bits = trig < 0 ? none : window(N, trig, trig + 4)   // Digital Virtual Probe 2: Trigger
   return {
     wave1: a1, wave2: a2,
-    probe1: onScale(d1bits, a1, pre, 0.25), probe2: onScale(d2bits, a1, pre, 0.2),
+    probe1: asProbe(d1bits), probe2: asProbe(d2bits),
     labels: { wave1: PHA_AP1[ap1], wave2: dual ? PHA_AP2[ap2] : null, probe1: PHA_DP1[dp1] ?? 'Reserved', probe2: 'Trigger' },
     trigger: trig,
   }
@@ -249,8 +234,8 @@ function psd(x: TraceContext, N: number, Ts: number, pre: number, v: Float64Arra
   }
   return {
     wave1: a1, wave2: a2,
-    probe1: digital ? onScale(sel(dp1, 1), a1, pre, 0.25) : null,
-    probe2: digital ? onScale(sel(dp2, 2), a1, pre, 0.2) : null,
+    probe1: digital ? asProbe(sel(dp1, 1)) : null,
+    probe2: digital ? asProbe(sel(dp2, 2)) : null,
     labels: { wave1: l1, wave2: l2, probe1: digital ? PSD_DP1[dp1] : null, probe2: digital ? PSD_DP2[dp2] : null },
     trigger: trig,
   }

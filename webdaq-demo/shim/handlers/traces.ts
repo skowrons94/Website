@@ -46,9 +46,22 @@ export function traceFor(d: Daq, kind: Kind, boardId: string, channel: string): 
     : emptyTH1F('Digital probes are off (Board Configuration: Enable Digital Probe)')
 }
 
+/** kind=any, good, pileup or saturated: which event to show. The simulated capture is of a
+ *  clean event, so the page is told when it asks for one of the other two. */
+const KINDS = ['any', 'good', 'pileup', 'saturated']
+const NONE: Record<string, string> = {
+  pileup: 'No pile-up event captured: the demo simulates clean traces only',
+  saturated: 'No saturated event captured: the demo simulates clean traces only',
+}
+
 export default function traces(r: Router, d: Daq) {
-  r.get('/waveforms/1/<board_id>/<channel>', (_q, p) => ok(traceFor(d, 'wave1', p.board_id, p.channel)))
-  r.get('/waveforms/2/<board_id>/<channel>', (_q, p) => ok(traceFor(d, 'wave2', p.board_id, p.channel)))
+  const trace = (kind: Kind, p: Record<string, string>, q: Record<string, string>) => {
+    const which = q.kind ?? 'any'
+    if (!KINDS.includes(which)) return fail(400, { error: 'kind must be any, good, pileup or saturated' })
+    return ok(NONE[which] && d.running ? emptyTH1F(NONE[which]) : traceFor(d, kind, p.board_id, p.channel))
+  }
+  r.get('/waveforms/1/<board_id>/<channel>', (q, p) => trace('wave1', p, q.query))
+  r.get('/waveforms/2/<board_id>/<channel>', (q, p) => trace('wave2', p, q.query))
   r.get('/waveforms/probe1/<board_id>/<channel>', (_q, p) => ok(traceFor(d, 'probe1', p.board_id, p.channel)))
   r.get('/waveforms/probe2/<board_id>/<channel>', (_q, p) => ok(traceFor(d, 'probe2', p.board_id, p.channel)))
   r.get('/waveforms/<waveform_type>/<board_id>/<channel>', (_q, p) => {

@@ -11,12 +11,14 @@ import { request } from './transport'
 
 function plain(x: unknown, depth = 0): unknown {
   if (ArrayBuffer.isView(x)) return Array.from(x as unknown as ArrayLike<number>)
-  if (!x || typeof x !== 'object' || depth > 2 || Array.isArray(x)) return x
+  if (!x || typeof x !== 'object' || depth > 5) return x
+  // Items of POST /live hold spectra; other lists hold plain values already.
+  if (Array.isArray(x)) { if (x.length && x[0] && typeof x[0] === 'object') x.forEach(v => plain(v, depth + 1)); return x }
   const o = x as Record<string, unknown>
   for (const k of Object.keys(o)) {
     const v = o[k]
     if (ArrayBuffer.isView(v)) o[k] = Array.from(v as unknown as ArrayLike<number>)
-    else if (v && typeof v === 'object' && !Array.isArray(v)) plain(v, depth + 1)
+    else if (v && typeof v === 'object') plain(v, depth + 1)
   }
   return x
 }

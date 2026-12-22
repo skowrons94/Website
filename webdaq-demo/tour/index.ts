@@ -57,15 +57,11 @@ async function startRun() {
   const n = await req('GET', '/experiment/get_run_number')
   await req('POST', '/experiment/set_run_number', { value: n })
   await req('POST', '/experiment/set_save_data', { value: true })
-  await req('GET', `/current/start/${n}`)
-  await req('POST', `/stats/run/${n}/start`)
   await req('POST', '/experiment/start_run')
   await req('POST', '/experiment/add_run_metadata', { run_number: n, ...runMeta(await ctl({ type: 'state' })) })
 }
 async function stopRun() {
   await req('POST', '/experiment/stop_run')
-  await req('POST', '/current/stop')
-  await req('POST', '/stats/run/stop')
 }
 const reg = async (key: string) => ((await req('GET', '/digitizer/0/registers')) as Record<string, { value_dec: number }>)[key]?.value_dec ?? 0
 const setReg = (key: string, value: number) => req('POST', `/digitizer/0/setting/${key}`, { value, online: true })

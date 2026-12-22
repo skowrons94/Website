@@ -18,8 +18,9 @@ let backend: Backend | null = null
 let dirty = false
 let lastSnap = 0
 
+// Deep enough for a spectrum inside an answer of POST /live (items → item → data → fArray).
 function transferables(x: unknown, out: Transferable[] = [], depth = 0): Transferable[] {
-  if (!x || typeof x !== 'object' || depth > 2) return out
+  if (!x || typeof x !== 'object' || depth > 5) return out
   if (ArrayBuffer.isView(x)) { out.push((x as Float64Array).buffer); return out }
   for (const v of Object.values(x as Record<string, unknown>)) transferables(v, out, depth + 1)
   return out
@@ -36,8 +37,8 @@ function pushState() {
   if (backend) self.postMessage({ type: 'state', data: backend.summary() })
 }
 
-/** Requests that change the DAQ: every non-GET, and upstream's GET /current/start|stop/… */
-const changes = (req: Req) => req.method !== 'GET' || /^\/current\/(start|stop)\b/.test(req.path)
+/** Requests that change the DAQ: every non-GET but POST /live, which only reads. */
+const changes = (req: Req) => req.method !== 'GET' && req.path !== '/live'
 
 let ready: Promise<void> | null = null
 
@@ -70,7 +71,7 @@ self.onmessage = async (ev: MessageEvent) => {
     // A change is stored before it is acknowledged, so a reload right after any
     // click (a page navigation, a crash) finds it in sessionStorage.
     if (changes(req) && res.status < 400) { snapshot(); pushState() }
-    self.postMessage({ type: 'res', id: m.id, res }, transferables(res.data))
+    self.postMessage({ type: 'res', id: m.id, res }, [...new Set(transferables(res.data))])
     return
   }
   if (m.type === 'ctl') {

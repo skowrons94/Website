@@ -13,7 +13,7 @@
  * build.
  *
  * Budget (design §6.4): every image ≤ 60 kB, and the images a visitor loads
- * (one format each) ≤ 520 kB in total (thirteen screenshots since WebDAQ 6.1). The quality is lowered step by step
+ * (one format each) ≤ 520 kB in total (thirteen screenshots). The quality is lowered step by step
  * until a screenshot fits; the script fails if it cannot.
  *
  * Playwright is not a dependency of the site. It is taken from webdaq-demo's
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url"
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const OUT = path.join(ROOT, "public", "images", "webdaq")
 const MAX_FILE = 60 * 1024
-// Thirteen capability screenshots since WebDAQ 6.1 (eight before 6.0), and the hero.
+// Thirteen screenshots (twelve capabilities and the highlight), and the hero.
 const MAX_TOTAL = 520 * 1024
 const W = 960
 const H = 600
@@ -53,21 +53,23 @@ const SHOTS = [
   // During a run (started once, before the first of these)…
   { id: "hero", route: "dashboard/?tab=overview", running: true, hero: true },
   { id: "acquisition", route: "dashboard/?tab=overview", running: true },
-  // WebDAQ 6.1: the ROI counts against the beam charge, on the Overview below the readings.
-  { id: "yield", route: "dashboard/?tab=overview", running: true, scrollTo: /^ROI integrals$/ },
+  // The ROI counts against the beam charge, on the Overview below the readings.
+  { id: "yield", route: "dashboard/?tab=overview", running: true, scrollTo: /^6792 keV$/, below: 150 },
   { id: "rois", route: "dashboard/?tab=histograms", running: true },
   { id: "monitoring", route: "dashboard/?tab=runstats", running: true },
-  { id: "slowcontrol", route: "stats/", running: true },
+  // WebDAQ 7: the page opens on the drawing of the demo's simulated vacuum (the page's highlight).
+  { id: "slowcontrol", route: "slow-control/", running: true },
+  // With the trace on (waveforms are switched on before the run starts).
+  { id: "tuning", route: "tuner/", running: true, scrollTo: /^Waveform$/, below: 110, settle: 5000 },
   // …then the run is stopped, so the Logbook, the exports and the analysis have a finished run.
   { id: "boards", route: "board/", running: false },
-  { id: "tuning", route: "tuner/", running: false },
   { id: "bookkeeping", route: "logbook/", running: false },
   { id: "watching", route: "alerts/", running: false },
   { id: "fair", route: "logbook/?tab=runs", running: false },
   { id: "people", route: "settings/?view=users", running: false },
   { id: "system", route: "system/", running: false },
   // The example workflow run on the finished run, so the results panel has its charts.
-  { id: "analysis", route: "analysis/", running: false, convert: true, click: /^Run pipeline$/, settle: 6000 },
+  { id: "analysis", route: "analysis/", running: false, convert: true, click: /^Run (workflow|pipeline)$/, settle: 6000 },
 ]
 
 /* -- image budget ------------------------------------------------------------ */
@@ -155,12 +157,13 @@ async function prepare(page) {
 
 async function startRun(page) {
   await page.goto(new URL("dashboard/", BASE).href, { waitUntil: "networkidle" })
+  await req(page, "POST", "/waveforms/activate/0")
   if (await clickFirst(page, "button", /^Start run$/)) {
     // The region of interest of the tour's step 7, on the 6.79 MeV line of ¹⁴N(p,γ)¹⁵O.
     const cfg = await req(page, "GET", "/histograms/config")
     const h = cfg?.data?.histograms?.[0]
     if (h) await req(page, "POST", `/histograms/config/histograms/${h.id}/rois`, { name: "6792 keV", low: 6777, high: 6807 })
-    // WebDAQ 6.1: the Overview's ROI table plots the counts against the charge (roi-table.tsx
+    // The Overview's ROI table plots the counts against the charge (overview/roi-cards.tsx
     // keeps that choice in the browser under 'roi-plot'); show it for the screenshots.
     await page.evaluate(() => {
       try { window.localStorage.setItem("roi-plot", JSON.stringify({ show: true, keys: [] })) } catch { /* no storage */ }
@@ -236,7 +239,7 @@ async function main() {
         running = true
       } else if (!shot.running && running) {
         // As the tour's stopRun (webdaq-demo/tour/index.ts).
-        for (const p of ["/experiment/stop_run", "/current/stop", "/stats/run/stop"]) await req(page, "POST", p)
+        for (const p of ["/experiment/stop_run"]) await req(page, "POST", p)
         running = false
         await page.waitForTimeout(1500)
       }
@@ -257,7 +260,7 @@ async function main() {
         // The panel's heading near the top of the window, the rest of the panel below it.
         const heading = page.getByText(shot.scrollTo).first()
         await heading.waitFor({ timeout: 15000 })
-        await heading.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 92))
+        await heading.evaluate((el, below) => window.scrollBy(0, el.getBoundingClientRect().top - below), shot.below ?? 92)
       }
       await page.waitForTimeout(shot.settle ?? 1500)
       const png = await page.screenshot({ type: "png" })

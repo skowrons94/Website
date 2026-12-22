@@ -82,6 +82,8 @@ export interface RunRecord {
   parameters?: Record<string, { value: number | string; label: string; type: 'number' | 'text' | 'choice'; unit?: string; description?: string; term?: string }>
   /** The run's own identifier (urn:uuid:… without the prefix), made with the record. */
   identifier?: string
+  /** Who ended the run: an account's name, or 'server' (runs/close.py). */
+  stopped_by?: string | null
   /** The DOI a repository gave the run, once deposited. */
   doi?: string | null
   // ── demo-only: what is needed to regenerate the run's files (P3) ──
@@ -251,12 +253,28 @@ export class Daq {
   // ── histogram dashboard (conf/histograms.json) ──
   hist: HistogramDashboardConfig
 
+  /** A gate's spectrum, set by the coincidence handlers (hardware.ts) once they are loaded. */
+  /**
+   * Work of the lazy families, brought up to now with every request once they are loaded:
+   * the vacuum and the trips of slow control, the values of the other current monitors.
+   */
+  onAdvance: (() => void)[] = []
+  /** What the alert rules read from slow control and the current monitors (null until loaded). */
+  slowControl: {
+    reading: (p: Record<string, any>) => { value: number | null; at: number | null } | null
+    found: (p: Record<string, any>) => { metric: string; device: string; reading: string; label: string; unit: string } | null
+  } | null = null
+  monitors: { label: (id: string) => string | null; reading: (id: string, channel: number | null) => { value: number | null; at: number | null } | null } | null = null
+  coincHistogram: ((gate: string, sum: boolean, board: string, channel: number) => RootJson | null) | null = null
+
   // ── scan ──
   scan: ScanState = { status: 'idle', message: '', total: 0, done: 0, started: 0, finished: 0, found: [], errors: [], targets: [] }
 
   // ── current module ──
   current = {
     module_type: 'tetramm' as 'tetramm' | 'rbd9103' | 'graphite',
+    /** The charge source's name in the list of monitors (WebDAQ 7.0). */
+    label: 'Beam on target', main_id: 'main',
     ip: '169.254.145.10', port: 10001 as number | string, charge_channel: 0,
     graphite_host: 'graphite.demo.invalid', graphite_port: 2003,
     graphite_metric: '', graphite_metric_scale: 1.0, graphite_poll_interval_s: 1.0,
@@ -786,7 +804,7 @@ export class Daq {
     this.boards.sort((x, y) => x.id - y.id)
     this.calib[this.boardKey(b)] = calibRows(Array.from({ length: b.chan }, (_, c) => this.physics.calibration(c)))
     // The dashboard gets a histogram per detector channel the first time a board appears.
-    if (!this.hist.histograms.length) {
+    if (!this.hist.histograms.some(h => !h.coinc)) {
       for (let c = 0; c < 2; c++) {
         this.hist.histograms.push(normaliseHistogram({
           id: `hist_demo${c}`, boardId: String(id), channel: c,
@@ -860,9 +878,21 @@ export class Daq {
 
   // ─────────────────────────────────────────────────────────── run
 
-  startRun(): { status: number; data: unknown } {
-    if (this.running) return { status: 404, data: { message: 'DAQ is already running!' } }
-    if (!this.boards.length) return { status: 404, data: { message: 'No CAEN boards found!' } }
+  /** runs/records.next_free_run: the first number from `from` on without a run. */
+  nextFreeRun(from: number): number {
+    let n = Math.max(1, Math.trunc(from))
+    while (this.runs.some(r => r.run_number === n)) n++
+    return n
+  }
+
+  /** runs/controller.start: refused while a run goes, without boards, or over an existing run unless `overwrite`. */
+  startRun(overwrite = false): { status: number; data: unknown } {
+    if (this.running) return { status: 409, data: { message: 'A run is already going' } }
+    if (!this.boards.length) return { status: 404, data: { message: 'No boards are configured. Add one on the Boards page.' } }
+    if (this.save && !overwrite && this.checkRunDirectory()) {
+      const n = this.runNumber
+      return { status: 409, data: { message: `Run ${n} already exists. Set the next run number above the last run, or confirm overwriting run ${n}.`, code: 'run_exists', run: n } }
+    }
     if (this.save && this.runNumber > DEMO_MAX_RUN) {
       return { status: 500, data: { message: `Failed to prepare run start (the demo keeps runs 1–${DEMO_MAX_RUN}; use Reset demo to start again).` } }
     }
@@ -896,8 +926,15 @@ export class Daq {
       const rule = this.rules.find(r => k.startsWith(r.id + ':'))
       if (rule && (rule.type === 'board_failure' || rule.type === 'stalled_buffers')) delete this.alertState[k]
     }
-    if (this.save) this.recordRunStart()
-    return { status: 200, data: { message: 'Run started successfully!' } }
+    if (this.save) {
+      // An overwritten run is archived upstream (its folder and record set aside): the new one starts blank.
+      this.runs = this.runs.filter(r => r.run_number !== this.runNumber)
+      this.recordRunStart()
+      // Since WebDAQ 7.0 the server itself opens the current log and stats.csv of a saved run.
+      this.startCurrentRecording(this.runNumber)
+      this.startStatsRun(this.runNumber)
+    }
+    return { status: 200, data: { message: 'Run started successfully!', warnings: [] } }
   }
 
   private recordRunStart(carry?: Partial<RunRecord>, notes?: string) {
@@ -924,15 +961,13 @@ export class Daq {
     }
     Object.assign(rec, carry ?? {})
     if (notes) rec.notes = notes
-    // The browser starts the current log (GET /current/start/<run>) before start_run.
-    if (this.current.recording && this.current.recordingRun === this.runNumber) rec.demo.current = true
     rec.board_info = this.boards.map(b => this.boardInfo(b))
     rec.software_versions = this.softwareVersions()
     rec.sync_mode = this.syncMode()
   }
 
-  stopRun(): { status: number; data: unknown } {
-    if (!this.running) return { status: 200, data: { message: 'Run stopped successfully!' } }
+  stopRun(by = 'demo'): { status: number; data: unknown } {
+    if (!this.running) return { status: 409, data: { message: 'No run is going', code: 'not_running' } }
     // Close the last (partial) rate window so the final numbers are published.
     const b = this.boards.find(x => this.runBoards?.includes(String(x.id)))
     if (b && this.simT > this.winStart) this.closeWindow(b, this.simT)
@@ -948,9 +983,12 @@ export class Daq {
         rec.demo.roi = this.roiSnapshot(rec.run_number)
         rec.demo.roi_history = this.roiHist && this.roiHist.run_number === rec.run_number && this.roiHist.rows.length
           ? JSON.parse(JSON.stringify(this.roiHist)) : null
+        rec.stopped_by = by
         rec.demo.updated_ms = this.clock.now()
       }
-      this.runNumber++
+      this.stopStatsRun()
+      this.stopCurrentRecording()
+      this.runNumber = this.nextFreeRun(this.runNumber + 1)
     }
     this.running = false
     this.startTime = null
@@ -994,11 +1032,7 @@ export class Daq {
     const carry: Partial<RunRecord> = {}
     if (old) for (const f of ['target_name', 'terminal_voltage', 'probe_voltage', 'run_type', 'parameters'] as const) if (old[f] != null) (carry as any)[f] = f === 'parameters' ? JSON.parse(JSON.stringify(old[f])) : old[f]
     const failed = this.runNumber
-    const wasRecording = this.current.recording
-    const wasCollecting = this.stats.collecting
-    if (wasRecording) this.stopCurrentRecording()
-    if (wasCollecting) this.stopStatsRun()
-    this.stopRun()
+    this.stopRun('server')
     if (old) {
       old.flag = 'bad'
       old.demo.updated_ms = this.clock.now()
@@ -1011,8 +1045,6 @@ export class Daq {
         Object.assign(rec, carry)
         rec.notes = `[AUTO-RESTART] Continues run ${failed} after a board failure.`
       }
-      if (wasRecording) this.startCurrentRecording(this.runNumber)
-      if (wasCollecting) this.startStatsRun(this.runNumber)
     }
     this.autoRestart.last = { timestamp: isoLocal(this.clock.now()), board_id: '0', failure_type: 'board failure (simulated)', old_run: failed, new_run: this.runNumber }
     this.logEvent({ kind: 'info', title: `Run ${failed} restarted automatically as run ${this.runNumber}`, lines: ['Auto-restart after a board failure (simulated fault).'], rule_id: '', rule_type: 'auto_restart', subject: 'acquisition' })
@@ -1030,6 +1062,7 @@ export class Daq {
     return { message: 'Acquisition started' }
   }
   stopCurrentRecording(): { message: string } {
+    if (!this.current.recording) return { message: 'Acquisition stopped' }
     this.current.recording = false
     const rec = this.runs.find(r => r.run_number === this.current.recordingRun)
     // µC to 1 nC: the picoammeter's own resolution is far coarser than a float's digits.
@@ -1137,11 +1170,18 @@ export class Daq {
     const cache = new Map<string, RootJson>()
     for (const h of this.hist.histograms) {
       if (visibleOnly && !h.visible) continue
+      const co = h.coinc
+      if (co && !co.active) continue    // its gate is gone: nothing to read
       const rois = h.rois.filter(r => r.enabled || !enabledOnly)
       if (!rois.length) continue
-      const key = `${h.boardId}:${h.channel}`
+      const key = `${h.boardId}:${h.channel}${co ? `:${co.gate}:${co.sum}` : ''}`
       let hist = cache.get(key)
-      if (!hist) { hist = this.histogram(String(h.boardId), String(h.channel)); cache.set(key, hist) }
+      if (!hist) {
+        const got = co ? this.coincHistogram?.(co.gate, co.sum, String(h.boardId), Number(h.channel)) : this.histogram(String(h.boardId), String(h.channel))
+        if (!got) continue
+        hist = got
+        cache.set(key, hist)
+      }
       for (const r of rois) {
         const gross = this.integrate(hist, r.low, r.high)
         results.push({ histogramId: h.id, roiId: r.id, gross, background: null, net: gross })
@@ -1421,6 +1461,9 @@ export function normaliseHistogram(raw: any, index: number, newId: () => string,
     zoom: normaliseZoom(raw?.zoom ?? raw?.zoomRange),
     // Whether this view counts pile-up and saturated events (WebDAQ 6.1).
     includePileup: asBool(raw?.includePileup, true), includeSaturated: asBool(raw?.includeSaturated, true),
+    // A coincidence gate's spectrum (sim/state/coinc-hist.ts), shown on the Coincidences tab.
+    coinc: raw?.coinc && typeof raw.coinc === 'object' && String(raw.coinc.gate ?? '').trim()
+      ? { gate: String(raw.coinc.gate).slice(0, 80), sum: asBool(raw.coinc.sum, false), active: asBool(raw.coinc.active, true) } : null,
     rois: (Array.isArray(raw?.rois) ? raw.rois : []).filter((r: unknown) => r && typeof r === 'object')
       .map((r: unknown) => normaliseRoi(r, newRoiId ?? newId)),
   }

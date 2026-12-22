@@ -183,6 +183,7 @@ async function bundles(esbuild, publicDir) {
     minify: true, outdir: jsOut, nodePaths: [path.join(WORK, 'node_modules')], external: JSROOT_EXTERNAL,
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', target: 'es2020', platform: 'browser', metafile: true,
     legalComments: 'none', logLevel: 'warning', plugins: [jsrootStubs],
+    alias: { 'jsroot-object-painter': path.join(WORK, 'node_modules', 'jsroot', 'modules', 'base', 'ObjectPainter.mjs') },
   })
   const outs = r1.metafile.outputs
   const jsEntry = Object.entries(outs).find(([, o]) => o.entryPoint?.endsWith('jsroot/entry.mjs'))[0]

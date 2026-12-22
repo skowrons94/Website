@@ -57,7 +57,24 @@ describe.skipIf(!have)('contract with WebDAQ ' + String(pin.commit).slice(0, 7),
     expect(table.length).toBeGreaterThan(150)
     expect(table.some(c => c.template === '/digitizer/${id}/online_registers')).toBe(true)
     expect(table.some(c => c.via === 'grafana' && c.method === 'PUT')).toBe(true)
-    expect(table.filter(c => c.via === 'fetch').length).toBeGreaterThanOrEqual(4)
+    expect(table.some(c => c.via === 'live')).toBe(true)   // WebDAQ 7: what a page polls goes in one POST /live
+    expect(table.some(c => c.template.startsWith('/slow_control/'))).toBe(true)
+  })
+
+  it('the trimmed JSROOT exports every function WebDAQ calls', () => {
+    // A missing one throws inside a plot's try/catch: an empty frame and no error on the page.
+    const src = path.join(WEBDAQ, pin.frontend, 'src')
+    const used = new Set<string>()
+    for (const f of fs.readdirSync(src, { recursive: true }) as string[]) {
+      if (!/\.tsx?$/.test(f)) continue
+      const code = fs.readFileSync(path.join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+      for (const m of code.matchAll(/\bJSROOT\??\.([a-zA-Z]+)/g)) used.add(m[1])
+      if (/\bJ = \(window as any\)\.JSROOT/.test(code)) for (const m of code.matchAll(/\bJ\??\.([a-zA-Z]+)/g)) used.add(m[1])
+    }
+    const entry = fs.readFileSync(path.join(HERE, 'jsroot', 'entry.mjs'), 'utf8')
+    const have = new Set([...entry.matchAll(/^export \{([^}]+)\}/gm)].flatMap(m => m[1].split(',').map(x => x.trim())))
+    expect(used.has('createTGraph')).toBe(true)
+    expect([...used].filter(x => !have.has(x))).toEqual([])
   })
 
   it('(i) every frontend call has a mock handler, and the mock picks the rule Flask picks', () => {
@@ -87,7 +104,6 @@ describe.skipIf(!have)('contract with WebDAQ ' + String(pin.commit).slice(0, 7),
 
   it('calls that fail upstream fail the same way in the mock', async () => {
     const cases: [string, string, number][] = [
-      ['GET', '/histograms/rebin', 405],    // getRebinFactor: the server has POST only
       ['GET', '/qlong/0/0', 404],           // getQlong: no route
       ['GET', '/qshort/0/0', 404],          // getQshort: no route
       ['GET', '/faraday/open', 404],        // faraday blueprint is not registered

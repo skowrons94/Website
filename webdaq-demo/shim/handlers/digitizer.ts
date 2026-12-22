@@ -16,54 +16,46 @@ export default function digitizer(r: Router, d: Daq) {
   }
 
   r.get('/digitizer/boards', () => ok(d.boardsJson()))
-  r.get('/digitizer/update', () => ok(0))
   r.get('/digitizer/connectivity', () => {
     const out: Record<string, { connected: boolean; ready: boolean; failed: boolean }> = {}
     for (const b of d.boards) out[String(b.id)] = { connected: true, ready: !d.running, failed: (d.boardFailures[String(b.id)] ?? 0) > 0 }
     return ok(out)
   })
 
-  r.post('/digitizer/scan', req => d.startScan(req.body))
+  r.post('/digitizer/scan', req => (d.running
+    ? fail(409, { message: 'A run is going: the boards can be changed once it has stopped.', code: 'run_going' }) : d.startScan(req.body)))
   r.get('/digitizer/scan', () => ok(d.scanStatus() as ScanStatus))
   r.post('/digitizer/scan/cancel', () => (d.cancelScan() ? ok(d.scanStatus()) : fail(409, { message: 'No scan is running.' })))
   r.get('/digitizer/scan/a4818', () => ok({ pids: [] }))
 
-  // The polarity routes build the key with decimal arithmetic ("reg_" + 1080 + 100·ch),
-  // so they only find channels 0–9. Kept as upstream does it.
-  r.get('/digitizer/polarity/<id>/<channel>', (_q, p) => {
-    const c = config(p.id)
-    const ch = pyInt(p.channel)
-    if (!c || ch === null) return ok(-1)
-    const e = c.registers[`reg_${1080 + ch * 100}`]
-    if (!e) return ok(-1)
-    return ok((parseInt(e.value, 16) >>> 16) & 1)
-  })
-  r.get('/digitizer/polarity/<id>/<channel>/<value>', (_q, p) => {
-    const v = pyInt(p.value), ch = pyInt(p.channel)
-    if (v === null || ch === null || (v !== 0 && v !== 1)) return ok(-1)
-    const c = config(p.id)
-    const key = `reg_${1080 + ch * 100}`
-    if (!c || !c.registers[key]) return ok(-1)
-    const prev = parseInt(c.registers[key].value, 16) >>> 0
-    c.registers[key].value = pyHex(((prev & 0xFFFEFFFF) | (v << 16)) >>> 0)
-    changed(p.id, key, c.registers[key].value)
+  const hexKey = (addr: number) => `reg_${addr.toString(16).toUpperCase().padStart(4, '0')}`
+  // A refusal as the routes word it: {message}, with the old -1 beside it for scripts.
+  const refused = (message: string, status = 400) => fail(status, { message, error: message, result: -1 })
+  const bitOf = (id: string, channel: string, key: (ch: number) => string, shift: (ch: number) => number) => {
+    const c = config(id), ch = pyInt(channel)
+    const e = c && ch !== null ? c.registers[key(ch)] : undefined
+    return ok(e ? (parseInt(e.value, 16) >>> shift(ch!)) & 1 : -1)
+  }
+  const setBit = (id: string, channel: string, raw: unknown, key: (ch: number) => string, shift: (ch: number) => number, what: string) => {
+    const v = body(raw).value
+    const value = typeof v === 'boolean' ? Number(v) : String(v) === '0' || String(v) === '1' ? Number(v) : null
+    if (value === null) return refused('The value is 0 or 1.')
+    if (!/^\d+$/.test(channel)) return refused(`"${channel}" is not a channel number.`)
+    const c = config(id), b = d.board(id), ch = Number(channel)
+    if (!c || !b) return refused(`No configuration for board ${id}.`, 404)
+    if (ch >= b.chan) return refused(`Board ${id} has channels 0 to ${b.chan - 1}.`)
+    const reg = c.registers[key(ch)]
+    if (!reg) return refused(`Board ${id} has no ${what} register for channel ${ch}.`, 404)
+    const bit = shift(ch)
+    reg.value = pyHex((((parseInt(reg.value, 16) >>> 0) & ~(1 << bit)) | (value << bit)) >>> 0)
+    changed(id, key(ch), reg.value)
     return ok(0)
-  })
-  r.get('/digitizer/channel/<id>/<channel>', (_q, p) => {
-    const c = config(p.id), ch = pyInt(p.channel)
-    if (!c || ch === null || !c.registers.reg_8120) return ok(-1)
-    return ok((parseInt(c.registers.reg_8120.value, 16) >>> ch) & 1)
-  })
-  r.get('/digitizer/channel/<id>/<channel>/<value>', (_q, p) => {
-    const v = pyInt(p.value), ch = pyInt(p.channel)
-    if (v === null || ch === null || (v !== 0 && v !== 1)) return ok(-1)
-    const c = config(p.id)
-    if (!c || !c.registers.reg_8120) return ok(-1)
-    const prev = parseInt(c.registers.reg_8120.value, 16) >>> 0
-    c.registers.reg_8120.value = pyHex(((prev & ~(1 << ch)) | (v << ch)) >>> 0)
-    changed(p.id, 'reg_8120', c.registers.reg_8120.value)
-    return ok(0)
-  })
+  }
+  const polarityKey = (ch: number) => hexKey(0x1080 + ch * 0x100), enableKey = () => hexKey(0x8120)
+  r.get('/digitizer/polarity/<id>/<channel>', (_q, p) => bitOf(p.id, p.channel, polarityKey, () => 16))
+  r.post('/digitizer/polarity/<id>/<channel>', (q, p) => setBit(p.id, p.channel, q.body, polarityKey, () => 16, 'polarity'))
+  r.get('/digitizer/channel/<id>/<channel>', (_q, p) => bitOf(p.id, p.channel, enableKey, ch => ch))
+  r.post('/digitizer/channel/<id>/<channel>', (q, p) => setBit(p.id, p.channel, q.body, enableKey, ch => ch, 'channel enable'))
 
   // Static segments win over <setting> (Werkzeug): the router orders these first.
   r.get('/digitizer/<id>/online_registers', (_q, p) => {
@@ -110,29 +102,20 @@ export default function digitizer(r: Router, d: Daq) {
     const v = parseInt(e.value, 16)
     return ok(Number.isFinite(v) ? v : -1)
   })
-  r.get('/digitizer/<id>/<setting>/<value>', (_q, p) => {
-    const c = config(p.id)
-    if (!c || !c.registers[p.setting]) return ok(-1)
-    const v = pyInt(p.value)
-    if (v === null) return ok(-1)
-    c.registers[p.setting].value = pyHex(v)
-    changed(p.id, p.setting, c.registers[p.setting].value)
-    return ok(0)
-  })
-
   r.post('/digitizer/<id>/setting/<setting>', (req, p) => {
     const b = body(req.body)
     if (!('value' in b)) return fail(400, { message: 'A value is required.' })
-    const value = typeof b.value === 'number' ? (Number.isInteger(b.value) ? b.value : Math.trunc(b.value)) : pyInt(String(b.value))
-    if (value === null || !Number.isFinite(value)) return fail(400, { message: `'${b.value}' is not a whole number.` })
-    if (value < 0) return fail(400, { message: 'Register values cannot be negative.' })
+    const text = typeof b.value === 'string' ? b.value.trim() : null
+    const value = typeof b.value === 'number' ? b.value : text !== null && /^(0[xX][0-9a-fA-F]+|[+-]?\d+)$/.test(text) ? Number(text) : NaN
+    if (!Number.isInteger(value)) return fail(400, { message: `'${b.value}' is not a whole number (write 144 or 0x90).` })
+    if (value < 0 || value > 0xFFFFFFFF) return fail(400, { message: 'A register holds 0 to 4294967295 (0xFFFFFFFF).' })
     const online = Boolean(b.online)
     const c = config(p.id)
     if (!c || !c.registers) return fail(404, { message: 'No register configuration for this board.' })
     const reg = c.registers[p.setting]
     if (!reg) return fail(404, { message: `Board has no register '${p.setting}'.` })
     reg.value = pyHex(value)
-    const result: ApplySettingResult = { saved: true, written: false, reason: '', via: '', address: reg.address ?? '', value: pyHex(value) }
+    const result: ApplySettingResult = { saved: true, written: false, reason: online ? '' : 'Saved for the next run; not written to the board (online was not asked).', via: '', address: reg.address ?? '', value: pyHex(value) }
     if (online) {
       const addr = parseInt(String(reg.address ?? '0'), 16)
       if (!Number.isFinite(addr)) {

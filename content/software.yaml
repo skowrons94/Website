@@ -79,7 +79,7 @@ software:
         WebDAQ runs a nuclear physics experiment from a web browser: it
         configures CAEN and Struck SIS3316 digitizers, tunes their filters
         against a live spectrum, takes the runs, watches the rates, the beam
-        current and the alarms, and keeps the logbook. It is one program that
+        current, the vacuum and the alarms, and keeps the logbook. It is one program that
         runs as a service; the acquisition runs inside it, so closing the
         browser never stops a run.
       - >-
@@ -93,7 +93,7 @@ software:
         WebDAQ conduce un esperimento di fisica nucleare da un browser:
         configura i digitizzatori CAEN e Struck SIS3316, ne regola i filtri
         guardando uno spettro in tempo reale, avvia i run, sorveglia i rate, la
-        corrente del fascio e gli allarmi, e tiene il logbook. È un unico
+        corrente del fascio, il vuoto e gli allarmi, e tiene il logbook. È un unico
         programma che gira come servizio; l'acquisizione gira al suo interno,
         quindi chiudere il browser non ferma mai un run.
       - >-

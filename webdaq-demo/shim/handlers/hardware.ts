@@ -14,6 +14,7 @@ import type {
 } from '@webdaq/lib/api'
 import { ok, fail, type Router, type Res } from '../router'
 import type { Daq } from '../../sim/state/daq'
+import { defaultCoinc, syncCoincidences } from '../../sim/state/coinc-hist'
 import { th1f, th2f, emptyTH1F, type RootJson, type DetectorKind, type SourceId } from '../../sim/physics/api'
 
 // ───────────────────────────────────────────────────────────── small maths
@@ -134,19 +135,6 @@ const STATISTIC_NAMES = ['internal', 'hit', 'deadtime', 'pileup', 'veto', 'high_
 const HISTOGRAM_BINS = 65536
 
 const sisDefaults = (): Sis3316Settings => ({ board: { ...SIS_DEFAULT_BOARD }, channel_defaults: { ...SIS_DEFAULT_CHANNEL } as any, channels: {} })
-
-function defaultCoinc(): CoincConfig {
-  // The server starts with no gate; the demo shows one between its two detectors.
-  return {
-    version: 1, latency_ms: 2000, offsets_ns: {},
-    gates: [{
-      id: 'demogate', name: 'Detector A gated by detector B (demo)', enabled: true,
-      channels: [{ board: '0', channel: 0 }], partners: [{ board: '0', channel: 1 }],
-      mode: 'coincidence', window_ns: 100, min_partners: 1, dt_range_ns: 1000,
-      matrix: true, sum: true, sum_partners: 'all', sum_max_kev: 4096, sum_bin_kev: 2,
-    }],
-  }
-}
 
 function S(d: Daq): HwState {
   const s = (d.ext.hardware ??= {}) as Partial<HwState>
@@ -546,7 +534,7 @@ class ConfigError extends Error {}
 function normaliseCoinc(cfg: unknown, prevIds: () => string): CoincConfig {
   if (!isObj(cfg)) throw new ConfigError('Expected a configuration object')
   const num = (v: unknown, what: string) => { const x = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; if (!Number.isFinite(x)) throw new ConfigError(`could not convert ${JSON.stringify(v)} to float (${what})`); return x }
-  const out: CoincConfig = { version: 1, latency_ms: 2000, offsets_ns: {}, gates: [] }
+  const out: CoincConfig = { version: 1, latency_ms: 2000, offsets_ns: {}, raw_data: Boolean(cfg.raw_data ?? true), coincidence_file: Boolean(cfg.coincidence_file), gates: [] }
   out.latency_ms = Math.trunc(Math.min(60000, Math.max(100, num(cfg.latency_ms ?? 2000, 'latency_ms'))))
   const offsets = cfg.offsets_ns ?? {}
   if (!isObj(offsets)) throw new ConfigError("offsets_ns must map 'board:channel' to nanoseconds")
@@ -562,7 +550,8 @@ function normaliseCoinc(cfg: unknown, prevIds: () => string): CoincConfig {
   const seen = new Set<string>()
   gates.forEach((g: unknown, i: number) => {
     if (!isObj(g)) throw new ConfigError(`Gate ${i + 1} is not an object`)
-    const def = { name: '', enabled: true, channels: [], partners: [], mode: 'coincidence', window_ns: 100, min_partners: 1, dt_range_ns: 1000, matrix: false, sum: false, sum_partners: 'all', sum_max_kev: 16384, sum_bin_kev: 1 }
+    const def = { name: '', enabled: true, channels: [], partners: [], mode: 'coincidence', window_ns: 100, min_partners: 1, dt_range_ns: 1000, matrix: false, sum: false, sum_partners: 'all', sum_max_kev: 16384, sum_bin_kev: 1,
+      channel_energy: null, partner_energy: null, sum_energy: null, match_kev: null, write: false }
     const gate: any = { ...def }
     for (const k of Object.keys(def)) if (k in g) gate[k] = g[k]
     let id = String(g.id || prevIds())
@@ -588,9 +577,27 @@ function normaliseCoinc(cfg: unknown, prevIds: () => string): CoincConfig {
     if (!(gate.window_ns > 0 && gate.window_ns <= 1e6)) throw new ConfigError(`${label}: the window must be between 0 and 1 ms`)
     gate.dt_range_ns = num(gate.dt_range_ns, 'dt_range_ns')
     if (!(gate.dt_range_ns > 0 && gate.dt_range_ns <= 1e7)) throw new ConfigError(`${label}: the Δt range must be between 0 and 10 ms`)
-    gate.min_partners = Math.max(1, Math.trunc(num(gate.min_partners, 'min_partners')))
+    // 0 keeps every hit of the channels, with whatever partners it has (a sum of detectors).
+    gate.min_partners = Math.max(gate.mode === 'anticoincidence' ? 1 : 0, Math.trunc(num(gate.min_partners, 'min_partners')))
     gate.matrix = Boolean(gate.matrix)
     gate.sum = Boolean(gate.sum)
+    gate.write = Boolean(gate.write)
+    const bound = (v: unknown, what: string) => (v === null || v === undefined || v === '' ? null : num(v, what))
+    const window = (v: any, what: string, units: string[]) => {
+      if (!v) return null
+      if (!isObj(v)) throw new ConfigError(`${label}: ${what} must be an object with low, high and unit`)
+      const low = bound(v.low, `the lower ${what}`), high = bound(v.high, `the upper ${what}`), unit = String(v.unit || 'keV')
+      if (!units.includes(unit)) throw new ConfigError(`${label}: the unit of the ${what} must be ${units.join(' or ')}`)
+      if (low === null && high === null) return null
+      if (low !== null && high !== null && low > high) throw new ConfigError(`${label}: the ${what} goes from ${low} to ${high}, lower above upper`)
+      return { low, high, unit }
+    }
+    gate.channel_energy = window(gate.channel_energy, 'energy of the channels', ['keV', 'ADC'])
+    gate.partner_energy = window(gate.partner_energy, 'energy of the partners', ['keV', 'ADC'])
+    gate.sum_energy = window(gate.sum_energy, 'energy sum', ['keV'])
+    gate.match_kev = bound(gate.match_kev, 'the energy match')
+    if (gate.match_kev !== null && gate.match_kev <= 0) throw new ConfigError(`${label}: the energy match must be more than 0 keV`)
+    if (gate.mode === 'anticoincidence' && (gate.sum_energy || gate.match_kev)) throw new ConfigError(`${label}: a veto has no energy sum or match; use the partners' energy window`)
     if (!['all', 'nearest'].includes(gate.sum_partners)) throw new ConfigError(`${label}: the sum's partners must be 'all' or 'nearest'`)
     gate.sum_max_kev = num(gate.sum_max_kev, 'sum_max_kev')
     gate.sum_bin_kev = num(gate.sum_bin_kev, 'sum_bin_kev')
@@ -616,7 +623,7 @@ function checkGates(d: Daq, cfg: CoincConfig): Record<string, string[]> {
   for (const g of cfg.gates) {
     const p: string[] = []
     if (!g.channels.length) p.push('Pick at least one channel whose spectrum is gated.')
-    if (!g.partners.length) p.push('Pick at least one partner channel.')
+    if (!g.partners.length && !(g.mode === 'coincidence' && g.min_partners === 0)) p.push('Pick at least one partner channel.')
     const refs = [...g.channels, ...g.partners]
     for (const bid of [...new Set(refs.map(r => r.board).filter(b => !(b in domains)))].sort()) p.push(`Board ${bid} is not configured.`)
     const used = new Set(refs.filter(r => r.board in domains).map(r => domains[r.board]))
@@ -625,7 +632,7 @@ function checkGates(d: Daq, cfg: CoincConfig): Record<string, string[]> {
       p.push('These boards do not share a clock, so their times cannot be compared: ' + involved.join(', ') +
         '. Coincidences need one board, or CAEN boards in a synchronised chain.')
     }
-    if (g.mode === 'coincidence' && g.partners.length && g.min_partners > g.partners.length) p.push(`'At least ${g.min_partners}' partners, but only ${g.partners.length} are listed.`)
+    if (g.mode === 'coincidence' && g.partners.length && g.min_partners > g.partners.length) p.push(`'At least ${g.min_partners}' partners, but only ${g.partners.length} ${g.partners.length === 1 ? 'is' : 'are'} listed.`)
     out[g.id] = p
   }
   return out
@@ -710,6 +717,52 @@ function pairTiming(cfg: CoincConfig, a: ChanData, p: ChanData) {
   const sigma = Math.hypot(SIGMA_NS[a.det], SIGMA_NS[p.det])
   return { mu, sigma }
 }
+type Window = CoincGate['channel_energy']
+/** Whether bin i of a channel's spectrum is inside an energy condition. */
+function inWindow(c: ChanData, win: Window, i: number): boolean {
+  if (!win) return true
+  const v = win.unit === 'keV' ? c.off + c.slope * (i + 0.5) : i + 0.5
+  return (win.low === null || v >= win.low) && (win.high === null || v <= win.high)
+}
+/** The channel with only the hits its energy condition lets through. */
+function cut(c: ChanData, win: Window): ChanData {
+  if (!win) return c
+  const S = new Uint32Array(c.S.length)
+  let runTotal = 0
+  for (let i = 0; i < S.length; i++) if (c.S[i] && inWindow(c, win, i)) { S[i] = c.S[i]; runTotal += c.S[i] }
+  return { ...c, S, runTotal }
+}
+const conditioned = (g: CoincGate) => !!(g.channel_energy || g.partner_energy || g.sum_energy || g.match_kev)
+/** coincidences.needs_calibration: the channels whose keV the gate's conditions need, not calibrated yet. */
+function uncalibratedConditions(b: Build): string[] {
+  const g = b.gate
+  const keys = (x: CoincGate['channels']) => x.map(r => channelKey(r.board, r.channel))
+  const need = new Set<string>()
+  if (g.match_kev || g.sum_energy) for (const k of [...keys(g.channels), ...keys(g.partners)]) need.add(k)
+  if (g.channel_energy?.unit === 'keV') for (const k of keys(g.channels)) need.add(k)
+  if (g.partner_energy?.unit === 'keV') for (const k of keys(g.partners)) need.add(k)
+  return [...need].filter(k => b.chans[k] && !b.chans[k].calibrated)
+}
+/**
+ * The share of a partner's hits that its energy conditions accept, against a hit of energy E:
+ * its own window, the sum window and the energy match. The two energies are taken as
+ * independent (the demo's cascades have no angular or energy correlation beyond the sum
+ * spectrum), and with several partners the sum window is applied to each on its own.
+ */
+function partnerShare(g: CoincGate, p: ChanData): (E: number) => number {
+  if (!g.partner_energy && !g.sum_energy && !g.match_kev) return () => 1
+  const pc = cut(p, g.partner_energy)
+  const cum = new Float64Array(pc.S.length + 1)
+  for (let i = 0; i < pc.S.length; i++) cum[i + 1] = cum[i] + pc.S[i]
+  const upTo = (E: number) => cum[Math.max(0, Math.min(pc.S.length, Math.round((E - pc.off) / pc.slope)))]
+  return E => {
+    let lo = -Infinity, hi = Infinity
+    if (g.sum_energy) { lo = (g.sum_energy.low ?? -Infinity) - E; hi = (g.sum_energy.high ?? Infinity) - E }
+    if (g.match_kev) { lo = Math.max(lo, E - g.match_kev); hi = Math.min(hi, E + g.match_kev) }
+    if (hi <= lo || !p.runTotal) return 0
+    return Math.max(0, (hi === Infinity ? cum[pc.S.length] : upTo(hi)) - (lo === -Infinity ? 0 : upTo(lo))) / p.runTotal
+  }
+}
 const rateOf = (b: Build, c: ChanData) => (b.Trun > 0 ? c.runTotal / b.Trun : 0)
 /** Share of a channel's singles that can be in a true coincidence. */
 function trueShare(d: Daq, c: ChanData) {
@@ -731,16 +784,18 @@ function passProb(d: Daq, s: HwState, b: Build, a: ChanData): (i: number) => num
   const terms = parts.map(p => {
     const { mu, sigma } = pairTiming(cfg, a, p)
     const inWin = ndtr((w - mu) / sigma) - ndtr((-w - mu) / sigma)
-    return { trueP: pt * inWin, chance: Math.min(1, rateOf(b, p) * 2 * w * 1e-9) }
+    return { trueP: pt * inWin, chance: Math.min(1, rateOf(b, p) * 2 * w * 1e-9), share: partnerShare(g, p) }
   })
+  const blocked = uncalibratedConditions(b).length > 0
   const m = g.mode === 'coincidence' ? g.min_partners : 1
   return (i: number) => {
     const E = a.off + a.slope * (i + 0.5)
+    if (blocked || !inWindow(a, g.channel_energy, i)) return 0
     const tw = E <= emax ? 1 : 0
     // Probability that at least m partners fire (independent partners).
     let dist = [1]
     for (const t of terms) {
-      const q = Math.min(1, t.trueP * tw + t.chance)
+      const q = Math.min(1, (t.trueP * tw + t.chance) * t.share(E))
       const next = new Array(dist.length + 1).fill(0)
       for (let k = 0; k < dist.length; k++) { next[k] += dist[k] * (1 - q); next[k + 1] += dist[k] * q }
       dist = next
@@ -777,13 +832,14 @@ function gateCounts(d: Daq, s: HwState, b: Build) {
 
 /** Δt histogram (DT_BINS over ±range) of channel a against partner p. */
 function dtHist(d: Daq, s: HwState, b: Build, aKey: string, pKey: string): number[] | null {
-  const a = b.chans[aKey], p = b.chans[pKey]
-  if (!a || !p || aKey === pKey) return null
+  if (!b.chans[aKey] || !b.chans[pKey] || aKey === pKey) return null
+  const a = cut(b.chans[aKey], b.gate.channel_energy), full = b.chans[pKey], p = cut(full, b.gate.partner_energy)
+  const kept = full.runTotal ? p.runTotal / full.runTotal : 1
   const R = b.gate.dt_range_ns
   const bw = (2 * R) / DT_BINS
   const Na = a.runTotal * b.frac
   const floor = Na * rateOf(b, p) * bw * 1e-9
-  const nTrue = Na * trueProb(d) * trueShare(d, a)
+  const nTrue = Na * trueProb(d) * trueShare(d, a) * kept
   const { mu, sigma } = pairTiming(s.coinc.config, a, p)
   const seed = mix(strHash(b.gate.id + aKey + pKey), Math.floor(b.end))
   const out = new Array<number>(DT_BINS)
@@ -865,14 +921,16 @@ function matrixOf(d: Daq, s: HwState, b: Build): { m: Float64Array; bx: number; 
   }
   const w = g.window_ns
   for (const ra of g.channels) for (const rp of g.partners) {
-    const a = b.chans[channelKey(ra.board, ra.channel)], p = b.chans[channelKey(rp.board, rp.channel)]
-    if (!a || !p || a.key === p.key) continue
+    const a0 = b.chans[channelKey(ra.board, ra.channel)], p0 = b.chans[channelKey(rp.board, rp.channel)]
+    if (!a0 || !p0 || a0.key === p0.key) continue
+    const a = cut(a0, g.channel_energy), p = cut(p0, g.partner_energy)
+    const kept = p0.runTotal ? p.runTotal / p0.runTotal : 1
     const { mu, sigma } = pairTiming(s.coinc.config, a, p)
     const inWin = ndtr((w - mu) / sigma) - ndtr((-w - mu) / sigma)
     const Na = a.runTotal * b.frac
-    const nTrue = Na * trueProb(d) * trueShare(d, a) * inWin
+    const nTrue = Na * trueProb(d) * trueShare(d, a) * inWin * kept
     const nChance = Na * rateOf(b, p) * 2 * w * 1e-9
-    if (isCascade(d)) {
+    if (isCascade(d) && !conditioned(g)) {
       const [[e1], [e2]] = LINES.co60
       add(matrixVector(a, bx, bx, e1, d), matrixVector(p, by, by, e2, d), nTrue / 2)
       add(matrixVector(a, bx, bx, e2, d), matrixVector(p, by, by, e1, d), nTrue / 2)
@@ -935,15 +993,17 @@ function sumOf(d: Daq, s: HwState, b: Build): SumInfo | null {
   let total = 0
   const w = g.window_ns
   for (const ra of g.channels) for (const rp of g.partners) {
-    const a = b.chans[channelKey(ra.board, ra.channel)], p = b.chans[channelKey(rp.board, rp.channel)]
-    if (!a || !p || a.key === p.key) continue
+    const a0 = b.chans[channelKey(ra.board, ra.channel)], p0 = b.chans[channelKey(rp.board, rp.channel)]
+    if (!a0 || !p0 || a0.key === p0.key) continue
+    const a = cut(a0, g.channel_energy), p = cut(p0, g.partner_energy)
+    const kept = p0.runTotal ? p.runTotal / p0.runTotal : 1
     const { mu, sigma } = pairTiming(s.coinc.config, a, p)
     const inWin = ndtr((w - mu) / sigma) - ndtr((-w - mu) / sigma)
     const Na = a.runTotal * b.frac
-    const nTrue = Na * trueProb(d) * trueShare(d, a) * inWin
+    const nTrue = Na * trueProb(d) * trueShare(d, a) * inWin * kept
     const nChance = Na * rateOf(b, p) * 2 * w * 1e-9
     total += nTrue + nChance
-    if (isCascade(d)) {
+    if (isCascade(d) && !conditioned(g)) {
       const [[e1], [e2]] = LINES.co60
       for (let k = 0; k < nOut; k++) {
         const lo = k * g.sum_bin_kev, hi = lo + g.sum_bin_kev
@@ -964,7 +1024,13 @@ function sumOf(d: Daq, s: HwState, b: Build): SumInfo | null {
   }
   const seed = mix(strHash(g.id + 'sum'), Math.round(b.since * 10))
   let entries = 0
-  for (let k = 0; k < nOut; k++) { arr[k] = thin(expect[k], seed, k); entries += arr[k] }
+  const win = g.sum_energy
+  for (let k = 0; k < nOut; k++) {
+    const E = (k + 0.5) * g.sum_bin_kev
+    if (win && ((win.low !== null && E < win.low) || (win.high !== null && E > win.high))) continue
+    arr[k] = thin(expect[k], seed, k)
+    entries += arr[k]
+  }
   const overflow = Math.max(0, Math.round(total) - entries)
   return { arr, missing: [], overflow: Math.round(overflow * 0.02), filling: true, entries }
 }
@@ -986,7 +1052,7 @@ function gateStatus(d: Daq, s: HwState, b: Build): CoincGateStatus {
   return {
     id: g.id, singles, passed, fraction: singles ? passed / singles : null,
     rate: live ? passed / b.T : 0, singles_rate: live ? singles / b.T : 0,
-    per_channel: per, pairs_skipped: 0, sum, since: wallS(d, b.since),
+    per_channel: per, pairs_skipped: 0, restarted: null, sum, since: wallS(d, b.since),
   } as CoincGateStatus
 }
 
@@ -1127,13 +1193,33 @@ export default function hardware(r: Router, d: Daq) {
   const C = () => S(d).coinc
   const newGateId = () => d.newId('g').slice(0, 8)
 
-  r.get('/coincidences/config', () => ok(clone(C().config)))
+  /** coincidences.revision: a tag of the gates (what runs save is left out), sent back with a change. */
+  const revisionOf = (cfg: CoincConfig) => {
+    const { raw_data: _r, coincidence_file: _f, revision: _v, ...part } = cfg
+    return strHash(JSON.stringify(part)).toString(16).padStart(8, '0')
+  }
+  const withRevision = (cfg: CoincConfig) => ({ ...clone(cfg), revision: revisionOf(cfg) })
+  const refuse = (status: number, text: string, more: object = {}) => fail(status, { error: text, message: text, ...more })
+  r.get('/coincidences/config', () => ok(withRevision(C().config)))
   r.put('/coincidences/config', req => {
     const s = S(d)
+    if (!isObj(req.body)) return refuse(400, 'The configuration is a JSON object.')
+    const { baseRevision, revision: _rev, ...payload } = req.body
+    const missing = ['gates', 'raw_data', 'coincidence_file'].find(k => !(k in payload))
+    if (missing) return refuse(400, `Send the whole configuration (as GET gives it): ${missing} is missing.`)
     let clean: CoincConfig
-    try { clean = normaliseCoinc(req.body, newGateId) } catch (e) {
-      if (e instanceof ConfigError) return fail(400, { error: e.message })
+    try { clean = normaliseCoinc(payload, newGateId) } catch (e) {
+      if (e instanceof ConfigError) return refuse(400, e.message)
       throw e
+    }
+    // The run files of the demo (sim/files) hold no .wdqc, so the server says so rather than claim one.
+    if (clean.coincidence_file || !clean.raw_data) return refuse(400, 'The in-browser demo writes no coincidence file (.wdqc): a saved run keeps its binary data.')
+    for (const g of clean.gates) for (const x of [...g.channels, ...g.partners]) {
+      const limit = d.board(x.board)?.chan
+      if (limit && x.channel >= limit) return refuse(400, `Board ${x.board} has channels 0 to ${limit - 1}, not ${x.channel}.`)
+    }
+    if (baseRevision !== undefined && baseRevision !== null && String(baseRevision) !== revisionOf(s.coinc.config)) {
+      return refuse(409, 'Changed by someone else. Reloaded.', { code: 'stale', config: withRevision(s.coinc.config) })
     }
     // A running build restarts the gates that changed; unchanged ones keep what they collected.
     const marks: Record<string, GateMark> = {}
@@ -1146,7 +1232,8 @@ export default function hardware(r: Router, d: Daq) {
     }
     s.coinc.config = clean
     s.coinc.marks = marks
-    return ok(clone(clean))
+    syncCoincidences(d)
+    return ok(withRevision(clean))
   })
   r.get('/coincidences/status', () => {
     const s = S(d)
@@ -1157,11 +1244,17 @@ export default function hardware(r: Router, d: Daq) {
     const warnings: Record<string, string[]> = {}
     const names: Record<string, string> = {}
     for (const b of allBoards(d)) names[String(b.id)] = `${b.name ?? 'board'} ${b.id}`
+    const at = (keys: string[]) => keys.map(k => `${names[k.split(':')[0]] ?? 'board ' + k.split(':')[0]} · ch ${k.split(':')[1]}`).join(', ')
     for (const b of builds) {
+      const cond = uncalibratedConditions(b)
+      if (cond.length) {
+        (problems[b.gate.id] ??= []).push(`The energy conditions are in keV: calibrate ${at(cond)} on the Histograms page. Until then this gate lets nothing through.`)
+        continue
+      }
       if (!b.gate.sum || b.gate.mode !== 'coincidence') continue
       const miss = Object.values(b.chans).filter(c => !c.calibrated).map(c => c.key)
       if (miss.length) {
-        const where = miss.map(k => `${names[k.split(':')[0]] ?? 'board ' + k.split(':')[0]} · ch ${k.split(':')[1]}`).join(', ')
+        const where = at(miss)
         warnings[b.gate.id] = [`Sum spectrum needs an energy calibration on: ${where}. Calibrate ${miss.length === 1 ? 'it' : 'them'} on the Histograms page; the other outputs of this gate work.`]
       }
     }
@@ -1174,7 +1267,8 @@ export default function hardware(r: Router, d: Daq) {
       : []
     const out: CoincStatus = {
       running: d.running, gates: builds.map(b => gateStatus(d, s, b)), problems, warnings, domains,
-      dropped: 0, skipped_blocks: 0, clock_domains: clockDomains(d),
+      dropped: 0, skipped_blocks: 0, losses: { late: 0, dropped: 0, skipped_blocks: 0, stalled: 0, untimed: 0 },
+      file: null, raw_data_off: false, start_refused: null, clock_domains: clockDomains(d),
       since: s.run && d.runBoards ? wallS(d, s.run.start) : null,
     }
     return ok(out)
@@ -1208,19 +1302,34 @@ export default function hardware(r: Router, d: Daq) {
       const sig = gateSig(cfg, g)
       if (s.coinc.marks[g.id]?.sig !== sig) s.coinc.marks[g.id] = { sig, since_s: d.simT }
     }
+    const before = revisionOf(s.coinc.config)
     s.coinc.config = cfg
-    return ok({ offsets_ns: changed })
+    return ok({ offsets_ns: changed, revision_before: before, revision: revisionOf(cfg) })
   })
-  r.get('/coincidences/<gate_id>/spectrum/<board_id>/<int:channel>', (_q, p) => {
+  const spectrumHist = (gate: string, board: string, channel: string | number): RootJson | null => {
     const s = S(d)
-    const b = build(d, s, p.gate_id)
-    const key = channelKey(p.board_id, p.channel)
+    const b = build(d, s, gate)
+    const key = channelKey(board, channel)
     const arr = b ? gatedSpectrum(d, s, b, key) : null
-    if (!b || !arr) return ok(emptyTH1F('Not part of the gates of this run'))
+    if (!b || !arr) return null
     const c = b.chans[key]
     const lim = c.calibrated ? { xmin: c.off, xmax: c.off + c.slope * arr.length } : {}
-    return ok(th1f(arr, { name: `coinc_${p.gate_id}_${p.board_id}_${p.channel}`, title: 'SIMULATED — Gated spectrum', rebin: d.rebinFactor > 1 ? d.rebinFactor : 1, ...lim }))
-  })
+    return th1f(arr, { name: `coinc_${gate}_${board}_${channel}`, title: 'SIMULATED — Gated spectrum', rebin: d.rebinFactor > 1 ? d.rebinFactor : 1, ...lim })
+  }
+  const sumHist = (gate: string): RootJson | null => {
+    const s = S(d)
+    const b = build(d, s, gate)
+    const si = b ? sumOf(d, s, b) : null
+    if (!b || !si) return null
+    const h = th1f(si.arr, { name: `sum_${gate}`, title: 'SIMULATED — Sum spectrum', xmin: 0, xmax: si.arr.length * b.gate.sum_bin_kev })
+    ;(h.fXaxis as Record<string, unknown>).fTitle = 'Sum energy (keV)'
+    ;(h.fYaxis as Record<string, unknown>).fTitle = 'Counts / bin'
+    return h
+  }
+  // The ROIs of the Coincidences tab are integrated with the dashboard's others (Daq.roiIntegrals).
+  d.coincHistogram = (gate, sum, board, channel) => (sum ? sumHist(gate) : spectrumHist(gate, board, channel))
+  r.get('/coincidences/<gate_id>/spectrum/<board_id>/<int:channel>', (_q, p) =>
+    ok(spectrumHist(p.gate_id, p.board_id, p.channel) ?? emptyTH1F('Not part of the gates of this run')))
   r.get('/coincidences/<gate_id>/dt/<board_id>/<channel>/<partner>', (_q, p) => {
     const s = S(d)
     const b = build(d, s, p.gate_id)
@@ -1232,16 +1341,7 @@ export default function hardware(r: Router, d: Daq) {
     ;(h.fXaxis as Record<string, unknown>).fTitle = 't(partner) - t(channel) [ns]'
     return ok(h)
   })
-  r.get('/coincidences/<gate_id>/sum', (_q, p) => {
-    const s = S(d)
-    const b = build(d, s, p.gate_id)
-    const si = b ? sumOf(d, s, b) : null
-    if (!b || !si) return ok(emptyTH1F('The sum spectrum is off for this gate'))
-    const h = th1f(si.arr, { name: `sum_${p.gate_id}`, title: 'SIMULATED — Sum spectrum', xmin: 0, xmax: si.arr.length * b.gate.sum_bin_kev })
-    ;(h.fXaxis as Record<string, unknown>).fTitle = 'Sum energy (keV)'
-    ;(h.fYaxis as Record<string, unknown>).fTitle = 'Counts / bin'
-    return ok(h)
-  })
+  r.get('/coincidences/<gate_id>/sum', (_q, p) => ok(sumHist(p.gate_id) ?? emptyTH1F('The sum spectrum is off for this gate')))
   r.get('/coincidences/<gate_id>/matrix', (_q, p) => {
     const s = S(d)
     const b = build(d, s, p.gate_id)

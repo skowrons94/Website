@@ -32,16 +32,12 @@ async function takeRun(scenario: Record<string, unknown>, seconds = 4, seed = 11
   await call('POST', '/experiment/add_board', { id: '0', vme: '0', link_type: 'Optical', link_num: '0', dpp: found.dpp })
   const cfg = (await call('GET', '/histograms/config')).data as any
   await call('POST', `/histograms/config/histograms/${cfg.histograms[0].id}/rois`, { name: 'peak', low: 1300, high: 1360 })
-  await call('GET', '/current/start/1')
-  await call('POST', '/stats/run/1/start')
   await call('POST', '/experiment/start_run')
   await call('POST', '/experiment/add_run_metadata', { run_number: 1, target_name: 'none', terminal_voltage: 0, probe_voltage: 0, run_type: 'calibration' })
   tick(seconds / 2)
   await call('POST', '/digitizer/0/setting/reg_1068', { value: 6250, online: true })
   tick(seconds / 2)
   await call('POST', '/experiment/stop_run')
-  await call('POST', '/current/stop')
-  await call('POST', '/stats/run/stop')
   const res = await b.control({ type: 'files', run: 1 }) as { ok: boolean; files: F[] }
   expect(res.ok).toBe(true)
   return { b, call, files: res.files, get: (n: string) => res.files.find(f => f.name === n) }
@@ -233,8 +229,6 @@ describe('run files', () => {
     await call('POST', '/experiment/add_board', { id: '0', vme: '0', link_type: 'Optical', link_num: '0', dpp: 'DPP-PHA' })
     const gain = async () => ((await call('GET', '/digitizer/0/registers')).data as any).reg_1080.value_dec & 0x3f
     expect(await gain()).toBe(4)
-    await call('GET', '/current/start/1')
-    await call('POST', '/stats/run/1/start')
     await call('POST', '/experiment/start_run')
     tick(5)
     const sw = await b.control({ type: 'scenario', scenario: { source: 'n14pg' } }) as any
@@ -242,8 +236,6 @@ describe('run files', () => {
     expect(await gain()).toBe(4) // the gain stays for the rest of this run
     tick(5)
     await call('POST', '/experiment/stop_run')
-    await call('POST', '/current/stop')
-    await call('POST', '/stats/run/stop')
     const files = async () => ((await b.control({ type: 'files', run: 1 })) as { files: F[] }).files
     const first = await files()
     const get = (fs: F[], n: string) => fs.find(f => f.name === n)

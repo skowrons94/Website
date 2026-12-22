@@ -106,9 +106,8 @@ def main():
         page.evaluate("""async () => { const R=(m,p,b)=>window.__webdaqDemo.request({method:m,path:p,query:{},body:b||null});
           await R('POST','/digitizer/scan',{optical:{enabled:true,links:1,nodes:1}}); await new Promise(r=>setTimeout(r,600));
           await R('POST','/experiment/add_board',{id:'0',vme:'0',link_type:'Optical',link_num:'0',dpp:'DPP-PHA'});
-          await R('GET','/current/start/1'); await R('POST','/stats/run/1/start');
           await R('POST','/experiment/start_run'); await new Promise(r=>setTimeout(r,4000));
-          await R('POST','/experiment/stop_run'); await R('POST','/current/stop'); await R('POST','/stats/run/stop'); }""")
+          await R('POST','/experiment/stop_run'); }""")
         page.wait_for_timeout(1500)
         page.get_by_role('button', name='Run files').click()
         dialog = page.get_by_role('dialog', name='Run files')

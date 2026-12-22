@@ -7,6 +7,7 @@
 // what the visitor can download. Jobs and conversions advance with demo time.
 // Nothing leaves the browser.
 import type {
+  AnalysisReport, AnalysisReportKind, AnalysisReportSummary,
   AnalysisBatch, AnalysisContext, AnalysisGraph, AnalysisJob, AnalysisNodeSpec, AnalysisPlot, AnalysisResult,
   AnalysisRunFormat, AnalysisSchema, SavedAnalysisWorkflow,
 } from '@webdaq/lib/api'
@@ -217,7 +218,11 @@ interface AnState {
   converted: Record<string, { name: string; bytes: number; entries: number; at_s: number }>
   batch: { state: AnalysisBatch['state']; runs: ConvRow[] }
   jobs: JobRec[]
+  /** Saved analyses (services/analysis_reports.py). */
+  reports?: ReportRec[]
 }
+interface ReportVersion { version: number; created_at: string; author: string; note: string; runs: number[]; result: AnalysisResult }
+interface ReportRec { id: string; name: string; kind: AnalysisReportKind; note: string; created_at: string; updated_at: string; author: string; versions: ReportVersion[] }
 function S(d: Daq): AnState {
   if (!d.ext.analysis) {
     const w = seededWorkflow(d)
@@ -1149,6 +1154,100 @@ export default function analysis(r: Router, d: Daq) {
     if (!j) return fail(404, { message: 'Analysis job expired or server restarted. Run the workflow again.' })
     return ok(clone(jobView(d, s, j)))
   })
+  // ── saved analyses (services/analysis_reports.py) ──
+  const KINDS: AnalysisReportKind[] = ['yield', 'target_scan', 'efficiency', 'calibration', 'other']
+  const MAX_RESULT = 1_000_000   // the server keeps 8 MB; the demo's reports live in this tab's storage
+  const reports = () => (S(d).reports ??= [])
+  const now = () => new Date(d.clock.now()).toISOString()
+  const finished = (b: Record<string, any>): AnalysisResult => {
+    const s = S(d), j = s.jobs.find(x => x.id === b.job_id)
+    const view = j ? jobView(d, s, j) : null
+    if (view?.state !== 'done' || !view.result) throw new AnalysisError('That analysis is not finished, or has expired. Run the workflow again.')
+    return clone(view.result)
+  }
+  const meta = (b: Record<string, any>, partial = false) => {
+    const out: Partial<Pick<ReportRec, 'name' | 'kind' | 'note'>> = {}
+    if ('name' in b || !partial) {
+      if (typeof b.name !== 'string' || !b.name.trim() || b.name.trim().length > 120) throw new AnalysisError('Give the report a name (1–120 characters).')
+      out.name = b.name.trim()
+    }
+    if ('kind' in b || !partial) {
+      out.kind = b.kind || 'other'
+      if (!KINDS.includes(out.kind!)) throw new AnalysisError(`The kind is one of: ${KINDS.join(', ')}.`)
+    }
+    if ('note' in b || !partial) {
+      const note = b.note || ''
+      if (typeof note !== 'string' || note.length > 5000) throw new AnalysisError('The note is text of at most 5000 characters.')
+      out.note = note.trim()
+    }
+    return out
+  }
+  const version = (result: AnalysisResult, note: unknown, number: number): ReportVersion => {
+    if (typeof note !== 'string' || note.length > 2000) throw new AnalysisError('The note of a version is text of at most 2000 characters.')
+    const size = JSON.stringify(result).length
+    if (size > MAX_RESULT) throw new AnalysisError(`This result is ${(size / 1e6).toFixed(1)} MB; a report of the demo keeps at most 1 MB. Use fewer runs or coarser bins.`)
+    const runs = Object.keys(result.provenance ?? {}).map(Number).filter(Number.isInteger).sort((a, b) => a - b)
+    return { version: number, created_at: now(), author: 'demo', note: note.trim(), runs, result }
+  }
+  const outOfDate = (result: AnalysisResult): string[] => {
+    const out: string[] = []
+    const s = S(d)
+    for (const [run, src] of Object.entries((result.provenance ?? {}) as Record<string, any>)) {
+      if (!s.converted[run]) out.push(`Run ${run}: its ROOT file is gone.`)
+      const rec = d.runs.find(x => String(x.run_number) === run)
+      if (!rec) { out.push(`Run ${run}: no longer in the run list.`); continue }
+      const used = src?.metadata
+      if (isObj(used) && 'charge_uC' in used && used.charge_uC !== rec.accumulated_charge) out.push(`Run ${run}: its charge changed.`)
+      if (isObj(used) && 'parameters' in used && JSON.stringify(used.parameters) !== JSON.stringify(runParameters(rec))) out.push(`Run ${run}: its run parameters changed.`)
+    }
+    return out
+  }
+  const summaryOf = (x: ReportRec): AnalysisReportSummary => {
+    const last = x.versions[x.versions.length - 1]
+    return { id: x.id, name: x.name, kind: x.kind, note: x.note, created_at: x.created_at, updated_at: x.updated_at, author: x.author,
+      versions: x.versions.length, latest: last.version, runs: last.runs, latest_author: last.author, latest_at: last.created_at }
+  }
+  const full = (x: ReportRec, n?: number): AnalysisReport => {
+    const v = n === undefined ? x.versions[x.versions.length - 1] : x.versions.find(y => y.version === n)
+    if (!v) throw new NotFound(`This report has no version ${n}.`)
+    return clone({ ...summaryOf(x), history: x.versions.map(({ result: _r, ...h }) => h), version: { ...v, out_of_date: outOfDate(v.result) } })
+  }
+  class NotFound extends AnalysisError {}
+  const guarded = (fn: () => Res): Res => { try { return fn() } catch (e) { if (e instanceof NotFound) return fail(404, { message: e.message }); if (e instanceof AnalysisError) return fail(400, { message: e.message }); throw e } }
+  const report = (id: string) => { const x = reports().find(y => y.id === id); if (!x) throw new NotFound('No such report.'); return x }
+  r.get('/analysis/reports', () => ok({ reports: reports().map(summaryOf).sort((a, b) => b.updated_at.localeCompare(a.updated_at)), kinds: KINDS }))
+  r.get('/analysis/reports/<ident>', (req, p) => guarded(() => {
+    const v = req.query.version
+    if (v && !/^\d+$/.test(v)) throw new AnalysisError('The version is a number.')
+    return ok(full(report(p.ident), v ? Number(v) : undefined))
+  }))
+  r.post('/analysis/reports', req => guarded(() => {
+    const b = payload(req.body), result = finished(b), m = meta(b)
+    const same = reports().find(x => x.name === m.name && JSON.stringify(x.versions[x.versions.length - 1].result) === JSON.stringify(result))
+    if (same) return fail(409, { message: `Same as the report “${same.name}”, version ${same.versions[same.versions.length - 1].version}.` })
+    const t = now()
+    const x: ReportRec = { id: d.newId('') + d.newId(''), name: m.name!, kind: m.kind!, note: m.note!, created_at: t, updated_at: t, author: 'demo', versions: [version(result, b.version_note ?? '', 1)] }
+    reports().push(x)
+    return ok(full(x), 201)
+  }))
+  r.post('/analysis/reports/<ident>/versions', (req, p) => guarded(() => {
+    const b = payload(req.body), x = report(p.ident), result = finished(b), last = x.versions[x.versions.length - 1]
+    if (JSON.stringify(last.result) === JSON.stringify(result)) return fail(409, { message: `Nothing changed since version ${last.version}.` })
+    x.versions.push(version(result, b.note ?? '', last.version + 1))
+    x.updated_at = now()
+    return ok(full(x), 201)
+  }))
+  r.put('/analysis/reports/<ident>', (req, p) => guarded(() => {
+    const x = report(p.ident)
+    Object.assign(x, meta(payload(req.body), true), { updated_at: now() })
+    return ok(full(x))
+  }))
+  r.delete('/analysis/reports/<ident>', (_q, p) => guarded(() => {
+    const x = report(p.ident)
+    S(d).reports = reports().filter(y => y !== x)
+    return ok({ deleted: x.id })
+  }))
+
   r.get('/analysis/conversions', () => {
     const s = S(d)
     const out: AnalysisBatch = { state: s.batch.state, runs: s.batch.runs.map(({ run, state, message }) => ({ run, state, message })) }

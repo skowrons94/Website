@@ -73,10 +73,18 @@ export default function stats(r: Router, d: Daq) {
   })
   r.post('/stats/run/<int:run_number>/start', (_q, p) => {
     if (!d.save) return fail(400, { error: 'Cannot start stats collection when save data is disabled' })
-    d.startStatsRun(Number(p.run_number))
+    const n = Number(p.run_number)
+    if (d.running) {
+      if (n !== d.runNumber) { const m = `Run ${d.runNumber} is going: stats.csv cannot be started for run ${n}.`; return fail(409, { error: m, message: m }) }
+      if (S.collecting && S.current_run === n) return ok({ message: 'Already collecting for this run', run_number: n })
+    } else if (d.runs.some(x => x.run_number === n)) {
+      const m = `Run ${n} already exists: its stats.csv is kept.`
+      return fail(409, { error: m, message: m, code: 'run_exists' })
+    }
+    d.startStatsRun(n)
     return ok({ message: 'Stats collection started', run_number: Number(p.run_number) })
   })
-  r.post('/stats/run/stop', () => (d.stopStatsRun() ? ok({ message: 'Stats collection stopped' }) : fail(400, { error: 'Not currently collecting stats' })))
+  r.post('/stats/run/stop', () => (d.stopStatsRun() ? ok({ message: 'Stats collection stopped' }) : ok({ message: 'Stats collection was not running' })))
   r.get('/stats/run/status', () => ok(configInfo()))
   r.get('/stats/connection', () => ok({ reachable: true, host: S.graphite_host, port: S.graphite_port, error: '' }))
   r.get('/stats/browse', req => {

@@ -1,5 +1,5 @@
 /**
- * WebDAQ 6.0 accounts, access, audit, System page, backups, experiments,
+ * WebDAQ accounts, registration, audit, System page, backups, experiments,
  * monitoring (handlers/admin.ts) and alarms (handlers/alarms.ts), through the
  * HTTP surface with a fake clock.
  */
@@ -71,17 +71,18 @@ describe('admin', () => {
     expect((await call('POST', '/me/password', { current_password: 'x', new_password: 'longenough' })).data).toMatchObject({ username: 'demo', role: 'admin' })
   })
 
-  it('access and audit', async () => {
+  it('registration and audit', async () => {
     const { call } = await make()
-    const a = (await call('GET', '/experiment/access')).data as any
-    expect(a).toMatchObject({ restricted: false, can_edit: true, installation_admins: ['demo'] })
-    expect((await call('PUT', '/experiment/access', { foo: 1 })).status).toBe(400)
-    const b = (await call('PUT', '/experiment/access', { restricted: true, members: { demo: 'admin', newcomer: 'viewer' } })).data as any
-    expect(b.restricted).toBe(true)
-    expect(b.members.find((m: any) => m.username === 'newcomer')).toMatchObject({ has_account: false, active: null })
+    // WebDAQ 7 has no access list per experiment any more; accounts can be asked for instead.
+    expect((await call('POST', '/auth/register', { username: 'newcomer', password: 'longenough' })).status).toBe(403)
+    expect((await call('PUT', '/site/settings', { registration: 'approval' })).status).toBe(200)
+    expect((await call('POST', '/auth/register', { username: 'newcomer', password: 'longenough', full_name: 'New Comer' })).data).toMatchObject({ status: 'pending' })
+    const waiting = ((await call('GET', '/users')).data as any).users.find((u: any) => u.username === 'newcomer')
+    expect(waiting).toMatchObject({ pending: true, full_name: 'New Comer' })
+    expect((await call('POST', `/users/${waiting.id}/approve`, { role: 'operator' })).data).toMatchObject({ user: { role: 'operator', pending: false } })
+    expect((await call('POST', `/users/${waiting.id}/approve`, {})).status).toBe(409)
     const audit = (await call('GET', '/audit')).data as any
     expect(audit.scope).toBe('experiment')
-    expect(audit.entries[0]).toMatchObject({ action: 'access.set_access', user: 'demo' })
     const inst = (await call('GET', '/audit/installation', null, { limit: '1' })).data as any
     expect(inst.entries).toHaveLength(1)
     const csv = await call('GET', '/audit/export', null, { scope: 'installation' })

@@ -508,7 +508,7 @@ function Drawing({ id }: { id: string }) {
           {bar(158, 27, 58)}
         </Frame>
       )
-    case "slowcontrol": {
+    case "yield": {
       const pts = Array.from({ length: 81 }, (_, i) => {
         const t = i / 80
         const trip = t > 0.55 && t < 0.62 ? 0.08 : 1
@@ -563,7 +563,7 @@ function Drawing({ id }: { id: string }) {
 }
 
 /** Capabilities that have a drawing to show until their screenshot exists. */
-const DRAWN = new Set(["boards", "acquisition", "tuning", "monitoring", "rois", "slowcontrol", "bookkeeping", "watching"])
+const DRAWN = new Set(["boards", "acquisition", "tuning", "monitoring", "rois", "yield", "bookkeeping", "watching"])
 
 /**
  * A screenshot of the demo. In a card it is shown a few hundred pixels wide, so
@@ -763,10 +763,10 @@ export function WebdaqPage({ lang }: { lang: Lang }) {
 
         {/* -- capabilities -------------------------------------------------- */}
         <Section id="capabilities" title={c.capabilities.title}>
-          {c.capabilities.highlight && hasScreen("yield") && (
+          {c.capabilities.highlight && hasScreen("slowcontrol") && (
             <article className="mt-6 overflow-hidden rounded-lg border border-border bg-card lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
               <figure className="min-w-0 border-b border-border bg-muted/40 p-3 sm:p-5 lg:border-b-0 lg:border-r">
-                <Screen id="yield" alt={c.capabilities.highlight.shot} openLabel={t.openShot} />
+                <Screen id="slowcontrol" alt={c.capabilities.highlight.shot} openLabel={t.openShot} />
               </figure>
               <div className="min-w-0 p-5 sm:p-8 lg:self-center">
                 <p className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-medium tracking-wide text-muted-foreground">

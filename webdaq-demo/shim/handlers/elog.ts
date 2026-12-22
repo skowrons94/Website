@@ -30,6 +30,14 @@ export default function elogGrafana(r: Router, d: Daq) {
   r.post('/elog/test', () => ok(E.url
     ? { success: false, message: 'The in-browser demo cannot reach an ELOG server: nothing leaves your browser.' }
     : { success: false, message: 'No ELOG URL configured.' }))
+  // logbook/elog_import.py: an ELOG brought into the logbook, from its files or its server.
+  r.get('/elog/import', () => ok({ state: 'idle' }))
+  r.post('/elog/import', req => {
+    if (body(req.body).source === 'server') {
+      return E.url ? noElog() : fail(400, { message: 'No ELOG server is set. Set it under Settings → ELOG, or import its files.' })
+    }
+    return fail(400, { message: 'The in-browser demo does not read ELOG files: an installed WebDAQ imports the logbook folder as a .zip.' })
+  })
   r.get('/elog/entries', req => {
     const limit = Number(req.query.limit ?? 20), offset = Number(req.query.offset ?? 0)
     if (!Number.isFinite(limit) || !Number.isFinite(offset)) return fail(400, { message: 'limit and offset must be numbers' })

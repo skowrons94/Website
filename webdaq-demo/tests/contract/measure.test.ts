@@ -78,7 +78,7 @@ describe('measure family', () => {
     expect((await call('GET', '/current/run_start')).data).toEqual({ current: null, source: null })
     await call('POST', '/experiment/start_run')
     await advance(3)
-    expect((await call('GET', '/current/run_start')).data).toMatchObject({ source: 'start' })
+    expect((await call('GET', '/current/run_start')).data).toMatchObject({ source: 'log' })   // WebDAQ 7: the server records it with the run
 
     const pins = (await call('GET', '/stats/pinned')).data as any
     expect(pins.pinned.map((p: any) => p.path)).toEqual(['demo.beam.current', 'demo.accelerator.terminal_voltage'])

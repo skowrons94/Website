@@ -13,9 +13,13 @@ const body = (b: unknown): Record<string, any> => (b && typeof b === 'object' &&
 
 const NO_FILES = 'The in-browser demo keeps no files on a computer: nothing can be uploaded or installed here.'
 const VERSION = WEBDAQ_VERSION
+const PLUGIN_KINDS = ['current', 'daq', 'slow_control']
 const STEPS = ['names', 'modules', 'hardware', 'run_fields', 'storage', 'people', 'test'] as const
 const TEMPLATE_FILES = ['current.json', 'tetram.json', 'rbd9103.json', 'stats.json', 'run_fields.json', 'logbook.json',
   'elog_settings.json', 'grafana_settings.json', 'telegram_settings.json', 'zulip_settings.json', 'alerts.json']
+
+/** services/site.py: the marks the pages can draw next to the name. */
+const SYMBOLS = ['activity', 'moon-star', 'moon', 'star', 'sparkles', 'sun', 'atom', 'orbit', 'radiation', 'telescope', 'satellite', 'waves', 'zap', 'flask']
 
 const RUN_FIELD_SETS: SetupGuide['run_field_sets'] = [
   { key: 'accelerator', label: 'Accelerator experiment', description: 'Beam energy, beam particle and the beam current asked for.', fields: [
@@ -46,7 +50,7 @@ function siteSettings(d: Daq): SiteSettings {
   return {
     name: s.name, modules: { ...s.modules }, available_modules: MODULES.map(m => ({ ...m })), template: [...s.template],
     update_check: s.update_check, update_repository: s.update_repository, organisation: s.organisation, accent: s.accent,
-    logo: null, logo_max_bytes: 512 * 1024, time_zone: s.time_zone, date_format: s.date_format,
+    logo: null, logo_max_bytes: 512 * 1024, symbol: s.symbol, symbols: [...SYMBOLS], registration: s.registration, time_zone: s.time_zone, date_format: s.date_format,
   }
 }
 
@@ -75,6 +79,7 @@ function plugins(): PluginListing {
     kinds: {
       current: { what: 'current module', directory: `${DEMO_DIRECTORY}/../../plugins/current`, files: [] },
       daq: { what: 'digitizer driver', directory: `${DEMO_DIRECTORY}/../../plugins/daq`, files: [] },
+      slow_control: { what: 'slow-control driver', directory: `${DEMO_DIRECTORY}/../../plugins/slow_control`, files: [] },
     },
   }
 }
@@ -112,6 +117,10 @@ export default function installation(r: Router, d: Daq) {
       if (tz !== undefined) { if (!tz || !/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(tz)) throw new Error('The time zone is browser, UTC or one such as Europe/Rome.'); s.time_zone = tz }
       const df = str('date_format', 10)
       if (df !== undefined) { if (!['browser', 'iso', 'dmy', 'mdy'].includes(df)) throw new Error('The date format is browser, iso, dmy or mdy.'); s.date_format = df as typeof s.date_format }
+      const symbol = str('symbol', 40)
+      if (symbol !== undefined) { if (!SYMBOLS.includes(symbol)) throw new Error(`The symbol is one of ${SYMBOLS.join(', ')}.`); s.symbol = symbol }
+      const registration = str('registration', 10)
+      if (registration !== undefined) { if (!['off', 'approval', 'open'].includes(registration)) throw new Error('registration is off, approval or open.'); s.registration = registration as typeof s.registration }
       const repo = str('update_repository', 100)
       if (repo !== undefined) { if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error('The repository is owner/name.'); s.update_repository = repo }
       if ('update_check' in b) { if (typeof b.update_check !== 'boolean') throw new Error('update_check is true or false.'); s.update_check = b.update_check }
@@ -135,11 +144,11 @@ export default function installation(r: Router, d: Daq) {
   r.delete('/site/template', () => { core(d).site.template = []; return ok({ template: [] }) })
   r.get('/site/plugins', () => ok(plugins()))
   r.post('/site/plugins/<kind>', (_q, p) => {
-    if (p.kind !== 'daq' && p.kind !== 'current') return fail(400, { message: `There are no plug-ins of the kind "${p.kind}".` })
+    if (!PLUGIN_KINDS.includes(p.kind)) return fail(400, { message: `There are no plug-ins of the kind "${p.kind}".` })
     return fail(400, { message: NO_FILES })
   })
   r.delete('/site/plugins/<kind>/<name>', (_q, p) => {
-    if (p.kind !== 'daq' && p.kind !== 'current') return fail(400, { message: `There are no plug-ins of the kind "${p.kind}".` })
+    if (!PLUGIN_KINDS.includes(p.kind)) return fail(400, { message: `There are no plug-ins of the kind "${p.kind}".` })
     return fail(400, { message: `There is no plug-in ${p.name}.` })
   })
 
